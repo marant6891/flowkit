@@ -41,7 +41,7 @@ See [`agents/flowkit-orchestrator_agent.md`](../agents/flowkit-orchestrator_agen
 
 ## Core Rules (All Skills & AI Agents)
 
-- **No direct push to `main`:** All changes must be developed on feature branches (`feat/*`, `fix/*`, `docs/*`) and merged into `main` exclusively through Pull Requests after CI validation passes.
+- **No direct push to `main` or `develop`:** All changes must be developed on feature branches (`feat/*`, `fix/*`, `docs/*`) and merged into `develop` through Pull Requests after CI validation passes; `develop` is tested in a real install and released to `main` through a release Pull Request (see `DEVELOPMENT.md` 1.4).
 - **No hallucination:** Every fact in output must come from user-provided materials. Missing data → mark as `DO POTWIERDZENIA` (w skillach z rejestrem tematów także `OPEN-NNN`), or `Brak danych`.
 - **User's template takes priority** over the skill's fallback template.
 - **Plain language (PL and EN):** client-facing text follows [`runtime/procedures/plain-language.md`](../runtime/procedures/plain-language.md): key point first, short sentences (PL ≤ 20 words, EN ≤ 25), verbs instead of nominalizations (*„zmienić”*, not *„dokonać zmiany”*), no corporate jargon or syntactic calques, no Polish-English false friends. Check with `python runtime/plain_language.py <file>` (`--strict` for final versions).

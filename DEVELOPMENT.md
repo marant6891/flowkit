@@ -6,16 +6,25 @@
 
 ## 1. Strategia pracy z Git (Branching & PR Workflow)
 
-### 1.1 Złota zasada: Żadnych bezpośrednich commitów do `main`
-- **Gałąź `main` jest chroniona** i reprezentuje stabilny, przetestowany stan produkcyjny biblioteki.
-- **Wszystkie zmiany trafiają do `main` wyłącznie poprzez Pull Request (PR)**.
+### 1.1 Złota zasada: Żadnych bezpośrednich commitów do `main` i `develop`
+- **Gałąź `main` jest chroniona** i reprezentuje stabilny, przetestowany stan produkcyjny biblioteki. Z niej instalują użytkownicy (`claude plugin marketplace add marant6891/flowkit`).
+- **Gałąź `develop` jest chroniona** i zbiera zmiany do kolejnego wydania. Tu testujesz zmiany w prawdziwej instalacji, zanim trafią do `main`.
+- **Wszystkie zmiany trafiają do `develop` i `main` wyłącznie poprzez Pull Request (PR)** z zaliczonym CI (`validate`).
 - Zasada dotyczy **wszystkich** - zarówno zewnętrznych kontrybutorów, jak i właściciela repozytorium (dogfooding dobrych praktyk).
 
+```
+feat/* · fix/* · docs/* ──PR──► develop ──(testy w instalacji)──► PR wydania ──► main + tag vX.Y.Z
+```
+
+- Duże zmiany (runtime, hook, executor, nowi agenci i skille) zawsze przechodzą przez `develop`.
+- Drobna poprawka dokumentacji może iść prosto do `main`; potem scal `main` do `develop`, żeby gałęzie się nie rozjechały.
+- Pilna poprawka wydania (`hotfix/*`) wychodzi z `main`, wraca PR do `main`, a następnie `main` scalasz do `develop`.
+
 ### 1.2 Cykl życia zmiany (Feature Branch Workflow)
-1. **Aktualizacja gałęzi bazowej:**
+1. **Aktualizacja gałęzi bazowej (`develop`):**
    ```bash
-   git checkout main
-   git pull origin main
+   git checkout develop
+   git pull origin develop
    ```
 2. **Utworzenie osobnej gałęzi funkcyjnej:**
    Nazwa gałęzi powinna jednoznacznie wskazywać charakter zmiany:
@@ -35,11 +44,12 @@
    ```bash
    git push -u origin feat/user-story-acc-writer
    ```
-   Wypełnij checklistę w formularzu Pull Requesta.
+   Otwórz PR do `develop` (`gh pr create --base develop`) i wypełnij checklistę w formularzu Pull Requesta.
 5. **Weryfikacja CI i Merge:**
    - Merge jest dozwolony wyłącznie wtedy, gdy automatyczny pipeline CI (`Validate Skills`) zakończył się sukcesem (zielony znacznik).
    - Rekomendowana metoda łączenia: **Squash and merge** (utrzymuje czystą, jednowierszową historię w `main`).
 6. **Usunięcie gałęzi funkcyjnej** po udanym merge.
+7. **Testy na `develop` przed wydaniem** (patrz 1.4), potem PR wydania `develop` → `main`.
 
 ### 1.3 Konwencja komunikatów commitów (Conventional Commits)
 Wszystkie commity powinny być sformatowane według schematu `typ: zwięzły opis po polsku lub angielsku`:
@@ -50,6 +60,25 @@ Wszystkie commity powinny być sformatowane według schematu `typ: zwięzły opi
 - `refactor:` - przebudowa struktury bez zmiany zachowania,
 - `ci:` - zmiany w plikach GitHub Actions (`.github/workflows/`),
 - `chore:` - zadania pomocnicze (aktualizacja `.gitignore`, skryptów instalatora).
+
+### 1.4 Testowanie gałęzi `develop` przed wydaniem
+
+Wtyczka z gałęzi `develop` (marketplace ma tę samą nazwę `flowkit`, więc najpierw usuń stabilny:
+`claude plugin marketplace remove flowkit`, a po testach dodaj go ponownie):
+
+```bash
+claude plugin marketplace add https://github.com/marant6891/flowkit.git#develop
+```
+
+Wtyczka z lokalnego klonu (dowolna gałąź, także niewypchnięta):
+
+```bash
+claude plugin marketplace add ./ścieżka/do/flowkit
+```
+
+Instalacja ręczna z lokalnego klonu: `scripts/install.ps1` albo `scripts/install.sh` uruchomione na wybranej gałęzi.
+Po instalacji uruchom `doctor` i sprawdź zmiany na prawdziwym projekcie testowym (z fikcyjnymi danymi).
+Wydanie: PR `develop` → `main` z podbiciem wersji w `.claude-plugin/plugin.json`, wpisem w `CHANGELOG.md` i tagiem.
 
 ---
 

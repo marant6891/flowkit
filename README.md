@@ -276,7 +276,7 @@ Zmienne środowiskowe i plik zgód ustawia tylko użytkownik: hook odrzuca przyp
 - **Granica katalogu roboczego**: ścieżki w poleceniach - także po `..`, `~` i dowiązaniach symbolicznych - muszą leżeć w projekcie lub w `FLOWKIT_EXTRA_PATHS`.
 - **Ochrona danych**: wyniki poleceń są skracane, sekrety ukrywane, pliki `.env`, klucze i obiekty `Secret` niedostępne; CI uruchamia lokalny skaner sekretów (`scripts/validate_secrets.py`).
 - **Narzędzia bezpieczeństwa offline**: `semgrep scan` w executorze działa wyłącznie na lokalnych regułach (blokada `--config auto`, zdalnych URL i `--autofix`), a wszystkie walidatory (`zizmor`, `conftest`, `kyverno`, `osv-scanner`, `gitleaks`) pracują bez modyfikacji plików.
-- **Ochrona gałęzi**: push tylko nowej gałęzi, nigdy do `main`/`master` ani z wymuszeniem; `main` przyjmuje zmiany wyłącznie przez PR z zaliczonym CI ([ruleset](.github/rulesets/protect-main.json)).
+- **Ochrona gałęzi**: push tylko nowej gałęzi, nigdy do `main`/`master` ani z wymuszeniem; `main` i `develop` przyjmują zmiany wyłącznie przez PR z zaliczonym CI ([ruleset main](.github/rulesets/protect-main.json), [ruleset develop](.github/rulesets/protect-develop.json)).
 - **Bez sieci i MCP**: agenci mają jawne listy narzędzi bez narzędzi webowych.
 
 **Czego FlowKit nie zabezpiecza**

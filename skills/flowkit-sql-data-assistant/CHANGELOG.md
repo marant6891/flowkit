@@ -1,5 +1,10 @@
 # Historia zmian skilla flowkit-sql-data-assistant
 
+## 1.5 (28.11.2026)
+
+- Zasada 16: dane osobowe jako pseudonimy `PII_TYP_NNN` z `flowkit-pii-guard`; skrypt z prawdziwymi wartościami
+  tworzy lokalnie `pii-restore`, a model ich nie widzi.
+
 ## 1.4 (26.11.2026)
 
 - Prosty język PL i EN według standardu FlowKit (`runtime/procedures/plain-language.md`): objaśnienia i podsumowania (bez kodu SQL). Nowa zasada

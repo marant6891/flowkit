@@ -31,6 +31,8 @@ DEFAULT_TIMEOUT = 120
 TEST_TIMEOUT = 900
 DOCUMENT_TIMEOUT = 600
 RUNTIME_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(RUNTIME_DIR))
+import pii_guard  # noqa: E402
 
 GIT_READ = ("git status", "git diff", "git log", "git show", "git rev-parse", "git ls-files", "git blame",
             "git check-ignore", "git branch --list", "git branch --show-current")
@@ -59,6 +61,10 @@ DELIVERY = ("git switch -c", "git add", "git commit -m", "git push -u origin", "
 HELP = ("help", "doctor")
 DOCUMENTS = ("read-document", "detect-docx-libs", "plain-check")
 DOCUMENT_WRITE = ("md-to-docx",)
+# Dane osobowe: anonimizacja i przywracanie działają lokalnie (runtime/pii_guard.py), model widzi tylko pseudonimy.
+PII_READ = ("pii-scan", "pii-status")
+PII_WRITE = ("pii-anonymize", "pii-restore")
+PII = PII_READ + PII_WRITE
 STATUS_FOOTER = "[kod wyjścia: {code}]"
 BUILTINS = {
     "help": "help — lista poleceń dozwolonych dla roli",
@@ -72,18 +78,24 @@ BUILTINS = {
     "md-to-docx": "md-to-docx <wejście.md> <wynik.docx> [--reference-doc szablon] [--template szablon] "
                   "[--engine auto|pandoc|python-docx] [--set POLE=WARTOŚĆ] [--keep-images] [--pdf] — zapis DOCX z Markdown, "
                   "diagramy mermaid/SVG jako PNG, kontrola wyniku i opcjonalny podgląd PDF",
+    "pii-anonymize": "pii-anonymize <plik|katalog> [...] [--out katalog] [--engine auto|presidio|regex] [--add TYP,TYP] — "
+                     "kopia z pseudonimami PII_TYP_NNN (domyślnie w dane-anon/); wynik: tylko liczby wykrytych danych",
+    "pii-restore": "pii-restore <plik> [...] — podstawia prawdziwe wartości za pseudonimy; wynik w strefie wrażliwej "
+                   "(_przywrocone/), której agent nie czyta",
+    "pii-scan": "pii-scan <plik> [...] — ryzyko resztkowe: wiersze z możliwymi danymi osobowymi (bez wartości)",
+    "pii-status": "pii-status — tryb FLOWKIT_PII, strefa danych wrażliwych, sejf pseudonimów i silnik Presidio",
 }
 
 ROLE_COMMANDS = {
     # Orkiestrator uruchamia testy i kontrole statyczne w ścieżce szybkiej („make the change, run its check”).
-    "orchestrator": HELP + GIT_READ + SEARCH + STATIC + TESTS + DELIVERY + DOCUMENTS + DOCUMENT_WRITE,
-    "analyzer": HELP + GIT_READ + SEARCH + STATIC + SECURITY_STATIC,
+    "orchestrator": HELP + GIT_READ + SEARCH + STATIC + TESTS + DELIVERY + DOCUMENTS + DOCUMENT_WRITE + PII,
+    "analyzer": HELP + GIT_READ + SEARCH + STATIC + SECURITY_STATIC + PII_READ,
     # Verifier czyta dokumenty i źródła w niezależnym audycie DOC-AUDIT (bez zapisu DOCX).
-    "verifier": HELP + GIT_READ + SEARCH + STATIC + SECURITY_STATIC + TESTS + DOCUMENTS,
-    "implementer": HELP + STATIC + TESTS + DOCUMENTS + DOCUMENT_WRITE,
-    "diagnostics": HELP + GIT_READ + SEARCH + DIAGNOSTICS + DOCUMENTS,
-    "analyst": HELP + GIT_READ + SEARCH + DOCUMENTS + DOCUMENT_WRITE,
-    "validator": HELP + GIT_READ + SEARCH + VALIDATION,
+    "verifier": HELP + GIT_READ + SEARCH + STATIC + SECURITY_STATIC + TESTS + DOCUMENTS + PII_READ,
+    "implementer": HELP + STATIC + TESTS + DOCUMENTS + DOCUMENT_WRITE + PII,
+    "diagnostics": HELP + GIT_READ + SEARCH + DIAGNOSTICS + DOCUMENTS + PII_READ,
+    "analyst": HELP + GIT_READ + SEARCH + DOCUMENTS + DOCUMENT_WRITE + PII,
+    "validator": HELP + GIT_READ + SEARCH + VALIDATION + PII_READ,
 }
 SKILL_SCRIPTS = {
     "flowkit-client-pt-prd-writer": {"generate_diagram.py", "export_diagram.py", "validate_diagram.py", "insert_diagrams.py",
@@ -225,7 +237,7 @@ INTERPRETERS = {"python", "python3", "py", "node", "perl", "ruby", "php", "deno"
 # Edit/Write), nie zapisuje DOCX i nie wykonuje commit/push/PR. Hook odrzuca przypisania zmiennych w poleceniach
 # agenta, więc trybu nie wyłączy ani agent, ani prefiks AUTO:.
 READONLY_ENV = "FLOWKIT_READONLY"
-WRITE_COMMANDS = DELIVERY + DOCUMENT_WRITE
+WRITE_COMMANDS = DELIVERY + DOCUMENT_WRITE + PII_WRITE
 
 
 def readonly() -> bool:
@@ -324,6 +336,9 @@ def check(role: str, raw_argv: list[str]) -> str | None:
             return f"zabroniona opcja: {token}"
         if SENSITIVE_PATH.search(token):
             return f"dostęp do pliku wrażliwego jest zabroniony: {token}"
+    problem = pii_problem(argv)
+    if problem:
+        return problem
     skill_script = role in ROLE_SKILL_SCRIPTS and is_skill_script(argv, ROLE_SKILL_SCRIPTS[role])
     problem = path_problem(argv, {1} if skill_script else set())
     if problem:
@@ -356,6 +371,25 @@ def check(role: str, raw_argv: list[str]) -> str | None:
     return None
 
 
+def pii_problem(argv: list[str]) -> str | None:
+    """Sejf pseudonimów jest zawsze niedostępny, a strefa danych wrażliwych w trybie FLOWKIT_PII=strict.
+
+    Wyjątek: pii-anonymize czyta surowe pliki ze strefy (lokalnie, do modelu trafiają tylko liczby). Katalog wyniku
+    nie może leżeć w strefie. Dotyczy wszystkich poleceń, także git add (strefa nie trafi do repozytorium).
+    """
+    anonymize = argv[0] == "pii-anonymize"
+    for index, token in enumerate(argv[1:], 1):
+        for value in pii_guard.path_tokens(token):
+            if pii_guard.in_vault(value):
+                return "sejf pseudonimów FlowKit jest niedostępny dla agentów"
+            if anonymize and argv[index - 1] != "--out" and pii_guard.in_zone(value):
+                continue
+            reason = pii_guard.protected_reason(value)
+            if reason:
+                return f"{reason} ({token})"
+    return None
+
+
 def md_to_docx_problem(args: list[str]) -> str | None:
     """Wynik musi być nowym plikiem .docx; źródła i szablony pozostają nietknięte."""
     positional = [a for i, a in enumerate(args) if not a.startswith("-")
@@ -380,6 +414,10 @@ def with_limits(argv: list[str]) -> list[str]:
         return [*argv, "--tail", "200"]
     if name[0] == "journalctl" and "-n" not in argv:
         return [*argv, "-n", "200", "--no-pager"]
+    if name[0] in ("rg", "grep"):
+        exclusions = pii_guard.search_exclusions(name[0])
+        if exclusions:  # strefa danych wrażliwych poza przeszukiwaniem (tryb strict)
+            return [argv[0], *exclusions, *argv[1:]]
     return argv
 
 
@@ -625,6 +663,21 @@ def md_to_docx(args: list[str]) -> int:
     return result.returncode
 
 
+def run_pii(argv: list[str]) -> int:
+    """pii-*: lokalny silnik pii_guard.py w osobnym procesie; wynik zawiera tylko liczby i ścieżki."""
+    command = argv[0].removeprefix("pii-")
+    try:
+        result = subprocess.run([sys.executable, str(RUNTIME_DIR / "pii_guard.py"), command, *argv[1:]],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                timeout=DOCUMENT_TIMEOUT, check=False, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+    except subprocess.TimeoutExpired:
+        print(f"PRZEKROCZONO CZAS: {DOCUMENT_TIMEOUT} s")
+        return 124
+    print(limit_output(redact(result.stdout.decode("utf-8", "replace"))))
+    print(STATUS_FOOTER.format(code=result.returncode))
+    return result.returncode
+
+
 GLOB_CHARS = re.compile(r"[*?\[]")
 
 
@@ -664,6 +717,8 @@ def run(argv: list[str], role: str = "orchestrator") -> int:
         return check_json(argv[1:])
     if name[0] == "plain-check":
         return plain_check(argv[1:])
+    if name[0] in PII:
+        return run_pii(argv)
     argv = with_limits(argv)
     executable = sys.executable if name[0] in PYTHON_NAMES else shutil.which(argv[0])
     if executable is None:
@@ -718,6 +773,8 @@ def audit(role: str, argv: list[str], decision: str, *, reason: str | None = Non
     }
     if reason is not None:
         entry["reason"] = redact(reason)[:AUDIT_MAX_CHARS]
+    if not pii_guard.strict():
+        entry["pii_mode"] = "off"  # użytkownik wyłączył ochronę strefy danych wrażliwych
     if exit_code is not None:
         entry["exit_code"] = exit_code
     if duration is not None:

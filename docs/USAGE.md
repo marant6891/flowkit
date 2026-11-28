@@ -14,6 +14,7 @@ Spis treści:
 6. [Postmortem po incydencie](#6-postmortem-po-incydencie-flowkit-devops-incident-postmortem)
 7. [Przegląd SRE](#7-przegląd-sre-flowkit-devops-sre-review)
 8. [SQL i poprawa danych](#8-sql-i-poprawa-danych-flowkit-sql-data-assistant)
+   - [Dane osobowe: anonimizacja i przywracanie](#dane-osobowe-anonimizacja-i-przywracanie-flowkit-pii-guard)
 9. [Agenci i prefiksy](#9-agenci-i-prefiksy-orkiestratora)
 10. [FlowKit dla testera](#10-flowkit-dla-testera)
 11. [Scenariusze łączone](#11-scenariusze-łączone)
@@ -378,6 +379,68 @@ widoków ani tabel raportowych.
 
 **Wypróbuj raport:** `SQL: schemat tests/fixtures/sql/sample_sales_schema.sql. Raport sprzedaży netto miesięcznie za 2026 według regionu z porównaniem m/m (ANALYTICS_REPORT).`
 
+### Dane osobowe: anonimizacja i przywracanie: `flowkit-pii-guard`
+
+**Kiedy:** materiał zawiera dane klientów, pacjentów lub pracowników (eksport z bazy, zgłoszenie z PESEL,
+transkrypcja, korespondencja). Model widzi tylko pseudonimy `PII_TYP_NNN`, a prawdziwe dane wracają lokalnie
+do gotowego pliku.
+
+**Przygotowanie (raz):** surowe pliki połóż w `dane-wrazliwe/` w projekcie. Nazwy firm i osób, których silnik
+może nie rozpoznać, wpisz do `dane-wrazliwe/_slownik.txt` (wiersz `ORGANIZACJA: ACME`). Dla rozpoznawania
+imion w wolnym tekście zainstaluj Presidio:
+
+```powershell
+pip install presidio-analyzer spacy
+```
+
+```powershell
+python -m spacy download pl_core_news_lg
+```
+
+**Minimalne polecenie:**
+
+```text
+PII: zanonimizuj dane-wrazliwe/ i przygotuj podsumowanie reklamacji.
+```
+
+**Optymalne polecenie (SQL z prawdziwymi danymi):**
+
+```text
+PII: SQL: zgłoszenie SD-4471, PostgreSQL 15. Eksport klientów: dane-wrazliwe/klienci.csv,
+zgłoszenie: dane-wrazliwe/SD-4471.txt. Tryb DATA_REPAIR: zmień e-mail klienta ze zgłoszenia.
+Na końcu podstaw prawdziwe dane w skrypcie (pii-restore).
+```
+
+**Optymalne polecenie (mail):**
+
+```text
+PII: na podstawie dane-wrazliwe/reklamacja.docx przygotuj odpowiedź do klienta (ZWYKŁY, EMAIL)
+i zapisz wersję z prawdziwymi danymi.
+```
+
+| Krok | Polecenie executora | Co widzi model |
+|---|---|---|
+| Stan | `pii-status` | tryb, strefa, liczby pseudonimów, czy działa Presidio |
+| Anonimizacja | `pii-anonymize dane-wrazliwe [--add LOKALIZACJA,ORGANIZACJA]` | ścieżki kopii i liczby wykrytych danych |
+| Ryzyko resztkowe | `pii-scan dane-anon/<plik>` | numery wierszy i typy, bez wartości |
+| Prawdziwe dane | `pii-restore <plik.sql\|.md\|.docx\|.csv>` | liczba podstawień i nieznane pseudonimy; wynik w `dane-wrazliwe/_przywrocone/` |
+
+**Tryb `off`:** gdy zadanie dotyczy samych wartości (literówki w nazwiskach, duplikaty po pisowni), uruchom
+sesję z wyłączoną ochroną strefy, a po pracy wróć do domyślnego trybu:
+
+```powershell
+$env:FLOWKIT_PII = "off"
+```
+
+```powershell
+Remove-Item Env:FLOWKIT_PII
+```
+
+Sejf pseudonimów pozostaje zablokowany także w trybie `off`, a dziennik audytu oznacza każde polecenie.
+
+**Wypróbuj:** skopiuj `tests/fixtures/pii/zgloszenie.txt` do `dane-wrazliwe/` i napisz
+`PII: przygotuj UPDATE zmieniający e-mail klienta ze zgłoszenia (PostgreSQL), z prawdziwymi danymi na końcu.`
+
 ---
 
 ## 9. Agenci i prefiksy orkiestratora
@@ -393,6 +456,7 @@ są równoważne: `WARSZTAT:` = `WORKSHOP:`, `PRZEPYTAJ:` = `GRILL:`.
 | Testy UI i audyt bezpieczeństwa aplikacji | `QA: sprawdź formularz rejestracji (src/web/register/) — scenariusze manualne i audyt OWASP.` | scenariusze testów frontu + ustalenia OWASP z `plik:linia` i sposobem naprawy |
 | Przepytanie z planu lub dokumentu | `GRILL: przepytaj mnie z planu migracji w docs/plan-migracji.md, zanim zaczniemy.` | rundy pytań według zależności, z rekomendacją. Fakty z plików FlowKit sprawdza sam. Na końcu ustalenia `DEC`, `SRC` i `OPEN` do potwierdzenia, bez zmian w kodzie |
 | Przypadki testowe z przeglądem | `TEST: przygotuj przypadki testowe do materialy/PT-reset-hasla.docx, ze scenariuszami negatywnymi.` | `TEST-NNN` powiązane z wymaganiami, potem przegląd `TEST-AUDIT:` (pokrycie, jakość, brakujące przypadki); więcej w rozdziale 10 |
+| Dane osobowe w materiałach | `PII: BA: przygotuj analizę reklamacji z dane-wrazliwe/reklamacje.xlsx.` | anonimizacja lokalnie, praca na pseudonimach `PII_TYP_NNN`, raport z ryzykiem resztkowym; prawdziwe dane tylko w pliku z `pii-restore` |
 | Odbiór przez użytkownika | `UAT: przygotuj scenariusze odbioru modułu zwrotów z materialy/PT-zwroty.docx.` | zakres, scenariusze, kryteria wejścia i wyjścia, protokół odbioru |
 | Jak działa nieznany kod | `ANALYZE: jak działa naliczanie rabatów w src/billing/?` | opis działania i zależności z `plik:linia`, fakty oddzielone od hipotez, lista tego, czego nie sprawdzono |
 | Przegląd kodu | `VERIFY: sprawdź zmiany w src/billing/ względem US-3 i US-4.` | 9 wymiarów, `PASS` tylko z dowodem (wynik testów), `[NOT VERIFIED]` gdy testów brak |

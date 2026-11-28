@@ -6,6 +6,28 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Dodano
+
+- **Ochrona danych osobowych (`flowkit-pii-guard` 1.0, prefiks `PII:`):** lokalna anonimizacja materiałów
+  (`pii-anonymize`) z Presidio i polskim modelem spaCy albo regułami z sumami kontrolnymi (PESEL, NIP, REGON,
+  dowód, IBAN, karta) oraz e-maili, telefonów, adresów, kolumn CSV/XLSX i słownika `_slownik.txt`. Agent widzi
+  tylko spójne pseudonimy `PII_TYP_NNN`. `pii-restore` podstawia prawdziwe wartości w SQL (z podwojonymi
+  apostrofami), Markdown, CSV, HTML i DOCX, a wynik zapisuje w strefie danych wrażliwych. `pii-scan` pokazuje
+  ryzyko resztkowe bez wartości, `pii-status` stan ochrony. Silnik: [`runtime/pii_guard.py`](runtime/pii_guard.py).
+- Tryb `FLOWKIT_PII=strict` (domyślny) albo `off` oraz zmienne `FLOWKIT_PII_ZONE`, `FLOWKIT_PII_VAULT`,
+  `FLOWKIT_PII_MODEL`. W trybie `off` dziennik audytu oznacza polecenia `"pii_mode": "off"`.
+
+### Zmieniono
+
+- Hook obejmuje `Read`, `Grep` i `Glob`, a każdy agent FlowKit ma go w adapterze Claude Code (także planner,
+  product owner i devops). Strefa danych wrażliwych jest zablokowana w trybie `strict`, sejf pseudonimów zawsze.
+- Executor odrzuca ścieżki ze strefy i sejfu we wszystkich poleceniach (także `git add`, `git show`,
+  `md-to-docx`), a `rg` i `grep` pomijają strefę. `pii-anonymize` i `pii-restore` są poleceniami zapisu
+  (blokuje je `FLOWKIT_READONLY`).
+- `doctor` pokazuje tryb ochrony, stan strefy (plik `.ignore`, wykluczenie z gita), uprawnienia sejfu i Presidio.
+- Skille `flowkit-sql-data-assistant` 1.5, `flowkit-client-message-editor` 1.3 i `flowkit-client-meeting-recap`
+  1.7 pracują na pseudonimach i odsyłają do `pii-restore`.
+
 ---
 
 ## [1.9.0] — 2026-11-28

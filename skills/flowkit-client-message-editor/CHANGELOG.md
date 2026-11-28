@@ -1,5 +1,10 @@
 # Historia zmian skilla flowkit-client-message-editor
 
+## 1.3 (28.11.2026)
+
+- Zasada 13: pseudonimy `PII_TYP_NNN` z `flowkit-pii-guard` przepisywane dokładnie, bez zgadywania imion;
+  wersję z prawdziwymi danymi tworzy lokalnie `pii-restore`.
+
 ## 1.2 (27.11.2026)
 
 - Wersja do wysłania trafia do pliku Markdown: `mail-RRRR-MM-DD-[krótki-temat].md` (komunikator:

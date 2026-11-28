@@ -90,3 +90,7 @@ tests/evals/results/
 input/
 source-materials/
 client-data/
+
+# Dane osobowe FlowKit: strefa surowych danych i kopie zanonimizowane (pii_guard.py)
+dane-wrazliwe/
+dane-anon/

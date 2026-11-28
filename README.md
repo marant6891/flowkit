@@ -84,6 +84,7 @@ Orkiestrator sam rozpoznaje rodzaj zadania i wybiera skill lub subagenta. Optyma
 | Playwright lub CairoSVG | konwersja SVG → PNG | `pip install playwright` + `playwright install chromium` |
 | LibreOffice | opcjonalny podgląd PDF (`--pdf`) | pakiet systemowy |
 | `pypdf` | odczyt PDF | `pip install pypdf` |
+| Presidio i polski model spaCy | opcjonalne rozpoznawanie imion, nazwisk i miejsc w anonimizacji (`pii-anonymize`); bez nich działają reguły | `pip install presidio-analyzer spacy` + `python -m spacy download pl_core_news_lg` |
 | Walidatory DevOps i bezpieczeństwa | agenci Validator i Verifier | `terraform`, `tflint`, `hadolint`, `helm`, `kubeconform`, `conftest`, `kyverno`, `yamllint`, `actionlint`, `zizmor`, `shellcheck`, `semgrep` (reguły lokalne), `osv-scanner`, `gitleaks`, Docker - według potrzeb |
 
 Brak opcjonalnego narzędzia nie przerywa pracy: odpowiednie sprawdzenie dostaje status `NOT_RUN`, a agent podaje polecenie instalacji. Stan środowiska pokazuje `doctor` (patrz [Diagnoza](#diagnoza-doctor)).
@@ -100,15 +101,21 @@ Wszystkie skille mają prefiks `flowkit-`. Skill uruchamia się automatycznie, g
 |---|---|---|---|
 | **flowkit-client-pt-prd-writer** | `3.7` | Dokument PT/PRD dla klienta wyłącznie na podstawie materiałów, w szablonie klienta (`.docx`, `.dotx`, `.md`) z kompletem jego stylów. Wariant skrócony dla małych zmian (1-3 strony) i pełny. Trzy tryby wyniku: **wersja dla klienta** (domyślna: czysta treść, wątpliwości zebrane w rozdziale końcowym), dokument końcowy bez dopisków i roboczy z oznaczeniami źródeł. User stories Given-When-Then, Definition of Done, kontrola pokrycia wymagań testami, diagramy oparte na źródłach, tryb `AUTO`. | [`skills/flowkit-client-pt-prd-writer/`](skills/flowkit-client-pt-prd-writer/) |
 | **flowkit-requirements-workshop** | `1.3` | Interaktywny warsztat wymagań prowadzony krok po kroku: koncepcja, zakres, wymagania biznesowe (role, procesy, reguły, user stories Given-When-Then) i techniczne (integracje, dane, NFR), ryzyka i plan testów, a na końcu docelowy PT/PRD przez `flowkit-client-pt-prd-writer`. Każda faza zatwierdzana przez użytkownika, bez trybu AUTO; stan w pliku warsztatu, który można wznowić. | [`skills/flowkit-requirements-workshop/`](skills/flowkit-requirements-workshop/) |
-| **flowkit-client-message-editor** | `1.2` | Redakcja szkicu e-maila lub wiadomości (Teams, Slack) do klienta: ton, struktura, jedna prośba z terminem, bez nowych faktów i zobowiązań. Tryb `ZWYKŁY` albo `DUPOKRYTKA` (potwierdzenie na piśmie: ponumerowane fakty z datami, decyzje, zakres, ryzyka, zależności od klienta, prośba o potwierdzenie do daty). Wynik w pliku `mail-…md`. Kontrola `check_message.py`. | [`skills/flowkit-client-message-editor/`](skills/flowkit-client-message-editor/) |
+| **flowkit-client-message-editor** | `1.3` | Redakcja szkicu e-maila lub wiadomości (Teams, Slack) do klienta: ton, struktura, jedna prośba z terminem, bez nowych faktów i zobowiązań. Tryb `ZWYKŁY` albo `DUPOKRYTKA` (potwierdzenie na piśmie: ponumerowane fakty z datami, decyzje, zakres, ryzyka, zależności od klienta, prośba o potwierdzenie do daty). Wynik w pliku `mail-…md`. Kontrola `check_message.py`. | [`skills/flowkit-client-message-editor/`](skills/flowkit-client-message-editor/) |
 | **flowkit-client-solution-docs-writer** | `1.4` | Dokumentacja gotowego rozwiązania z jego kodu: **pomoc dla użytkownika końcowego** (help, podręcznik, szybki start, FAQ), instrukcja administratora albo dokumentacja techniczna. Najpierw brief w oknie pytań: typ dokumentu, odbiorca (rola, poziom wiedzy), kod rozwiązania (repozytorium, moduł, wersja) i szablon Word. Inwentaryzacja kodu z perspektywy roli (ekrany, pola, walidacje, komunikaty, uprawnienia, flagi), plan do akceptacji, tematy-zadania krok po kroku w języku odbiorcy, zapis `.docx` w stylach szablonu, tryby roboczy, dla klienta i końcowy. Pełna struktura rozdziału modułu (układ ekranu z legendą, wszystkie opcje, słownik kolumn, statusy, zakładki), katalog opcji z kontrolą pokrycia `check_coverage.py` i rysunki z silnika diagramów. Domyślnie dokument dla klienta bez dopisków (`make_client_version.py`, pochodzenie w osobnym rejestrze). Kontrola `check_user_docs.py`. | [`skills/flowkit-client-solution-docs-writer/`](skills/flowkit-client-solution-docs-writer/) |
-| **flowkit-client-meeting-recap** | `1.6` | Z transkrypcji (`.vtt`, `.docx`, `.txt`) dwa osobne pliki: wewnętrzny radar ryzyk z cytatami jako dowodami oraz szkic maila do klienta z decyzjami, zadaniami i właścicielami potwierdzonymi w rozmowie oraz prośbą o korekty w ustalonym oknie. | [`skills/flowkit-client-meeting-recap/`](skills/flowkit-client-meeting-recap/) |
+| **flowkit-client-meeting-recap** | `1.7` | Z transkrypcji (`.vtt`, `.docx`, `.txt`) dwa osobne pliki: wewnętrzny radar ryzyk z cytatami jako dowodami oraz szkic maila do klienta z decyzjami, zadaniami i właścicielami potwierdzonymi w rozmowie oraz prośbą o korekty w ustalonym oknie. | [`skills/flowkit-client-meeting-recap/`](skills/flowkit-client-meeting-recap/) |
 
 ### Dane i SQL
 
 | Skill | Wersja | Opis | Ścieżka |
 |---|---|---|---|
-| **flowkit-sql-data-assistant** | `1.4` | Zapytania, raporty analityczne i skrypty poprawy danych. Bazy: PostgreSQL, SQL Server, Oracle, MySQL i MariaDB. Tryby: `READ_ONLY`, `ANALYTICS_REPORT`, `DATA_INVESTIGATION` i `DATA_REPAIR`. Raporty: karta raportu z definicjami miar, funkcje okna, porównania okresów, rankingi, kohorty i kontrola spójności. Zmiany danych: transakcja, kontrola liczby rekordów, domyślne `ROLLBACK`, zachowanie poprzednich wartości i skrypt odtworzenia. Nigdy nie łączy się z bazą. | [`skills/flowkit-sql-data-assistant/`](skills/flowkit-sql-data-assistant/) |
+| **flowkit-sql-data-assistant** | `1.5` | Zapytania, raporty analityczne i skrypty poprawy danych. Bazy: PostgreSQL, SQL Server, Oracle, MySQL i MariaDB. Tryby: `READ_ONLY`, `ANALYTICS_REPORT`, `DATA_INVESTIGATION` i `DATA_REPAIR`. Raporty: karta raportu z definicjami miar, funkcje okna, porównania okresów, rankingi, kohorty i kontrola spójności. Zmiany danych: transakcja, kontrola liczby rekordów, domyślne `ROLLBACK`, zachowanie poprzednich wartości i skrypt odtworzenia. Nigdy nie łączy się z bazą. | [`skills/flowkit-sql-data-assistant/`](skills/flowkit-sql-data-assistant/) |
+
+### Ochrona danych osobowych
+
+| Skill | Wersja | Opis | Ścieżka |
+|---|---|---|---|
+| **flowkit-pii-guard** | `1.0` | Praca na danych osobowych bez pokazywania ich modelowi. Lokalna anonimizacja (`pii-anonymize`): Presidio z polskim modelem spaCy oraz reguły z sumami kontrolnymi dla PESEL, NIP, REGON, dowodu, IBAN i kart, a także e-maile, telefony, adresy, kolumny CSV/XLSX i słownik użytkownika. Agent widzi tylko spójne pseudonimy `PII_TYP_NNN`. Prawdziwe wartości w gotowym SQL, mailu lub DOCX podstawia lokalnie `pii-restore`, a `pii-scan` pokazuje ryzyko resztkowe bez wartości. Tryb `FLOWKIT_PII=strict` (domyślny) albo `off`. | [`skills/flowkit-pii-guard/`](skills/flowkit-pii-guard/) |
 
 ### DevOps i SRE
 
@@ -157,6 +164,7 @@ Prefiksy są opcjonalne - bez nich orkiestrator sam dobiera działanie i podaje 
 | `ANALYZE:` · `VERIFY:` · `PLAN:` · `SPEC:` | zaczyna od Analyzera, Verifiera, Plannera albo PM |
 | `GRILL:` / `PRZEPYTAJ:` | przepytanie z planu, decyzji lub dokumentu: rundy pytań według zależności z rekomendacjami, fakty sprawdzane w źródłach, na końcu ustalenia do potwierdzenia |
 | `BA:` · `QA:` · `TEST:` · `UAT:` · `DEVOPS:` · `DIAG:` · `SQL:` | analityk, testy manualne frontu i audyt OWASP (`QA:`), przypadki testowe z przeglądem `TEST-AUDIT:` (`TEST:`), przygotowanie UAT (`UAT:`), DevOps, diagnostyka albo skill SQL |
+| `PII:` | najpierw lokalna anonimizacja materiałów, praca na pseudonimach `PII_TYP_NNN`, prawdziwe dane podstawione na końcu przez `pii-restore`; łączy się z innymi, np. `PII: SQL: zadanie` |
 | `WARSZTAT:` / `WORKSHOP:` | interaktywny warsztat wymagań: od pomysłu przez część biznesową i techniczną do docelowego PT/PRD, z zatwierdzeniem każdej fazy |
 | `DRY:` | pokazuje plan i czeka na potwierdzenie |
 | `LOG:` | zapisuje iteracje w `AGENT_LOG.md` |
@@ -207,6 +215,29 @@ zgłasza ostrzeżenia, a `--strict` blokuje wynik przy błędach. Kalki są zaws
 bierną ocenia autor oraz verifier w audycie `DOC-AUDIT:`. Redaktor maili i skill dokumentacji rozwiązania sprawdzają
 prosty język własnymi skryptami (`check_message.py`, `check_user_docs.py`).
 
+### Dane osobowe
+
+```
+dane-wrazliwe/ (surowe pliki) ──pii-anonymize──► dane-anon/ (pseudonimy) ──► agent: SQL, mail, dokument z PII_TYP_NNN
+        ▲                                                                                        │
+        └───────────── dane-wrazliwe/_przywrocone/ (prawdziwe dane) ◄──pii-restore───────────────┘
+                       sejf pseudonimów: ~/.flowkit/pii-vault/ (poza projektem)
+```
+
+1. Surowe pliki z danymi osobowymi kładziesz w `dane-wrazliwe/` (inny katalog: `FLOWKIT_PII_ZONE`).
+2. `pii-anonymize` lokalnie tworzy kopie w `dane-anon/`. Ta sama wartość ma zawsze ten sam pseudonim, np.
+   `PII_PESEL_001`, więc agent widzi powiązania między plikami i wierszami. Do modelu trafiają tylko liczby.
+3. Agent pracuje wyłącznie na kopiach. Hook i executor blokują mu odczyt strefy i sejfu (także `Read`, `Grep`,
+   `Glob`, `git add`, `md-to-docx`), a `rg` i `grep` pomijają strefę.
+4. Gdy wynik ma zawierać prawdziwe dane, `pii-restore` zapisuje nowy plik w `dane-wrazliwe/_przywrocone/`
+   (SQL z podwojonymi apostrofami, DOCX z zakodowanymi znakami). Ten plik sprawdzasz i używasz sam.
+5. Gdy zadanie wymaga samych wartości (np. literówki w nazwiskach), uruchamiasz sesję z `FLOWKIT_PII=off`.
+   Sejf pozostaje zablokowany, a dziennik audytu oznacza każde polecenie `"pii_mode": "off"`.
+
+Bez Presidio imiona i nazwiska w wolnym tekście są rozpoznawane tylko po formach grzecznościowych, w kolumnach
+i ze słownika `dane-wrazliwe/_slownik.txt`: `pii-anonymize` mówi o tym wprost (`NOT_RUN`). Szczegóły:
+[skill flowkit-pii-guard](skills/flowkit-pii-guard/SKILL.md).
+
 ### Infrastruktura
 
 Diagnostics zbiera dowody → DevOps przygotowuje zmianę w plikach → Validator uruchamia statyczne walidatory → użytkownik zatwierdza wdrożenie i wykonuje je sam lub przez zatwierdzony pipeline → Diagnostics sprawdza efekt. Agenci przekazują sobie jeden blok `HANDOFF` z objawami, dowodami, hipotezami, planem walidacji i wynikiem ([devops-loop.md](runtime/procedures/devops-loop.md)).
@@ -224,6 +255,10 @@ Wszyscy agenci i raporty używają tych samych statusów: `PASS` (sprawdzone, za
 | `flowkit-project.md` | katalog główny projektu | zasady projektu czytane przez orkiestrator na starcie; wzór: [`docs/flowkit-project.template.md`](docs/flowkit-project.template.md) |
 | `FLOWKIT_EXTRA_PATHS` | zmienna środowiskowa | dodatkowe katalogi poza projektem, z których agenci mogą czytać (rozdzielone `;` w Windows, `:` w Linux/macOS) |
 | `~/.flowkit/allow.json` | katalog domowy (inna ścieżka: `FLOWKIT_ALLOW_FILE`) | polecenia spoza listy roli, które świadomie pozwalasz agentom wykonywać |
+| `FLOWKIT_PII` | zmienna środowiskowa | `strict` (domyślnie): agenci nie czytają strefy danych wrażliwych; `off`: czytają ją, a audyt to oznacza |
+| `FLOWKIT_PII_ZONE` | zmienna środowiskowa | katalogi strefy danych wrażliwych, względem projektu (domyślnie `dane-wrazliwe`; separator jak w `FLOWKIT_EXTRA_PATHS`) |
+| `FLOWKIT_PII_VAULT` | zmienna środowiskowa | katalog sejfu pseudonimów (domyślnie `~/.flowkit/pii-vault`, jeden plik na projekt) |
+| `FLOWKIT_PII_MODEL` | zmienna środowiskowa | model spaCy dla Presidio (domyślnie pierwszy dostępny: `pl_core_news_lg`, `md`, `sm`) |
 
 Przykład pliku zgód - wpis to początek polecenia, dla wszystkich ról (`"*"`) albo dla jednej roli:
 
@@ -251,7 +286,8 @@ Agent wykonuje te polecenia sam, zamiast odsyłać je do czatu. Wpisy otwierają
 - instalację i zgodność wersji runtime, wtyczki i agentów (także starych agentów `agent-3x3*`);
 - Python używany przez hooki (w Windows wykrywa alias Microsoft Store);
 - plik zgód: składnię z numerem linii, nieznane nazwy ról z podpowiedzią, pominięte wpisy z powodem i uprawnienia pliku;
-- zapis dziennika audytu, katalogi z `FLOWKIT_EXTRA_PATHS` i silnik DOCX.
+- zapis dziennika audytu, katalogi z `FLOWKIT_EXTRA_PATHS` i silnik DOCX;
+- ochronę danych osobowych: tryb `FLOWKIT_PII`, strefę (plik `.ignore`, wykluczenie z gita), uprawnienia sejfu i Presidio.
 
 Każdy problem ma podpowiedź „→”. Kod wyjścia 1 oznacza błędy, a `--json` daje wynik do skryptów, `--role <rola>` pokazuje zgody aktywne dla roli. Lista poleceń roli: `flowkit_exec.py --role <rola> -- help`.
 
@@ -268,7 +304,8 @@ Zmienne środowiskowe i plik zgód ustawia tylko użytkownik: hook odrzuca przyp
 **Co jest egzekwowane**
 
 - **Executor z listą dozwoloną dla roli** ([`runtime/flowkit_exec.py`](runtime/flowkit_exec.py)): polecenia bez powłoki, potoków i przekierowań; każda rola ma minimalny zestaw poleceń (`help` je pokazuje).
-- **Hook w Claude Code** ([`runtime/guard_bash.py`](runtime/guard_bash.py)): agent FlowKit nie uruchomi polecenia z pominięciem executora i nie zmieni pliku zgód, dziennika audytu, plików runtime, katalogu `.git` (hooki gita uruchamiają kod) ani plików wrażliwych (`.env*` poza `.env.example`, klucze). Ochrona obowiązuje także w katalogach z `FLOWKIT_EXTRA_PATHS`. Zwykłe sesje nie są objęte hookiem.
+- **Hook w Claude Code** ([`runtime/guard_bash.py`](runtime/guard_bash.py)): agent FlowKit nie uruchomi polecenia z pominięciem executora i nie zmieni pliku zgód, dziennika audytu, plików runtime, katalogu `.git` (hooki gita uruchamiają kod) ani plików wrażliwych (`.env*` poza `.env.example`, klucze). Ochrona obowiązuje także w katalogach z `FLOWKIT_EXTRA_PATHS`. Hook obejmuje też `Read`, `Grep` i `Glob` każdego agenta FlowKit: strefa danych wrażliwych i sejf pseudonimów są dla nich zablokowane. Zwykłe sesje nie są objęte hookiem.
+- **Dane osobowe** ([`runtime/pii_guard.py`](runtime/pii_guard.py)): anonimizacja i przywracanie działają lokalnie, model widzi tylko pseudonimy `PII_TYP_NNN` i liczby. Sejf pseudonimów leży poza projektem i jest zablokowany zawsze, strefa `dane-wrazliwe/` w trybie `FLOWKIT_PII=strict`. `pii-anonymize` dopisuje strefę do `.git/info/exclude` i tworzy w niej `.ignore` dla wyszukiwarek.
 - **Dziennik audytu**: każde polecenie agenta, wykonane i odrzucone, trafia jako wiersz JSON do `~/.flowkit/audit.log` (czas UTC, rola, katalog, polecenie po ukryciu sekretów, skrót SHA-256 argumentów, decyzja, powód odrzucenia, kod wyjścia, czas trwania). Inna ścieżka: `FLOWKIT_AUDIT_FILE`, wyłączenie: `FLOWKIT_AUDIT_FILE=off`.
 - **Diagnostyka okna pytań**: hook [`runtime/log_tool_event.py`](runtime/log_tool_event.py) dopisuje do tego dziennika użycie okna pytań, skilli i subagentów FlowKit (bez treści pytań), a [`runtime/checkpoint_report.py`](runtime/checkpoint_report.py) pokazuje, które punkty kontrolne zakończyły się oknem, a które tekstem i dlaczego (wiersz `Ask:`). Szczegóły: [USAGE - Diagnoza okna pytań](docs/USAGE.md#diagnoza-okna-pytań).
 - **Tryb tylko do odczytu**: `FLOWKIT_READONLY=1` ustawione przed uruchomieniem sesji blokuje agentom każdą zmianę pliku (hook), zapis DOCX oraz commit, push i PR (executor). Agent pokazuje zmiany jako diff do akceptacji. Prefiks `AUTO:` ani agent nie wyłączą trybu. Polecenia z pliku zgód nadal działają.
@@ -282,7 +319,8 @@ Zmienne środowiskowe i plik zgód ustawia tylko użytkownik: hook odrzuca przyp
 **Czego FlowKit nie zabezpiecza**
 
 - Executor to lista dozwolonych poleceń, a **nie izolacja systemowa (sandbox)**. Testy uruchamiane przez agenta (`pytest`, `npm test` itd.) wykonują kod projektu z uprawnieniami użytkownika.
-- **VS Code Copilot nie uruchamia hooka** - zostaw włączone potwierdzanie poleceń w terminalu i zmian w plikach.
+- **VS Code Copilot nie uruchamia hooka** - zostaw włączone potwierdzanie poleceń w terminalu i zmian w plikach. Wbudowany odczyt plików Copilota nie jest tam blokowany: dane osobowe anonimizuj przed sesją (`python .github/flowkit/runtime/pii_guard.py anonymize dane-wrazliwe`).
+- **Anonimizacja nie jest stuprocentowa**: reguły i NER mogą przeoczyć dane (np. nazwisko bez formy grzecznościowej bez Presidio). Wynik sprawdza `pii-scan`, a dane wklejone wprost do czatu model już widział.
 - Wygenerowane dokumenty, skrypty i konfiguracje wymagają przeglądu przez człowieka przed użyciem.
 
 **Dane w repozytorium**

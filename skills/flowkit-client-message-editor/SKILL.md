@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-message-editor
-version: "1.2"
+version: "1.3"
 tags: [email, message, editor, client, communication, tone, confirmation, teams, slack]
 description: >
   Redaguje szkic e-maila lub wiadomości (Teams, Slack) do klienta: poprawia język,
@@ -82,6 +82,10 @@ Komunikator nie jest dobrym miejscem na zapis ustaleń.
     odsyła). Wariant krótszy lub w innym języku na prośbę: osobny plik z dopiskiem `-krotko` lub `-en`.
     Gdy nie możesz zapisać pliku (tryb tylko do odczytu, brak narzędzia), oddaj treść w odpowiedzi i powiedz,
     dlaczego pliku nie ma.
+13. **Dane osobowe jako pseudonimy.** Gdy szkic lub kontekst pochodzi z kopii `flowkit-pii-guard`, przepisuj
+    pseudonimy (`PII_OSOBA_001`) dokładnie i odmieniaj słowo obok („klienta PII_OSOBA_001”), nie pseudonim.
+    Nie zgaduj imienia do powitania: użyj „Szanowni Państwo” albo pseudonimu. Wersję z prawdziwymi danymi tworzy
+    lokalnie `pii-restore <plik.md>`; podaj użytkownikowi jej ścieżkę w `dane-wrazliwe/_przywrocone/`.
 
 # Pytania do użytkownika
 

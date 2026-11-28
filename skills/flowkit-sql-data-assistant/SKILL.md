@@ -1,6 +1,6 @@
 ---
 name: flowkit-sql-data-assistant
-version: "1.4"
+version: "1.5"
 tags: [sql, database, reporting, analytics, data-verification, tester, support, transactions]
 description: >
   Przygotowuje bezpieczne zapytania SQL, zestawienia analityczne i raportowe oraz
@@ -91,6 +91,11 @@ Ustal tryb na początku i podaj go w pierwszym zdaniu odpowiedzi:
 15. **Prosty język w opisach.** Objaśnienia, podsumowania wyników i instrukcje dla użytkownika pisz według standardu
     FlowKit `<runtime>/procedures/plain-language.md`: najważniejsze na początku (co zapytanie zmienia albo
     pokazuje), zdania do 20 słów (EN: 25), bez korpomowy. Kod SQL i komentarze w kodzie nie podlegają tym regułom.
+16. **Dane osobowe jako pseudonimy.** Gdy zgłoszenie lub eksport zawiera dane osobowe, pracuj na kopii z
+    `flowkit-pii-guard` (`dane-anon/`). Wartości w warunkach i `SET` wpisuj jako pseudonimy w literałach
+    (`WHERE pesel = 'PII_PESEL_001'`), przepisane dokładnie. Skrypt z prawdziwymi wartościami powstaje lokalnie
+    poleceniem `pii-restore <plik.sql>` (apostrofy są podwajane) w `dane-wrazliwe/_przywrocone/`. Sprawdź
+    `check_sql.py` wersję z pseudonimami, a w odpowiedzi podaj ścieżkę pliku do uruchomienia przez użytkownika.
 
 # Pytania do użytkownika
 

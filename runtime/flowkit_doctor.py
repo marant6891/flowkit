@@ -25,12 +25,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flowkit_exec as fx  # noqa: E402
+import pii_guard  # noqa: E402
 
 RUNTIME_DIR = Path(__file__).resolve().parent
 MIN_PYTHON = (3, 10)
 SCHEMA_URL = "https://raw.githubusercontent.com/marant6891/flowkit/main/docs/allow.schema.json"
 RUNTIME_FILES = ("flowkit_exec.py", "plain_language.py", "guard_bash.py", "log_tool_event.py", "md_to_docx.py",
-                 "checkpoint_report.py", "flowkit_doctor.py", "procedures")
+                 "checkpoint_report.py", "flowkit_doctor.py", "pii_guard.py", "procedures")
 AGENT_MARKER = re.compile(r"<!-- FlowKit (\d+\.\d+\.\d+)")
 ROLE_KEYS = ("*", *fx.ROLE_COMMANDS)
 
@@ -314,6 +315,46 @@ def check_security() -> list[Check]:
             checks.append(Check(section, OK, "Dziennik audytu", f"{audit} ({state})"))
     mode = "włączony: bez zmian plików, DOCX, commit i push" if fx.readonly() else "wyłączony"
     checks.append(Check(section, INFO, fx.READONLY_ENV, mode))
+    return checks + check_pii()
+
+
+def check_pii(cwd: Path | None = None) -> list[Check]:
+    """Ochrona danych osobowych: tryb, strefa danych wrażliwych i sejf pseudonimów (bez odczytu ich treści)."""
+    section = "Bezpieczeństwo"
+    base = (cwd or Path.cwd()).resolve()
+    if pii_guard.strict():
+        checks = [Check(section, OK, pii_guard.MODE_ENV, "strict: agenci nie czytają strefy danych wrażliwych")]
+    else:
+        checks = [Check(section, WARN, pii_guard.MODE_ENV, "off: agenci czytają strefę danych wrażliwych",
+                        f"po zakończeniu pracy usuń zmienną {pii_guard.MODE_ENV} albo ustaw strict")]
+    for zone in pii_guard.zones(base):
+        if not zone.exists():
+            checks.append(Check(section, INFO, "Strefa PII", f"{zone}: brak (powstanie przy pii-anonymize)"))
+            continue
+        problems = []
+        if not (zone / ".ignore").exists():
+            problems.append("brak pliku .ignore (Grep może ją przeszukać)")
+        exclude = base / ".git" / "info" / "exclude"
+        if (base / ".git").is_dir() and pii_guard._inside(zone, base):
+            entry = "/" + zone.relative_to(base).as_posix() + "/"
+            ignored = exclude.exists() and entry in exclude.read_text(encoding="utf-8", errors="replace").splitlines()
+            gitignore = base / ".gitignore"
+            name = zone.relative_to(base).as_posix()
+            ignored = ignored or (gitignore.exists() and any(line.strip().strip("/") == name for line in
+                                                              gitignore.read_text(encoding="utf-8").splitlines()))
+            if not ignored:
+                problems.append("strefa nie jest wykluczona z gita")
+        checks.append(Check(section, WARN if problems else OK, "Strefa PII",
+                            f"{zone}" + (f": {'; '.join(problems)}" if problems else ""),
+                            "uruchom pii-anonymize (dopisze .ignore i wykluczenie w .git/info/exclude)" if problems else ""))
+    vault = pii_guard.vault_file(base)
+    if vault.exists():
+        loose = os.name != "nt" and vault.stat().st_mode & 0o077
+        checks.append(Check(section, WARN if loose else OK, "Sejf pseudonimów",
+                            f"{vault}" + (": dostęp mają inni użytkownicy" if loose else ""),
+                            f"chmod 600 {vault}" if loose else ""))
+    else:
+        checks.append(Check(section, INFO, "Sejf pseudonimów", f"{vault}: pusty"))
     return checks
 
 
@@ -347,6 +388,10 @@ def check_tools() -> list[Check]:
                                ("pypdf", "odczyt PDF", "pip install pypdf")):
         checks.append(Check(section, OK if has[name] else WARN, name, purpose if has[name] else f"brak — {purpose}",
                             "" if has[name] else fix))
+    available, detail = pii_guard.presidio_available()
+    checks.append(Check(section, OK if available else INFO, "Presidio (PII)",
+                        f"model spaCy {detail}" if available else f"{detail}; anonimizacja działa na regułach (bez NER)",
+                        "" if available else "pip install presidio-analyzer spacy && python -m spacy download pl_core_news_lg"))
     optional = [tool for tool in ("mmdc", "rsvg-convert", "terraform", "helm", "kubectl", "docker") if shutil.which(tool)]
     checks.append(Check(section, INFO, "Narzędzia opcjonalne", ", ".join(optional) or "brak (sprawdzenia dostaną NOT_RUN)"))
     return checks

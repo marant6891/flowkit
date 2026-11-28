@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from flowkit_exec import READONLY_ENV, SENSITIVE_PATH, allow_file, audit_file, check, readonly  # noqa: E402
+import pii_guard  # noqa: E402
 
 EXECUTOR = Path(__file__).resolve().parent / "flowkit_exec.py"
 ROLES = {
@@ -37,6 +38,26 @@ LEGACY = {
 }
 PYTHON = {"python", "python3", "py", "python.exe", "python3.exe", "py.exe"}
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+READ_TOOLS = {"Read", "Grep", "Glob"}
+
+
+def pii_read_problem(tool: str, tool_input: dict) -> str | None:
+    """Odczyt przez Read, Grep i Glob: sejf zawsze zablokowany, strefa danych wrażliwych w trybie strict.
+
+    Przeszukanie katalogu nadrzędnego jest dozwolone: plik `.ignore` w strefie (tworzy go pii-anonymize) wyłącza ją
+    z wyszukiwania ripgrep, na którym opierają się Grep i Glob.
+    """
+    values = [str(tool_input.get(key) or "") for key in ("file_path", "notebook_path", "path")]
+    if tool == "Glob":
+        base = str(tool_input.get("path") or "")
+        pattern = str(tool_input.get("pattern") or "")
+        values.append(f"{base}/{pattern}" if base else pattern)
+    for value in filter(None, values):
+        value = value.split("*", 1)[0].rstrip("/\\") or "."  # część wzorca przed pierwszym symbolem wieloznacznym
+        reason = pii_guard.protected_reason(value)
+        if reason:
+            return reason
+    return None
 
 
 def protected_edit(tool_input: dict) -> str | None:
@@ -60,7 +81,7 @@ def protected_edit(tool_input: dict) -> str | None:
         return "katalog .git może zmieniać tylko użytkownik (hooki i konfiguracja gita uruchamiają kod)"
     if SENSITIVE_PATH.search(str(target)):
         return f"plik wrażliwy ({target.name}) może zmieniać tylko użytkownik"
-    return None
+    return pii_guard.protected_reason(str(target))
 
 
 def unsafe_shell_syntax(command: str) -> str | None:
@@ -124,6 +145,12 @@ def main() -> int:
     name = str(data.get("agent_type") or "").rsplit(":", 1)[-1]
     name = LEGACY.get(name, name)
     if name not in ROLES and name not in NO_EXEC:
+        return 0
+    if data.get("tool_name") in READ_TOOLS:
+        problem = pii_read_problem(str(data.get("tool_name")), data.get("tool_input") or {})
+        if problem:
+            print(f"FlowKit zablokował odczyt: {problem}.", file=sys.stderr)
+            return 2
         return 0
     if data.get("tool_name") in EDIT_TOOLS:
         if readonly():

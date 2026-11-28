@@ -1,0 +1,3 @@
+Zgłoszenie SD-4471 (dane fikcyjne)
+Klient Pan Jan Kowalski, PESEL 44051401359, prosi o zmianę adresu e-mail z jan.kowalski@example.com
+na jan.k@example.com. Telefon kontaktowy: +48 601 234 567. Adres: ul. Długa 5/3, 00-950 Warszawa.

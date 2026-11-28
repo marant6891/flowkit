@@ -104,3 +104,16 @@ skills:
       - Napisz Dockerfile dla aplikacji Go.
       - Podsumuj spotkanie zespołu SRE.
       - Przygotuj zapytanie SQL o liczbę zamówień.
+  flowkit-pii-guard:
+    should_trigger:
+      - Zanonimizuj ten eksport klientów, zanim go przeanalizujesz.
+      - Mam plik z danymi pacjentów, PESEL i adresami. Pracuj na nim zgodnie z RODO.
+      - "PII: przygotuj UPDATE z prawdziwymi danymi klienta ze zgłoszenia."
+      - Podstaw prawdziwe dane osobowe w tym mailu zamiast pseudonimów.
+      - Sprawdź, czy w tym pliku zostały jakieś dane osobowe.
+      - Pracuję z danymi wrażliwymi pracowników, nie chcę, żeby model je widział.
+    should_not_trigger:
+      - Przygotuj zapytanie SQL liczące zamówienia według statusu.
+      - Popraw ton tego maila do klienta.
+      - Wyjaśnij, czym jest RODO w trzech zdaniach.
+      - Ukryj sekrety w pliku konfiguracyjnym Kubernetes.

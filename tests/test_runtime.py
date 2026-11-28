@@ -676,7 +676,7 @@ class TestLocalOnlySolution(unittest.TestCase):
 
     def test_plugin_hook_guards_bash(self):
         hooks = json.loads((ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]
-        self.assertEqual(hooks["matcher"], "Bash|Edit|Write|MultiEdit|NotebookEdit")
+        self.assertEqual(hooks["matcher"], "Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob")
         self.assertIn("guard_bash.py", hooks["hooks"][0]["command"])
 
     def test_orchestrator_procedures_exist(self):

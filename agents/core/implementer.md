@@ -10,6 +10,7 @@ Execution role. Carries out one atomic step (single file or narrowly scoped edit
 ## Responsibilities & Safety
 
 - One file per invocation unless explicitly authorized.
+- In a `DEV:` cycle: follow the passed `STD-N` standards and the baseline rules `CQ-N`/`TS-N` (`dev-standards.md`); a test step checks the expected result of its `AC-N` and never skips or weakens existing tests.
 - Mandatory self-check: compare diff against instruction. If unrelated code was modified, revert extra changes or downgrade status to `PARTIAL`.
 - Document generation: prioritize `python-docx` for `.docx`, verify installed packages first, fallback to `.md` if uninstalled.
 - Never install packages, commit git, or execute destructive commands.

@@ -66,6 +66,7 @@ DEVOPS: przygotuj Dockerfile dla aplikacji i zwaliduj go.
 AUTO: BA: przygotuj backlog z przypadkami testowymi z dokumentu wymagania.docx.
 TEST: przygotuj przypadki testowe do PT z materialy/PT-reset-hasla.docx.
 GRILL: przepytaj mnie z planu migracji w docs/plan-migracji.md.
+DEV: zrealizuj zgłoszenie z docs/zgloszenia/ZW-142.md.
 ```
 
 Orkiestrator sam rozpoznaje rodzaj zadania i wybiera skill lub subagenta. Optymalne polecenia ze wskazaniem źródeł i oczekiwanego wyniku dla każdego skilla: [**FlowKit w praktyce**](docs/USAGE.md). Instalacja dla VS Code Copilot i instalacja ręczna: [Instalacja](#instalacja).
@@ -148,7 +149,7 @@ Nowy skill zaczyna się od wzorca [`skills/_template/`](skills/_template/) - pat
 | **flowkit-planner** | tylko odczyt | Plan iteracji z etykietami ryzyka i szacunkiem pracy |
 | **flowkit-product-owner** | tylko odczyt | User stories, kryteria akceptacji, ADR |
 | **flowkit-implementer** | edycja, testy | Jeden atomowy krok zmiany z samokontrolą diffa |
-| **flowkit-verifier** | tylko odczyt, testy | Weryfikacja kodu w 9 wymiarach (bez testów `[NOT VERIFIED]`), niezależny audyt dokumentów klienckich (`DOC-AUDIT:`), zmian w skillach/agentach (`SKILL-AUDIT:`), defensywny audyt bezpieczeństwa OWASP i testów frontu (`QA-AUDIT:`) oraz przegląd planu i przypadków testowych (`TEST-AUDIT:`) |
+| **flowkit-verifier** | tylko odczyt, testy | Weryfikacja kodu w 9 wymiarach (bez testów `[NOT VERIFIED]`), niezależny audyt dokumentów klienckich (`DOC-AUDIT:`), zmian w skillach/agentach (`SKILL-AUDIT:`), defensywny audyt bezpieczeństwa OWASP i testów frontu (`QA-AUDIT:`) oraz przegląd planu i przypadków testowych (`TEST-AUDIT:`), bramka jakości zmiany deweloperskiej (`CHANGE-AUDIT:`) |
 | **flowkit-devops** | edycja, bez wykonywania poleceń | CI/CD, Docker, Kubernetes, IaC, chmura; polecenia zmieniające środowisko tylko jako propozycja `REQUIRES APPROVAL` |
 | **flowkit-diagnostics** | tylko odczyt | Logi, stan klastra i kontenerów, runbooki |
 | **flowkit-validator** | tylko odczyt, walidatory | Statyczna walidacja Terraform, Dockerfile, compose, Helm, Kubernetes YAML, CI, skryptów i JSON; bez wdrażania i dostępu do klastra |
@@ -168,6 +169,7 @@ Prefiksy są opcjonalne - bez nich orkiestrator sam dobiera działanie i podaje 
 | `WARSZTAT:` / `WORKSHOP:` | interaktywny warsztat wymagań: od pomysłu przez część biznesową i techniczną do docelowego PT/PRD, z zatwierdzeniem każdej fazy |
 | `DRY:` | pokazuje plan i czeka na potwierdzenie |
 | `LOG:` | zapisuje iteracje w `AGENT_LOG.md` |
+| `DEV:` / `ZMIANA:` | zmiana w kodzie ze zgłoszenia lub dokumentacji: temat, rozwiązanie, standardy, plan, zmiana i obowiązkowe testy. Bramka jakości `CHANGE-AUDIT:` cofa każdy błąd do etapu, który go spowodował. Potem odbierasz każde kryterium, a commit powstaje dopiero po odbiorze |
 | `SHIP:` | po weryfikacji i zgodzie: gałąź, commit, push, PR |
 | `FAST:` / `STRICT:` | wymusza tryb ryzyka (patrz niżej) |
 | `AUTO:` | realizuje całe zadanie na rekomendacjach i oddaje listę przyjętych decyzji |

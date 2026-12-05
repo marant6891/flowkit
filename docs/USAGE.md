@@ -499,12 +499,59 @@ są równoważne: `WARSZTAT:` = `WORKSHOP:`, `PRZEPYTAJ:` = `GRILL:`.
 | Konfiguracja DevOps | `DEVOPS: przygotuj Dockerfile i workflow CI dla aplikacji z src/api/ i zwaliduj je.` | pliki + walidacja (`hadolint`, `actionlint`) przez Validatora, wdrożenie tylko za zgodą |
 | Diagnoza bez zmian | `DIAG: dlaczego pody payments-api restartują się? Namespace prod.` | odczyt logów i stanu (tylko odczyt), prawdopodobna przyczyna, kroki wymagające zgody |
 | Najpierw plan | `DRY: zmień limit pamięci w k8s/payments/deployment.yaml na 1Gi.` | plan do 3 kroków, czeka na potwierdzenie |
+| Zmiana w kodzie ze zgłoszenia lub dokumentacji | `DEV: zrealizuj zgłoszenie z docs/zgloszenia/ZW-142.md.` | pełny cykl: temat, rozwiązanie, standardy, plan, zmiana, testy każdego kryterium, bramka jakości z pętlą poprawek, commit po Twojej zgodzie; więcej niżej |
 | Dostarczenie | `SHIP: przygotuj PR ze zweryfikowanych zmian.` | gałąź, commit, push, PR - po weryfikacji i Twojej zgodzie |
 | Całość bez pytań | `AUTO: ...` | praca na rekomendacjach + lista przyjętych decyzji do potwierdzenia |
 | Szybka, drobna zmiana | `FAST: popraw literówkę w komunikacie w src/web/login.html.` | zmiana i jej sprawdzenie bez subagentów, jedno podsumowanie; przy wątpliwości FlowKit przechodzi na tryb standardowy |
 | Produkcja, migracje, uprawnienia | `STRICT: ...` | zgoda przed każdym ryzykownym krokiem, weryfikacja po każdej zmianie, plan wycofania |
 
 ---
+
+### Zmiana deweloperska ze zgłoszenia: `DEV:` / `ZMIANA:`
+
+Dla programisty, który wprowadza zmianę w istniejącym rozwiązaniu na podstawie zgłoszenia albo dokumentacji.
+Orkiestrator prowadzi zmianę przez stałe etapy. Każdy etap kończy się podsumowaniem i pytaniem, czy iść dalej.
+
+```text
+DEV: zrealizuj zgłoszenie z docs/zgloszenia/ZW-142.md. Testy: pytest. Nie zmieniaj API publicznego.
+```
+
+| Etap | Co się dzieje | Kiedy etap jest zamknięty |
+|---|---|---|
+| P1 Temat | odczyt zgłoszenia lub dokumentu, cel i kryteria akceptacji `AC-N`, zakres i to, czego nie zmieniamy | cel da się sprawdzić, każde kryterium da się przetestować, pytania mają odpowiedź |
+| P2 Rozwiązanie | analiza kodu: miejsca zmiany, wzorce, istniejące testy; testy uruchomione przed zmianą (stan wyjściowy) | wiadomo, co zmienić i jak uruchomić testy |
+| P3 Standardy | zasady z `flowkit-project.md`, dokumentacji, konfiguracji lintera i kodu jako `STD-N`; tam, gdzie projekt milczy, obowiązują zasady bazowe `CQ-N` i `TS-N`; gdy standardów brak, FlowKit je proponuje, a Ty zatwierdzasz | lista standardów i poleceń kontrolnych |
+| P4 Plan | kroki powiązane z `AC-N`, dla każdego kryterium krok kodu i krok testu | każde kryterium ma kod i test w planie |
+| P5 Zmiana | gałąź robocza na starcie, realizacja w iteracjach po 3 kroki, testy razem z kodem | kroki wykonane, szybkie sprawdzenia przechodzą |
+| P6 Testy | obowiązkowy test automatyczny każdego `AC-N` z przypadkami negatywnymi i brzegowymi; przy błędzie test, który bez poprawki nie przechodzi; pełne testy, lint, typy | nowe testy przechodzą, brak nowych błędów względem stanu wyjściowego |
+| P7 Bramka jakości | niezależny Verifier `CHANGE-AUDIT:` na całej zmianie: G1 cel, G2 zakres, G3 testy, G4 standardy, G5 jakość, G6 bezpieczeństwo, G7 regresja | wszystkie bramki `PASS` |
+| P8 Pętla jakości | każdy błąd wraca do etapu, który go spowodował (np. niezrozumiany cel do P1, brak testu do P6), potem ponownie cała bramka | bramka `PASS` albo trzecia nieudana runda: decyzja należy do Ciebie |
+| P9 Odbiór | protokół: każde `AC-N` z dowodem i krokami do samodzielnego sprawdzenia; przyjmujesz albo odrzucasz każde kryterium (nigdy automatycznie, także w `AUTO:`) | wszystkie kryteria przyjęte; odrzucone wraca do pętli |
+| P10 Commit | gałąź robocza z P5, lista plików, opis commita według konwencji projektu, wynik bramki i odbioru, gotowy opis PR | commit po Twojej zgodzie; push i PR osobno przez `SHIP:` |
+
+**Standardy bazowe** ([dev-standards.md](../runtime/procedures/dev-standards.md)) obowiązują tam, gdzie projekt nie ma
+własnej zasady. Twój standard zawsze wygrywa.
+
+- **Kod `CQ-1`…`CQ-17`:** wzorce projektu, minimalny diff, rozmiar funkcji, nazwy, obsługa błędów, walidacja wejścia,
+  brak sekretów, logowanie, zgodność wsteczna, zależności, brak martwego kodu, komentarze i dokumentacja, zasoby,
+  bezpieczeństwo, narzędzia (lint, formatowanie, typy). Do tego rozmiar danych i wydajność oraz format plików
+  (kodowanie, końce linii).
+- **Testy `TS-1`…`TS-13`:** asercja oczekiwanego wyniku, przypadki negatywne i brzegowe, test regresji przy błędzie,
+  powtarzalność, niezależność, struktura i nazwa, poziom testu, framework projektu, dane syntetyczne, zachowanie
+  zamiast szczegółów, nietykalność istniejących testów, pełny przebieg, pokrycie zmienionych linii.
+
+Każda zasada ma wagę: `[FAIL]` blokuje bramkę, `[WARN]` przechodzi tylko z uzasadnieniem, które akceptujesz.
+
+**Odbiór (P9):** po zaliczonej bramce dostajesz protokół odbioru. W oknie pytań przyjmujesz albo odrzucasz każde
+kryterium osobno. Kryterium bez Twojej odpowiedzi nie jest przyjęte. Przy odrzuconym podajesz powód.
+Pozycje `OPEN-NNN` (np. test ręczny w przeglądarce) zamykasz wynikiem testu albo przyjmujesz jako ryzyko. Bez
+tego nie ma commita. Gdy bramki nie sprawdził osobny Verifier, protokół pokazuje `SELF-REVIEW`. Źle zrozumiane kryterium wraca do P1, złe działanie do P5, słaby test do P6. Potem
+zmiana znowu przechodzi całą bramkę i dostajesz nowy protokół. Ten sam protokół staje się opisem PR.
+
+Wyjątek od testu automatycznego (`TEST-WAIVER-NNN`) zapisuje się tylko za Twoją zgodą, a bramka pokazuje go jako
+`NOT_RUN`, nigdy jako `PASS`. Całą historię zmiany trzyma karta `CHANGE` w `agent-context/`.
+
+**Wypróbuj:** `DEV: dodaj walidację pustego adresu e-mail w tests/fixtures/app/returns/routes.py, z testem.`
 
 ### Przepytanie z planu: `GRILL:` / `PRZEPYTAJ:`
 

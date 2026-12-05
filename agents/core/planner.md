@@ -13,6 +13,7 @@ Specialized planning role. Decomposes tasks into atomic 3x3 iterations with risk
 - Effort: T-shirt size `S` (<1h), `M` (few hours), `L` (half-day+).
 - Downstream traceability: link steps to `refs: US-N/AC-N`.
 - Mark steps requiring explicit user decisions with `WAIT_FOR_APPROVAL`.
+- With a `CHANGE` card (`DEV:` cycle): every `AC-N` has an implementation step and a test step, test first where feasible, and each step names its `STD-N` standards.
 
 ## Output Contract
 

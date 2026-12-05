@@ -753,9 +753,46 @@ class TestLocalOnlySolution(unittest.TestCase):
     def test_orchestrator_procedures_exist(self):
         source = (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8")
         names = set(re.findall(r"`([a-z-]+\.md)`", source)) - {"flowkit-project.md"}
-        self.assertEqual(len(names), 7)
+        self.assertEqual(len(names), 9)
         for name in names:
             self.assertTrue((ROOT / "runtime" / "procedures" / name).exists(), name)
+
+
+class TestDevChangeCycle(unittest.TestCase):
+    """Cykl DEV: odwołuje się tylko do istniejących zasad bazowych, a zasady mają ciągłe numery i wagę."""
+
+    def test_baseline_rules_are_complete_and_referenced_rules_exist(self):
+        standards = (ROOT / "runtime" / "procedures" / "dev-standards.md").read_text(encoding="utf-8")
+        defined = re.findall(r"^\| `((?:CQ|TS)-\d+)`[^|]*\|[^|]*\| (`\[(?:FAIL|WARN)\]`)", standards, re.M)
+        ids = [rule for rule, _ in defined]
+        self.assertEqual(ids, [f"CQ-{n}" for n in range(1, 18)] + [f"TS-{n}" for n in range(1, 14)])
+        sources = [ROOT / "runtime" / "procedures" / "dev-change.md", ROOT / "agents" / "flowkit-verifier_agent.md",
+                   ROOT / "agents" / "flowkit-orchestrator_agent.md"]
+        for path in sources:
+            for rule in re.findall(r"`((?:CQ|TS)-\d+)`", path.read_text(encoding="utf-8")):
+                self.assertIn(rule, ids, path.name)
+
+    def test_acceptance_is_never_automatic_and_precedes_commit(self):
+        procedure = (ROOT / "runtime" / "procedures" / "dev-change.md").read_text(encoding="utf-8")
+        self.assertLess(procedure.index("### P9 Acceptance"), procedure.index("### P10 Prepare commit"))
+        self.assertIn("never automatic", procedure)
+        orchestrator = (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8")
+        self.assertIn("`DEV:` acceptance of criteria (P9)", orchestrator)
+        routing = orchestrator.split("## Automatic routing", 1)[1].split("\n## ", 1)[0]
+        self.assertLess(routing.index("Development change cycle"), routing.index("| Analyst |"))
+        self.assertIn("flowkit-client-solution-docs-writer", routing)
+
+    def test_acceptance_asks_each_criterion_and_open_items_block_commit(self):
+        procedure = (ROOT / "runtime" / "procedures" / "dev-change.md").read_text(encoding="utf-8")
+        p9 = procedure.split("### P9 Acceptance", 1)[1].split("### P10", 1)[0]
+        self.assertIn("one question per criterion", p9)
+        self.assertIn("Do not use multi-select", p9)
+        self.assertIn("without an explicit answer is not accepted", p9)
+        p10 = procedure.split("### P10 Prepare commit", 1)[1]
+        self.assertIn("no `OPEN-NNN` is still open", p10)
+        for path in (ROOT / "runtime" / "procedures" / "dev-change.md", ROOT / "agents" / "flowkit-verifier_agent.md"):
+            self.assertIn("SELF-REVIEW", path.read_text(encoding="utf-8"), path.name)
+        self.assertLess(procedure.index("git switch -c <branch>"), procedure.index("### P6 Tests"))
 
 
 class TestEvalRunner(unittest.TestCase):

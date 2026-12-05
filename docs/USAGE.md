@@ -473,6 +473,28 @@ pokazują `help` i `doctor`:
 $env:FLOWKIT_PYTHON = "C:\sciezka\do\projektu\.venv"
 ```
 
+#### Przygotowanie środowiska (`env-setup`, opcjonalne)
+
+Gdy projekt nie ma środowiska albo brakuje bibliotek, użyj `env-setup`. Polecenie ma dwa kroki:
+
+1. bez `--confirm` pokazuje plan (`PLAN env-setup (id: ...)`) i niczego nie uruchamia,
+2. po Twojej zgodzie to samo polecenie z `--confirm <id>` wykonuje plan krok po kroku.
+
+Opcje:
+
+- `--project`: tworzy `.venv` (albo używa wykrytego środowiska) i instaluje zależności projektu z
+  `requirements.txt`, `requirements-dev.txt`, `requirements-test.txt` albo z `pyproject.toml`,
+- `--dir NAZWA`: inna nazwa katalogu środowiska niż `.venv`,
+- `--flowkit docs|pii|all`: biblioteki FlowKit (DOCX, YAML, PDF; Presidio i model spaCy) w Pythonie FlowKit.
+
+Nowe środowisko trafia do `.git/info/exclude`, więc nie pojawi się w zmianach. Identyfikator planu zmienia się,
+gdy zmieni się plan, więc zgoda dotyczy dokładnie pokazanych poleceń. To jedyne polecenie executora, które
+korzysta z sieci (indeks pakietów). W trybie `FLOWKIT_READONLY` działa tylko podgląd planu.
+
+```powershell
+python runtime/flowkit_exec.py --role orchestrator -- env-setup --project --flowkit docs
+```
+
 **Wypróbuj:** skopiuj `tests/fixtures/pii/zgloszenie.txt` do `dane-wrazliwe/` i napisz
 `PII: przygotuj UPDATE zmieniający e-mail klienta ze zgłoszenia (PostgreSQL), z prawdziwymi danymi na końcu.`
 

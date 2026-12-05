@@ -386,7 +386,7 @@ def check_configuration() -> list[Check]:
     else:
         checks.append(Check(section, INFO, "Python projektu",
                             f"brak środowiska wirtualnego (.venv, venv, env): polecenia użyją {sys.executable}",
-                            f"utwórz .venv w projekcie albo ustaw {fx.PYTHON_ENV}"))
+                            f"flowkit_exec.py --role orchestrator -- env-setup --project (plan; instalacja po zgodzie) albo ustaw {fx.PYTHON_ENV}"))
     return checks
 
 
@@ -397,16 +397,16 @@ def check_tools() -> list[Check]:
     pandoc = shutil.which("pandoc") is not None
     checks = [Check(section, OK if has["python-docx"] or pandoc else WARN, "Zapis DOCX",
                     "python-docx" if has["python-docx"] else "Pandoc" if pandoc else "brak silnika DOCX",
-                    "" if has["python-docx"] or pandoc else "pip install python-docx")]
-    for name, purpose, fix in (("pyyaml", "diagramy skilla PT/PRD", "pip install pyyaml"),
-                               ("pypdf", "odczyt PDF", "pip install pypdf")):
+                    "" if has["python-docx"] or pandoc else "flowkit_exec.py --role orchestrator -- env-setup --flowkit docs")]
+    for name, purpose, fix in (("pyyaml", "diagramy skilla PT/PRD", "flowkit_exec.py --role orchestrator -- env-setup --flowkit docs"),
+                               ("pypdf", "odczyt PDF", "flowkit_exec.py --role orchestrator -- env-setup --flowkit docs")):
         checks.append(Check(section, OK if has[name] else WARN, name, purpose if has[name] else f"brak — {purpose}",
                             "" if has[name] else fix))
     if not pii_guard.disabled():
         available, detail = pii_guard.presidio_available()
         checks.append(Check(section, OK if available else INFO, "Presidio (PII)",
                             f"model spaCy {detail}" if available else f"{detail}; anonimizacja działa na regułach (bez NER)",
-                            "" if available else "pip install presidio-analyzer spacy && python -m spacy download pl_core_news_lg"))
+                            "" if available else "flowkit_exec.py --role orchestrator -- env-setup --flowkit pii"))
     optional = [tool for tool in ("mmdc", "rsvg-convert", "terraform", "helm", "kubectl", "docker") if shutil.which(tool)]
     checks.append(Check(section, INFO, "Narzędzia opcjonalne", ", ".join(optional) or "brak (sprawdzenia dostaną NOT_RUN)"))
     return checks

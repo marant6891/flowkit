@@ -8,6 +8,10 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Dodano
 
+- **Opcjonalne przygotowanie środowiska (`env-setup`)**: polecenie orkiestratora tworzy `.venv` w katalogu roboczym
+  i instaluje zależności projektu (`--project`) albo biblioteki FlowKit (`--flowkit docs|pii|all`, pliki w
+  `runtime/requirements/`). Bez `--confirm` pokazuje tylko plan z identyfikatorem; instalacja rusza po zgodzie
+  użytkownika przez `--confirm <id>`. `doctor` wskazuje `env-setup` przy brakach.
 - **Cykl zmiany deweloperskiej (`DEV:` / `ZMIANA:`)**: procedura
   [`runtime/procedures/dev-change.md`](runtime/procedures/dev-change.md) dla programisty realizującego zgłoszenie lub
   dokumentację. Etapy P1-P10: temat, rozwiązanie, standardy (znalezione albo zaproponowane i zatwierdzone), plan,

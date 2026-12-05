@@ -4,7 +4,8 @@ Użycie: python flowkit_exec.py --role <rola> -- <polecenie> [argumenty]
 Lista poleceń dozwolonych dla roli: python flowkit_exec.py --role <rola> -- help
 
 Polecenie działa bez powłoki, wyłącznie z listy dozwolonej dla roli. Wynik jest skracany,
-a sekrety ukrywane. Skrypt nie korzysta z sieci ani z zewnętrznych usług.
+a sekrety ukrywane. Skrypt nie korzysta z sieci ani z zewnętrznych usług. Jedyny wyjątek to env-setup
+z opcją --confirm: instaluje pakiety z PyPI według planu, na który użytkownik wyraził zgodę.
 Kody wyjścia: kod polecenia, 2 = polecenie odrzucone, 3 = brak wymaganej biblioteki, 124 = przekroczony czas.
 """
 from __future__ import annotations
@@ -65,6 +66,8 @@ DOCUMENT_WRITE = ("md-to-docx",)
 PII_READ = ("pii-scan", "pii-status")
 PII_WRITE = ("pii-anonymize", "pii-restore")
 PII = PII_READ + PII_WRITE
+# Przygotowanie środowiska Pythona: bez --confirm tylko plan, z --confirm <id planu> instalacja (sieć, po zgodzie).
+ENV_SETUP = ("env-setup",)
 STATUS_FOOTER = "[kod wyjścia: {code}]"
 BUILTINS = {
     "help": "help — lista poleceń dozwolonych dla roli",
@@ -84,11 +87,14 @@ BUILTINS = {
                    "(_przywrocone/), której agent nie czyta",
     "pii-scan": "pii-scan <plik> [...] — ryzyko resztkowe: wiersze z możliwymi danymi osobowymi (bez wartości)",
     "pii-status": "pii-status — tryb FLOWKIT_PII, strefa danych wrażliwych, sejf pseudonimów i silnik Presidio",
+    "env-setup": "env-setup [--dir .venv] [--project] [--flowkit docs|pii|all] [--confirm ID] — plan środowiska "
+                 "Pythona: venv w katalogu roboczym, zależności projektu, biblioteki FlowKit; instalacja (sieć) "
+                 "tylko z --confirm <id planu> po zgodzie użytkownika",
 }
 
 ROLE_COMMANDS = {
     # Orkiestrator uruchamia testy i kontrole statyczne w ścieżce szybkiej („make the change, run its check”).
-    "orchestrator": HELP + GIT_READ + SEARCH + STATIC + TESTS + DELIVERY + DOCUMENTS + DOCUMENT_WRITE + PII,
+    "orchestrator": HELP + GIT_READ + SEARCH + STATIC + TESTS + DELIVERY + DOCUMENTS + DOCUMENT_WRITE + PII + ENV_SETUP,
     "analyzer": HELP + GIT_READ + SEARCH + STATIC + SECURITY_STATIC + PII_READ,
     # Verifier czyta dokumenty i źródła w niezależnym audycie DOC-AUDIT (bez zapisu DOCX).
     "verifier": HELP + GIT_READ + SEARCH + STATIC + SECURITY_STATIC + TESTS + DOCUMENTS + PII_READ,
@@ -371,6 +377,8 @@ def check(role: str, raw_argv: list[str]) -> str | None:
             return "semgrep wymaga wyłączonej telemetrii (bez --metrics=on)"
     if argv[0] == "md-to-docx":
         return md_to_docx_problem(argv[1:])
+    if argv[0] == "env-setup":
+        return env_setup_problem(argv[1:])
     return None
 
 
@@ -776,6 +784,167 @@ def resolve_executable(argv: list[str], name: list[str], env: PythonEnv | None) 
     return shutil.which(argv[0])
 
 
+# --- Przygotowanie środowiska (env-setup) --------------------------------------------
+# Na żądanie użytkownika: venv w katalogu roboczym z zależnościami projektu i biblioteki FlowKit. Bez --confirm
+# polecenie tylko pokazuje plan i jego identyfikator (skrót poleceń). Instalacja pobiera pakiety z PyPI, więc
+# rusza dopiero z --confirm <id>, który agent podaje po zgodzie użytkownika na ten plan. Zmiana planu (inne
+# pliki wymagań, inne środowisko) zmienia identyfikator, więc stara zgoda nie obejmuje nowego planu.
+INSTALL_TIMEOUT = 1800
+REQUIREMENTS_DIR = RUNTIME_DIR / "requirements"
+FLOWKIT_GROUPS = {"docs": ("docs",), "pii": ("pii",), "all": ("docs", "pii")}
+SPACY_MODEL = "pl_core_news_lg"
+PROJECT_REQUIREMENTS = ("requirements.txt", "requirements-dev.txt", "requirements-test.txt", "dev-requirements.txt")
+PROJECT_EXTRAS = ("dev", "test", "tests")
+
+
+def env_setup_options(args: list[str]) -> tuple[dict | None, str | None]:
+    options: dict = {"dir": ".venv", "project": False, "flowkit": None, "confirm": None}
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg == "--project":
+            options["project"] = True
+        elif arg in ("--dir", "--flowkit", "--confirm"):
+            if index + 1 >= len(args):
+                return None, f"{arg} wymaga wartości"
+            options[arg[2:]] = args[index + 1]
+            index += 1
+        else:
+            return None, f"nieznana opcja env-setup: {arg}"
+        index += 1
+    if options["flowkit"] is not None and options["flowkit"] not in FLOWKIT_GROUPS:
+        return None, f"--flowkit przyjmuje: {', '.join(FLOWKIT_GROUPS)}"
+    folder = Path(options["dir"])
+    if folder.is_absolute() or len(folder.parts) != 1 or folder.name in ("", ".", ".."):
+        return None, "--dir: podaj nazwę katalogu w katalogu roboczym (np. .venv)"
+    return options, None
+
+
+def env_setup_problem(args: list[str]) -> str | None:
+    options, problem = env_setup_options(args)
+    if problem:
+        return problem
+    if options["confirm"] is not None and readonly():
+        return f"tryb tylko do odczytu ({READONLY_ENV}): env-setup --confirm instaluje pakiety. Pokaż plan użytkownikowi"
+    return None
+
+
+def project_requirements(base: Path) -> tuple[list[str] | None, str]:
+    """Argumenty pip dla zależności projektu: pliki requirements*.txt, a bez nich pyproject.toml z sekcją [project]."""
+    files = [name for name in PROJECT_REQUIREMENTS if (base / name).is_file()]
+    if files:
+        return [arg for name in files for arg in ("-r", name)], ", ".join(files)
+    pyproject = base / "pyproject.toml"
+    if pyproject.is_file():
+        try:
+            import tomllib
+            project = tomllib.loads(pyproject.read_text(encoding="utf-8")).get("project") or {}
+        except (ImportError, ValueError, OSError):
+            project = {}
+        if project:
+            extras = [e for e in PROJECT_EXTRAS if e in (project.get("optional-dependencies") or {})]
+            target = "." + (f"[{','.join(extras)}]" if extras else "")
+            return ["-e", target], f"pyproject.toml ({target})"
+    return None, "brak plików requirements*.txt i sekcji [project] w pyproject.toml"
+
+
+def env_setup_plan(options: dict, base: Path | None = None) -> tuple[list[tuple[str, list[str]]], list[str]]:
+    base = (base or Path.cwd()).resolve()
+    steps: list[tuple[str, list[str]]] = []
+    notes: list[str] = []
+    env = project_python_env(base)
+    if env is None:
+        root = base / options["dir"]
+        python = root / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        steps.append((f"Nowe środowisko {options['dir']} w {base}", [sys.executable, "-m", "venv", str(root)]))
+        notes.append(f"{options['dir']} trafi do .git/info/exclude (bez zmian w .gitignore)")
+    else:
+        python = env.python
+        notes.append(f"środowisko już jest: {env.root} (źródło: {env.source}), nie tworzę nowego")
+    if options["project"]:
+        requirements, description = project_requirements(base)
+        if requirements:
+            steps.append((f"Zależności projektu: {description}",
+                          [str(python), "-m", "pip", "install", *requirements]))
+        else:
+            notes.append(f"zależności projektu: {description}")
+    if options["flowkit"]:
+        user = [] if sys.prefix != sys.base_prefix else ["--user"]  # globalny Python: instalacja dla użytkownika
+        for group in FLOWKIT_GROUPS[options["flowkit"]]:
+            steps.append((f"Biblioteki FlowKit ({group}) dla Pythona FlowKit {sys.executable}",
+                          [sys.executable, "-m", "pip", "install", *user, "-r", str(REQUIREMENTS_DIR / f"{group}.txt")]))
+            if group == "pii":
+                steps.append((f"Polski model spaCy {SPACY_MODEL}",
+                              [sys.executable, "-m", "spacy", "download", SPACY_MODEL, *user]))
+    return steps, notes
+
+
+def env_plan_id(steps: list[tuple[str, list[str]]]) -> str:
+    import hashlib
+
+    return hashlib.sha256("\n".join(" ".join(cmd) for _, cmd in steps).encode("utf-8")).hexdigest()[:10]
+
+
+def exclude_from_git(root: Path) -> None:
+    """Dopisuje katalog środowiska do .git/info/exclude (lokalnie, bez zmiany .gitignore)."""
+    for directory in (root.parent, *root.parent.parents):
+        if (directory / ".git").is_dir():
+            exclude = directory / ".git" / "info" / "exclude"
+            line = "/" + root.relative_to(directory).as_posix() + "/"
+            current = exclude.read_text(encoding="utf-8") if exclude.exists() else ""
+            if line not in current.splitlines():
+                exclude.parent.mkdir(parents=True, exist_ok=True)
+                exclude.write_text(current + ("" if current.endswith("\n") or not current else "\n") + line + "\n",
+                                   encoding="utf-8")
+            return
+
+
+def env_setup(args: list[str]) -> int:
+    options, _ = env_setup_options(args)
+    steps, notes = env_setup_plan(options)
+    plan_id = env_plan_id(steps)
+    print(f"PLAN env-setup (id: {plan_id}):")
+    for number, (description, command) in enumerate(steps, 1):
+        print(f"  {number}. {description}")
+        print(f"     {' '.join(command)}")
+    for note in notes:
+        print(f"  · {note}")
+    if not steps:
+        print("Nic do zrobienia.")
+        print(STATUS_FOOTER.format(code=0))
+        return 0
+    if options["confirm"] is None:
+        print("Instalacja pobiera pakiety z PyPI (sieć). Pokaż ten plan użytkownikowi i uruchom go dopiero po zgodzie:")
+        print("  " + " ".join(["env-setup", *args, "--confirm", plan_id]))
+        print(STATUS_FOOTER.format(code=0))
+        return 0
+    if options["confirm"] != plan_id:
+        print(f"ODRZUCONO: plan zmienił się od zgody (teraz id {plan_id}). Pokaż nowy plan i poproś o zgodę ponownie.")
+        print(STATUS_FOOTER.format(code=2))
+        return 2
+    environment = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    environment.pop("PYTHONHOME", None)
+    for description, command in steps:
+        print(f"== {description}")
+        try:
+            result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                    timeout=INSTALL_TIMEOUT, check=False, env=environment)
+        except subprocess.TimeoutExpired:
+            print(f"PRZEKROCZONO CZAS: {INSTALL_TIMEOUT} s (krok: {description}). Kolejne kroki pominięte.")
+            return 124
+        print(limit_output(redact(result.stdout.decode("utf-8", "replace")), 60))
+        if result.returncode != 0:
+            print(f"BŁĄD kroku: {description}. Kolejne kroki pominięte.")
+            print(STATUS_FOOTER.format(code=result.returncode))
+            return result.returncode
+        if command[1:3] == ["-m", "venv"]:
+            exclude_from_git(Path(command[3]))
+    env = project_python_env()
+    print(f"GOTOWE: Python projektu {env.python if env else sys.executable}")
+    print(STATUS_FOOTER.format(code=0))
+    return 0
+
+
 GLOB_CHARS = re.compile(r"[*?\[]")
 
 
@@ -817,6 +986,8 @@ def run(argv: list[str], role: str = "orchestrator") -> int:
         return plain_check(argv[1:])
     if name[0] in PII:
         return run_pii(argv)
+    if name[0] == "env-setup":
+        return env_setup(argv[1:])
     argv = with_limits(argv)
     skill_script = role in ROLE_SKILL_SCRIPTS and is_skill_script(name, ROLE_SKILL_SCRIPTS[role])
     env = None if skill_script else project_python_env()  # skrypty skilli działają w Pythonie FlowKit

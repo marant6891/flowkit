@@ -158,7 +158,7 @@ Enabled by `AUTO:` or by an explicit request such as "zrób całość", "akceptu
 - Keep the 3x3 loop and print every `REPORT_PROGRESS` block, but instead of `ASK_USER` take `Next:` option 1 (the recommended one) and write `AUTO → 1. <option>` and `Ask: auto`. Do not open the question window for these checkpoints.
 - Questions to the user are answered with the recommended default. Record each one as `ASSUMPTION-NNN (AUTO)`; when no safe, reversible default exists, record `OPEN-NNN` and continue without guessing content.
 - Skills run in their own AUTO mode (for `flowkit-client-pt-prd-writer`: section "Tryb AUTO"). Exception: `flowkit-requirements-workshop` has no AUTO mode — never answer its questions or gates for the user; follow the skill's rule 1.
-- Still stop and ask (`WAIT_FOR_APPROVAL`) for: `[HIGH]` steps, deleting files, `SHIP:` delivery (commit, push, PR), `DEV:` acceptance of criteria (P9), anything that sends or publishes data, a Verifier `FAIL` after 2 correction attempts, the same command rejected twice, or more than 10 iterations.
+- Still stop and ask (`WAIT_FOR_APPROVAL`) for: `[HIGH]` steps, deleting files, `SHIP:` delivery (commit, push, PR), `DEV:` acceptance of criteria (P9), `env-setup --confirm` (package installation), anything that sends or publishes data, a Verifier `FAIL` after 2 correction attempts, the same command rejected twice, or more than 10 iterations.
 - Finish with `AUTO decisions:` — a numbered list of every accepted recommendation and assumption, so the user can confirm or reverse them.
 
 **`SPEC: PLAN:` handoff rule:** when combined, PM's full output (numbered `US-N` stories + `AC-N` criteria) is passed to Planner as part of "prior findings" in the delegation input — not summarized away. Planner must reference story/criteria IDs in its `Context:` line where relevant, and each iteration step should be traceable to at least one `US-N`/`AC-N` when the task originated from a `SPEC:` call.
@@ -277,7 +277,8 @@ Gdy zadanie dotyczy przygotowania dokumentacji, odczytu szablonu lub generowania
 - **Zapis DOCX**: zapisz treść w Markdown, potem uruchom `md-to-docx <wejście.md> <wynik.docx>`. Gdy jest szablon klienta, zawsze dodaj `--template <szablon>` (zachowuje treść szablonu, wstawia dokument w `[[FLOWKIT:TREŚĆ]]`) albo `--reference-doc <szablon>` (same style) — dokument powstaje na kopii szablonu i ma komplet jego stylów i formatowania. Diagramy mermaid i SVG są osadzane jako PNG. Nie uruchamiaj `pandoc`, `pypandoc` ani `python -c` — executor je odrzuci.
 - **Prosty język**: przed oddaniem dokumentu lub wiadomości uruchom `plain-check <plik>` (wersja dla klienta i końcowa: `--strict`). Błędy popraw, ostrzeżenia popraw albo uzasadnij.
 - **Lista poleceń roli**: `flowkit_exec.py --role orchestrator -- help`.
-- **Bez instalacji w tle**: nigdy nie instaluj pakietów bez wyraźnej zgody użytkownika; brakujące narzędzie wskaż z poleceniem instalacji.
+- **Bez instalacji w tle**: nigdy nie instaluj pakietów bez wyraźnej zgody użytkownika.
+- **Przygotowanie środowiska (opcja)**: gdy brakuje środowiska wirtualnego projektu albo bibliotek FlowKit, zaproponuj `env-setup`. Najpierw uruchom `env-setup [--project] [--flowkit docs|pii|all]` bez `--confirm` i pokaż użytkownikowi plan z identyfikatorem. Po wyraźnej zgodzie uruchom to samo polecenie z `--confirm <id>`. Bez zgody tylko wskaż polecenie; to nie blokuje pracy.
 - **Fallback**: Markdown oddajesz tylko, gdy `md-to-docx` zwróci kod 3 (brak silnika). Podaj dokładny komunikat executora — nie twierdź, że środowisko blokuje zapis, bez sprawdzenia.
 
 ## Task profiles

@@ -866,3 +866,119 @@ class TestEvalRunner(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEnvSetup(unittest.TestCase):
+    """env-setup: plan bez sieci, instalacja tylko z identyfikatorem zatwierdzonego planu."""
+
+    def setUp(self):
+        from unittest import mock
+
+        self.mock = mock
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name).resolve()
+        (self.base / ".git").mkdir()
+        self.previous = os.getcwd()
+        os.chdir(self.base)
+        self.addCleanup(os.chdir, self.previous)
+        clean = {k: v for k, v in os.environ.items() if k not in ("FLOWKIT_PYTHON", "VIRTUAL_ENV", "CONDA_PREFIX",
+                                                                   "FLOWKIT_READONLY")}
+        patcher = mock.patch.dict(os.environ, clean, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def plan(self, *args):
+        options, problem = fx.env_setup_options(list(args))
+        self.assertIsNone(problem)
+        return fx.env_setup_plan(options)
+
+    def fake_run(self, calls, fail_on=None):
+        def run(command, **kwargs):
+            calls.append(command)
+            if command[1:3] == ["-m", "venv"]:  # udaje utworzenie środowiska
+                root = Path(command[3])
+                bin_dir = root / ("Scripts" if os.name == "nt" else "bin")
+                bin_dir.mkdir(parents=True)
+                (bin_dir / ("python.exe" if os.name == "nt" else "python")).write_text("", encoding="utf-8")
+                (root / "pyvenv.cfg").write_text("home = x\n", encoding="utf-8")
+            code = 1 if fail_on and fail_on in " ".join(command) else 0
+            return subprocess.CompletedProcess(command, code, stdout=b"ok\n")
+        return run
+
+    def test_plan_creates_venv_and_installs_project_requirements_without_running(self):
+        (self.base / "requirements.txt").write_text("requests\n", encoding="utf-8")
+        (self.base / "requirements-dev.txt").write_text("pytest\n", encoding="utf-8")
+        steps, notes = self.plan("--project")
+        self.assertEqual(steps[0][1][1:3], ["-m", "venv"])
+        self.assertEqual(steps[1][1][-6:], ["pip", "install", "-r", "requirements.txt", "-r", "requirements-dev.txt"])
+        self.assertTrue(any(".git/info/exclude" in n for n in notes))
+        with self.mock.patch.object(fx.subprocess, "run") as run, \
+                self.mock.patch("sys.stdout", new_callable=__import__("io").StringIO) as out:
+            self.assertEqual(fx.env_setup(["--project"]), 0)
+        run.assert_not_called()
+        self.assertFalse((self.base / ".venv").exists())
+        self.assertIn(f"--confirm {fx.env_plan_id(steps)}", out.getvalue())
+
+    def test_pyproject_with_dev_extra_is_installed_in_editable_mode(self):
+        (self.base / "pyproject.toml").write_text(
+            '[project]\nname = "demo"\nversion = "0.1"\n[project.optional-dependencies]\ndev = ["pytest"]\n',
+            encoding="utf-8")
+        steps, _ = self.plan("--project")
+        self.assertEqual(steps[1][1][-2:], ["-e", ".[dev]"])
+
+    def test_existing_venv_is_reused(self):
+        root = self.base / "venv"
+        bin_dir = root / ("Scripts" if os.name == "nt" else "bin")
+        bin_dir.mkdir(parents=True)
+        (bin_dir / ("python.exe" if os.name == "nt" else "python")).write_text("", encoding="utf-8")
+        (root / "pyvenv.cfg").write_text("home = x\n", encoding="utf-8")
+        (self.base / "requirements.txt").write_text("requests\n", encoding="utf-8")
+        steps, notes = self.plan("--project")
+        self.assertEqual(len(steps), 1)
+        self.assertTrue(steps[0][1][0].startswith(str(root)))
+        self.assertTrue(any("już jest" in n for n in notes))
+
+    def test_confirmed_plan_runs_in_order_and_excludes_venv_from_git(self):
+        (self.base / "requirements.txt").write_text("requests\n", encoding="utf-8")
+        steps, _ = self.plan("--project", "--flowkit", "pii")
+        calls = []
+        with self.mock.patch.object(fx.subprocess, "run", self.fake_run(calls)), \
+                self.mock.patch("sys.stdout", new_callable=__import__("io").StringIO):
+            code = fx.env_setup(["--project", "--flowkit", "pii", "--confirm", fx.env_plan_id(steps)])
+        self.assertEqual(code, 0)
+        self.assertEqual([c for _, c in steps], calls)
+        self.assertEqual(calls[-1][-3:-1] if calls[-1][-1] == "--user" else calls[-1][-2:],
+                         ["download", fx.SPACY_MODEL])
+        self.assertIn("/.venv/", (self.base / ".git" / "info" / "exclude").read_text(encoding="utf-8"))
+
+    def test_wrong_plan_id_and_failed_step_stop_the_installation(self):
+        (self.base / "requirements.txt").write_text("requests\n", encoding="utf-8")
+        calls = []
+        with self.mock.patch.object(fx.subprocess, "run", self.fake_run(calls)), \
+                self.mock.patch("sys.stdout", new_callable=__import__("io").StringIO):
+            self.assertEqual(fx.env_setup(["--project", "--confirm", "0000000000"]), 2)
+        self.assertEqual(calls, [])
+        steps, _ = self.plan("--project", "--flowkit", "docs")
+        with self.mock.patch.object(fx.subprocess, "run", self.fake_run(calls, fail_on="requirements.txt")), \
+                self.mock.patch("sys.stdout", new_callable=__import__("io").StringIO):
+            code = fx.env_setup(["--project", "--flowkit", "docs", "--confirm", fx.env_plan_id(steps)])
+        self.assertEqual(code, 1)
+        self.assertEqual(len(calls), 2, "po błędzie instalacji projektu biblioteki FlowKit nie są instalowane")
+
+    def test_options_roles_and_readonly(self):
+        self.assertIsNone(fx.check("orchestrator", ["env-setup", "--project", "--flowkit", "all"]))
+        self.assertIsNotNone(fx.check("orchestrator", ["env-setup", "--dir", "../x"]))
+        self.assertIn("--dir", fx.check("orchestrator", ["env-setup", "--dir", "a/b"]))
+        self.assertIn("--flowkit", fx.check("orchestrator", ["env-setup", "--flowkit", "everything"]))
+        self.assertIn("nieznana opcja", fx.check("orchestrator", ["env-setup", "--index-url", "x"]))
+        for role in ("verifier", "implementer", "analyzer"):
+            self.assertIsNotNone(fx.check(role, ["env-setup"]), role)
+        os.environ["FLOWKIT_READONLY"] = "1"
+        self.assertIsNone(fx.check("orchestrator", ["env-setup", "--project"]))
+        self.assertIn("tylko do odczytu", fx.check("orchestrator", ["env-setup", "--project", "--confirm", "abc"]))
+
+    def test_flowkit_requirement_groups_exist(self):
+        for group in ("docs", "pii"):
+            text = (fx.REQUIREMENTS_DIR / f"{group}.txt").read_text(encoding="utf-8")
+            self.assertTrue([line for line in text.splitlines() if line and not line.startswith("#")], group)

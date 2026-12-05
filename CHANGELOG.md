@@ -16,7 +16,7 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 - Tryb Verifiera `CHANGE-AUDIT:`: bramka G1 cel, G2 zakres, G3 testy, G4 standardy, G5 jakość, G6 bezpieczeństwo,
   G7 regresja, z etapem przyczyny przy każdym `FAIL`. Każda runda sprawdza całą zmianę; maksymalnie 3 rundy.
   Commit tylko po `Gate: PASS`, odbiorze każdego kryterium i zgodzie użytkownika, push i PR osobno przez `SHIP:`.
-- Standardy bazowe [`runtime/procedures/dev-standards.md`](runtime/procedures/dev-standards.md): 15 zasad jakości
+- Standardy bazowe [`runtime/procedures/dev-standards.md`](runtime/procedures/dev-standards.md): 17 zasad jakości
   kodu (`CQ-N`) i 13 zasad testów (`TS-N`) z wagą `[FAIL]` albo `[WARN]`, stosowane tam, gdzie projekt nie ma
   własnej zasady.
 - Odbiór zmiany (P9): protokół z dowodem i krokami do samodzielnego sprawdzenia każdego `AC-N`, decyzja użytkownika
@@ -26,6 +26,14 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
   zgłoszeń bez zmiany kodu), a skill `flowkit-client-solution-docs-writer` ma własną regułę.
 - Planner w cyklu `DEV:` planuje krok testu dla każdego kryterium, a Implementer stosuje przekazane standardy `STD-N`.
   Szablon `flowkit-project.md` ma pola na polecenia kontrolne, konwencję commitów i definicję ukończenia.
+- Poprawki cyklu `DEV:` po próbnym przebiegu na prawdziwej zmianie:
+  - odbiór: osobne pytanie o każde kryterium, bez wielokrotnego wyboru; kryterium bez wyraźnej odpowiedzi nie jest
+    przyjęte,
+  - `OPEN-NNN` blokuje commit, dopóki nie jest zamknięte z dowodem albo przyjęte jako ryzyko,
+  - bramka w osobnym kontekście Verifiera, a bez delegowania oznaczona `SELF-REVIEW` w protokole odbioru,
+  - nowe zasady `CQ-16` (limit rozmiaru danych i ryzyka `RISK-NNN`) i `CQ-17` (kodowanie i końce linii plików),
+  - pętla P8 odróżnia błąd kodu testu (P6) od błędu produktu (P5),
+  - gałąź robocza powstaje na początku P5, a nie przy commicie.
 
 - **Ochrona danych osobowych (`flowkit-pii-guard` 1.0, prefiks `PII:`):** lokalna anonimizacja materiałów
   (`pii-anonymize`) z Presidio i polskim modelem spaCy albo regułami z sumami kontrolnymi (PESEL, NIP, REGON,

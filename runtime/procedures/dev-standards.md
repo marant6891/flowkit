@@ -26,6 +26,8 @@ Severity: `[FAIL]` blocks the quality gate; `[WARN]` passes only with a reason t
 | `CQ-13` Resources | Files, connections and locks are released (`with`, `try-with-resources`, `using`, `defer`). No unbounded loops or full data loads on external data; no N+1 queries. | `[FAIL]` |
 | `CQ-14` Security | Parameterized queries, no string-built SQL or shell commands, output encoding for HTML, permission checks on new endpoints and actions. | `[FAIL]` |
 | `CQ-15` Tools | The project formatter, linter and type checker pass on changed files with no new warnings. Never disable a rule inline without a comment that gives the reason. | `[FAIL]` |
+| `CQ-16` Data size and speed | New stored, sent or loaded data has a size limit. Estimate growth: size per record times the expected count, and every place that loads the data (memory per process, tab or request, backups, sync). Record unbounded growth as `RISK-NNN` in the `CHANGE` card. | `[FAIL]` without a size limit, otherwise `[WARN]` |
+| `CQ-17` File format | Keep the encoding, line endings and final newline of each changed file (`.gitattributes`, `.editorconfig`). The diff has no whole-file changes from line endings or whitespace. Edit with tools that keep the file format. | `[FAIL]` |
 
 ### Tests (`TS-N`), checked in gate `G3 Tests` and `G7 Regression`
 

@@ -169,7 +169,7 @@ Prefiksy są opcjonalne - bez nich orkiestrator sam dobiera działanie i podaje 
 | `WARSZTAT:` / `WORKSHOP:` | interaktywny warsztat wymagań: od pomysłu przez część biznesową i techniczną do docelowego PT/PRD, z zatwierdzeniem każdej fazy |
 | `DRY:` | pokazuje plan i czeka na potwierdzenie |
 | `LOG:` | zapisuje iteracje w `AGENT_LOG.md` |
-| `DEV:` / `ZMIANA:` | zmiana w kodzie ze zgłoszenia lub dokumentacji: temat, rozwiązanie, standardy, plan, zmiana i obowiązkowe testy. Bramka jakości `CHANGE-AUDIT:` cofa każdy błąd do etapu, który go spowodował. Potem odbierasz każde kryterium, a commit powstaje dopiero po odbiorze |
+| `DEV:` / `ZMIANA:` | zmiana w kodzie ze zgłoszenia lub dokumentacji: temat, rozwiązanie, standardy, plan, zmiana i obowiązkowe testy. Bramka jakości `CHANGE-AUDIT:` cofa każdy błąd do etapu, który go spowodował. Potem odbierasz każde kryterium, a commit powstaje dopiero po odbiorze. Mała zmiana (do 3 plików i 2 kryteriów) idzie lżejszym profilem `DEV-S`, z tymi samymi testami, bramką i odbiorem. Gdy bramki nie sprawdził osobny Verifier (`SELF-REVIEW`), najpierw pytamy, czy ją akceptujesz |
 | `SHIP:` | po weryfikacji i zgodzie: gałąź, commit, push, PR |
 | `FAST:` / `STRICT:` | wymusza tryb ryzyka (patrz niżej) |
 | `AUTO:` | realizuje całe zadanie na rekomendacjach i oddaje listę przyjętych decyzji |

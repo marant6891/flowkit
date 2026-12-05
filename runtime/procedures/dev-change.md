@@ -14,6 +14,28 @@ P9 criterion rejected    → back to P1, P5 or P6 → … → P7 → P9 with a n
 P9 all criteria accepted → P10 Prepare commit (after approval); push and PR through SHIP:
 ```
 
+### Profiles: `DEV-S` for a small change, full `DEV` for the rest
+
+Choose the profile at the end of P1 and write it in the card as `Profile:`. `DEV-S` applies only when all of these
+are true:
+- at most 3 changed files and at most 2 `AC-N`,
+- no `[HIGH]` step and no new dependency,
+- no change to a public API, database schema, configuration key or file format (`CQ-9`).
+
+Otherwise the profile is full `DEV`. The user can always ask for full `DEV`. `DEV-S` never applies against these
+conditions, also not on request.
+
+In `DEV-S`:
+- P1 to P4 run as one pass with one checkpoint. You read the affected code yourself, without Analyzer and Planner.
+- The card is short: `Goal`, `Acceptance`, `Out of scope`, `Standards`, `Checks`, `Baseline`, `Test plan`,
+  `Branch`. The test plan is the plan.
+- P5 and P6 run together, test first.
+
+`DEV-S` keeps everything that protects quality. Each `AC-N` has an automated test with a negative or boundary
+case. The full gate P7 checks all seven lines, and the P8 loop works as usual. The P9 acceptance of each criterion
+and the P10 approval stay. When a condition stops being true, switch to full `DEV` at once. Write
+`Profile: DEV-S → DEV (<reason>)` and add the missing outputs of the earlier phases.
+
 ### Rules for the whole cycle
 
 - One `CHANGE` card (below) is the single source of truth. Keep it in the shared context file
@@ -32,6 +54,7 @@ P9 all criteria accepted → P10 Prepare commit (after approval); push and PR th
 
 ```
 CHANGE: <ticket id or short title>
+Profile: <DEV-S | DEV> (<reason>)
 Source: <ticket or document paths and sections>
 Goal: <one sentence: what changes, for whom, and how it can be observed>
 Acceptance: AC-1 <observable, testable criterion> · AC-2 ...
@@ -133,6 +156,16 @@ client cannot delegate, the same agent runs the gate as `SELF-REVIEW`. It reread
 from the start and gives evidence for every gate line. The P9 protocol shows `SELF-REVIEW`, so the user knows
 the check was not independent.
 
+A `SELF-REVIEW` gate is `FAIL` unless it has all of these:
+1. The source ticket and the whole `git diff` read again, not the notes in the card.
+2. For each `AC-N`: a quote from the source, the test name and its result from the last run.
+3. The full test suite and every `Checks` command run after the last change, with their output.
+4. Evidence (`file:line`, command or test) on every gate line.
+
+A `SELF-REVIEW` `PASS` is provisional. In P9 the first question asks the user to accept a gate that was not
+independent. When the user refuses, run `CHANGE-AUDIT:` in a separate context (a subagent or a new session) before
+the acceptance continues.
+
 Delegate to Verifier with `CHANGE-AUDIT:`, passing the `CHANGE` card, the source ticket or document, the diff
 (`git diff`) and the test and check results. Verifier rereads the source, not only the card, and reports:
 
@@ -194,6 +227,8 @@ question has two answers: accept, or reject with a reason. Do not use multi-sele
 say whether the user rejected it or skipped it. A criterion without an explicit answer is not accepted, so ask
 about it again. Never read a missing answer as accept or reject.
 
+After a `SELF-REVIEW` gate, ask first whether the user accepts it (see P7).
+
 Ask about each `OPEN-NNN` in the same way: the user runs the manual steps and reports the result (`CLOSED`), or
 accepts the item as a known risk (`ACCEPTED-RISK`). Ask the user to decide each `RISK-NNN` without a limit.
 
@@ -202,7 +237,8 @@ to P1, wrong behaviour to P5, a missing or weak test to P6. Then run P7 again on
 to P9 with a new protocol. Record each acceptance round as `A1`, `A2` in `Rounds`. Rejections are the user's
 decisions and do not use up the 3 automatic gate rounds; after 3 acceptance rounds, propose narrowing the goal.
 
-Exit criteria: every `AC-N` is `ACCEPTED` by an explicit answer; every `OPEN-NNN` is `CLOSED` or `ACCEPTED-RISK`;
+Exit criteria: the user accepted a `SELF-REVIEW` gate, or an independent gate replaced it. Every `AC-N` is
+`ACCEPTED` by an explicit answer; every `OPEN-NNN` is `CLOSED` or `ACCEPTED-RISK`;
 every `RISK-NNN` has a limit or a decision; the protocol is saved in the `CHANGE` card.
 
 ### P10 Prepare commit

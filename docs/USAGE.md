@@ -516,6 +516,11 @@ Orkiestrator prowadzi zmianę przez stałe etapy. Każdy etap kończy się podsu
 DEV: zrealizuj zgłoszenie z docs/zgloszenia/ZW-142.md. Testy: pytest. Nie zmieniaj API publicznego.
 ```
 
+**Mała zmiana (profil `DEV-S`):** do 3 plików i 2 kryteriów, bez kroku `[HIGH]`, nowej zależności i zmiany API,
+schematu bazy, kluczy konfiguracji lub formatu plików. Etapy P1-P4 kończą się wtedy jednym podsumowaniem, a P5 i P6
+idą razem, od testu. Testy, cała bramka i odbiór zostają bez zmian. Gdy zmiana urośnie, orkiestrator przechodzi na
+pełne `DEV` i dopisuje brakujące elementy karty.
+
 | Etap | Co się dzieje | Kiedy etap jest zamknięty |
 |---|---|---|
 | P1 Temat | odczyt zgłoszenia lub dokumentu, cel i kryteria akceptacji `AC-N`, zakres i to, czego nie zmieniamy | cel da się sprawdzić, każde kryterium da się przetestować, pytania mają odpowiedź |
@@ -545,7 +550,9 @@ Każda zasada ma wagę: `[FAIL]` blokuje bramkę, `[WARN]` przechodzi tylko z uz
 **Odbiór (P9):** po zaliczonej bramce dostajesz protokół odbioru. W oknie pytań przyjmujesz albo odrzucasz każde
 kryterium osobno. Kryterium bez Twojej odpowiedzi nie jest przyjęte. Przy odrzuconym podajesz powód.
 Pozycje `OPEN-NNN` (np. test ręczny w przeglądarce) zamykasz wynikiem testu albo przyjmujesz jako ryzyko. Bez
-tego nie ma commita. Gdy bramki nie sprawdził osobny Verifier, protokół pokazuje `SELF-REVIEW`. Źle zrozumiane kryterium wraca do P1, złe działanie do P5, słaby test do P6. Potem
+tego nie ma commita. Gdy bramki nie sprawdził osobny Verifier, protokół pokazuje `SELF-REVIEW`. Wtedy pierwsze pytanie odbioru brzmi,
+czy akceptujesz taką bramkę. Jeśli nie, orkiestrator uruchamia `CHANGE-AUDIT:` w osobnym kontekście. Źle
+zrozumiane kryterium wraca do P1, złe działanie do P5, słaby test do P6. Potem
 zmiana znowu przechodzi całą bramkę i dostajesz nowy protokół. Ten sam protokół staje się opisem PR.
 
 Wyjątek od testu automatycznego (`TEST-WAIVER-NNN`) zapisuje się tylko za Twoją zgodą, a bramka pokazuje go jako

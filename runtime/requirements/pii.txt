@@ -1,0 +1,4 @@
+# Opcjonalne rozpoznawanie imion, nazwisk i miejsc w pii-anonymize. Bez tych bibliotek działają reguły.
+# Instalacja: env-setup --flowkit pii (po zgodzie użytkownika); model pl_core_news_lg pobiera osobny krok.
+presidio-analyzer
+spacy

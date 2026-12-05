@@ -90,6 +90,16 @@ Orkiestrator sam rozpoznaje rodzaj zadania i wybiera skill lub subagenta. Optyma
 
 Brak opcjonalnego narzędzia nie przerywa pracy: odpowiednie sprawdzenie dostaje status `NOT_RUN`, a agent podaje polecenie instalacji. Stan środowiska pokazuje `doctor` (patrz [Diagnoza](#diagnoza-doctor)).
 
+Opcjonalnie środowisko przygotuje polecenie `env-setup` (rola orchestrator). Bez `--confirm` pokazuje tylko plan
+z identyfikatorem. Instalacja rusza dopiero po zgodzie: to samo polecenie z `--confirm <id>`.
+
+```powershell
+python runtime/flowkit_exec.py --role orchestrator -- env-setup --project --flowkit docs
+```
+
+`--project` tworzy albo używa `.venv` w katalogu roboczym i instaluje zależności projektu (`requirements*.txt`
+albo `pyproject.toml`). `--flowkit docs|pii|all` instaluje biblioteki FlowKit z `runtime/requirements/`.
+
 ---
 
 ## Skille

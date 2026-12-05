@@ -10,12 +10,20 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 - **Cykl zmiany deweloperskiej (`DEV:` / `ZMIANA:`)**: procedura
   [`runtime/procedures/dev-change.md`](runtime/procedures/dev-change.md) dla programisty realizującego zgłoszenie lub
-  dokumentację. Etapy P1-P9: temat, rozwiązanie, standardy (znalezione albo zaproponowane i zatwierdzone), plan,
-  zmiana, obowiązkowe testy każdego `AC-N`, bramka jakości, pętla jakości i commit. Karta `CHANGE` trzyma cel,
+  dokumentację. Etapy P1-P10: temat, rozwiązanie, standardy (znalezione albo zaproponowane i zatwierdzone), plan,
+  zmiana, obowiązkowe testy każdego `AC-N`, bramka jakości, pętla jakości, odbiór przez użytkownika i commit. Karta `CHANGE` trzyma cel,
   kryteria, standardy, stan wyjściowy testów, plan testów, wynik bramki i rundy.
 - Tryb Verifiera `CHANGE-AUDIT:`: bramka G1 cel, G2 zakres, G3 testy, G4 standardy, G5 jakość, G6 bezpieczeństwo,
   G7 regresja, z etapem przyczyny przy każdym `FAIL`. Każda runda sprawdza całą zmianę; maksymalnie 3 rundy.
-  Commit tylko po `Gate: PASS` i zgodzie użytkownika, push i PR osobno przez `SHIP:`.
+  Commit tylko po `Gate: PASS`, odbiorze każdego kryterium i zgodzie użytkownika, push i PR osobno przez `SHIP:`.
+- Standardy bazowe [`runtime/procedures/dev-standards.md`](runtime/procedures/dev-standards.md): 15 zasad jakości
+  kodu (`CQ-N`) i 13 zasad testów (`TS-N`) z wagą `[FAIL]` albo `[WARN]`, stosowane tam, gdzie projekt nie ma
+  własnej zasady.
+- Odbiór zmiany (P9): protokół z dowodem i krokami do samodzielnego sprawdzenia każdego `AC-N`, decyzja użytkownika
+  dla każdego kryterium (nigdy automatyczna, także w `AUTO:`), odrzucone kryterium wraca do pętli. Protokół jest
+  opisem PR.
+- Reguła wyboru orkiestratora: realizacja zgłoszenia z Jira/ADO trafia do `DEV:` (analityk dostaje tylko analizę
+  zgłoszeń bez zmiany kodu), a skill `flowkit-client-solution-docs-writer` ma własną regułę.
 - Planner w cyklu `DEV:` planuje krok testu dla każdego kryterium, a Implementer stosuje przekazane standardy `STD-N`.
   Szablon `flowkit-project.md` ma pola na polecenia kontrolne, konwencję commitów i definicję ukończenia.
 

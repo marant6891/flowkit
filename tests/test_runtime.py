@@ -682,9 +682,34 @@ class TestLocalOnlySolution(unittest.TestCase):
     def test_orchestrator_procedures_exist(self):
         source = (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8")
         names = set(re.findall(r"`([a-z-]+\.md)`", source)) - {"flowkit-project.md"}
-        self.assertEqual(len(names), 8)
+        self.assertEqual(len(names), 9)
         for name in names:
             self.assertTrue((ROOT / "runtime" / "procedures" / name).exists(), name)
+
+
+class TestDevChangeCycle(unittest.TestCase):
+    """Cykl DEV: odwołuje się tylko do istniejących zasad bazowych, a zasady mają ciągłe numery i wagę."""
+
+    def test_baseline_rules_are_complete_and_referenced_rules_exist(self):
+        standards = (ROOT / "runtime" / "procedures" / "dev-standards.md").read_text(encoding="utf-8")
+        defined = re.findall(r"^\| `((?:CQ|TS)-\d+)`[^|]*\|[^|]*\| (`\[(?:FAIL|WARN)\]`)", standards, re.M)
+        ids = [rule for rule, _ in defined]
+        self.assertEqual(ids, [f"CQ-{n}" for n in range(1, 16)] + [f"TS-{n}" for n in range(1, 14)])
+        sources = [ROOT / "runtime" / "procedures" / "dev-change.md", ROOT / "agents" / "flowkit-verifier_agent.md",
+                   ROOT / "agents" / "flowkit-orchestrator_agent.md"]
+        for path in sources:
+            for rule in re.findall(r"`((?:CQ|TS)-\d+)`", path.read_text(encoding="utf-8")):
+                self.assertIn(rule, ids, path.name)
+
+    def test_acceptance_is_never_automatic_and_precedes_commit(self):
+        procedure = (ROOT / "runtime" / "procedures" / "dev-change.md").read_text(encoding="utf-8")
+        self.assertLess(procedure.index("### P9 Acceptance"), procedure.index("### P10 Prepare commit"))
+        self.assertIn("never automatic", procedure)
+        orchestrator = (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8")
+        self.assertIn("`DEV:` acceptance of criteria (P9)", orchestrator)
+        routing = orchestrator.split("## Automatic routing", 1)[1].split("\n## ", 1)[0]
+        self.assertLess(routing.index("Development change cycle"), routing.index("| Analyst |"))
+        self.assertIn("flowkit-client-solution-docs-writer", routing)
 
 
 class TestEvalRunner(unittest.TestCase):

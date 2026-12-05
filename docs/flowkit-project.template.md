@@ -17,6 +17,9 @@ Orkiestrator czyta go na początku pracy. Plik pozostaje lokalny; nie wpisuj w n
 - Konwencja gałęzi i commitów: [np. feat/ZW-123-opis, Conventional Commits]
 - Zasady architektury: [zasady]
 - Definicja ukończenia zmiany (`DEV:`): [np. test każdego kryterium, lint bez błędów, aktualna dokumentacja]
+- Próg pokrycia zmienionych linii: [np. 80%]
+- Zasady bazowe FlowKit, których nie stosujemy, i dlaczego: [np. CQ-3: limit 80 linii zamiast 50]
+- Kto odbiera zmiany i jak: [np. autor zgłoszenia, demo na środowisku testowym]
 
 ## Dokumentacja
 

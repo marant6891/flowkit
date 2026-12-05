@@ -485,13 +485,30 @@ DEV: zrealizuj zgłoszenie z docs/zgloszenia/ZW-142.md. Testy: pytest. Nie zmien
 |---|---|---|
 | P1 Temat | odczyt zgłoszenia lub dokumentu, cel i kryteria akceptacji `AC-N`, zakres i to, czego nie zmieniamy | cel da się sprawdzić, każde kryterium da się przetestować, pytania mają odpowiedź |
 | P2 Rozwiązanie | analiza kodu: miejsca zmiany, wzorce, istniejące testy; testy uruchomione przed zmianą (stan wyjściowy) | wiadomo, co zmienić i jak uruchomić testy |
-| P3 Standardy | zasady z `flowkit-project.md`, dokumentacji, konfiguracji lintera i kodu jako `STD-N`; gdy ich brak, FlowKit je proponuje, a Ty zatwierdzasz (możesz je zapisać w `flowkit-project.md`) | lista standardów i poleceń kontrolnych |
+| P3 Standardy | zasady z `flowkit-project.md`, dokumentacji, konfiguracji lintera i kodu jako `STD-N`; tam, gdzie projekt milczy, obowiązują zasady bazowe `CQ-N` i `TS-N`; gdy standardów brak, FlowKit je proponuje, a Ty zatwierdzasz | lista standardów i poleceń kontrolnych |
 | P4 Plan | kroki powiązane z `AC-N`, dla każdego kryterium krok kodu i krok testu | każde kryterium ma kod i test w planie |
 | P5 Zmiana | realizacja w iteracjach po 3 kroki, testy razem z kodem | kroki wykonane, szybkie sprawdzenia przechodzą |
-| P6 Testy | obowiązkowy test automatyczny każdego `AC-N`, przy błędzie test, który bez poprawki nie przechodzi; pełne testy, lint, typy | nowe testy przechodzą, brak nowych błędów względem stanu wyjściowego |
+| P6 Testy | obowiązkowy test automatyczny każdego `AC-N` z przypadkami negatywnymi i brzegowymi; przy błędzie test, który bez poprawki nie przechodzi; pełne testy, lint, typy | nowe testy przechodzą, brak nowych błędów względem stanu wyjściowego |
 | P7 Bramka jakości | niezależny Verifier `CHANGE-AUDIT:` na całej zmianie: G1 cel, G2 zakres, G3 testy, G4 standardy, G5 jakość, G6 bezpieczeństwo, G7 regresja | wszystkie bramki `PASS` |
 | P8 Pętla jakości | każdy błąd wraca do etapu, który go spowodował (np. niezrozumiany cel do P1, brak testu do P6), potem ponownie cała bramka | bramka `PASS` albo trzecia nieudana runda: decyzja należy do Ciebie |
-| P9 Commit | gałąź, lista plików, opis commita według konwencji projektu, wynik bramki | commit po Twojej zgodzie; push i PR osobno przez `SHIP:` |
+| P9 Odbiór | protokół: każde `AC-N` z dowodem i krokami do samodzielnego sprawdzenia; przyjmujesz albo odrzucasz każde kryterium (nigdy automatycznie, także w `AUTO:`) | wszystkie kryteria przyjęte; odrzucone wraca do pętli |
+| P10 Commit | gałąź, lista plików, opis commita według konwencji projektu, wynik bramki i odbioru, gotowy opis PR | commit po Twojej zgodzie; push i PR osobno przez `SHIP:` |
+
+**Standardy bazowe** ([dev-standards.md](../runtime/procedures/dev-standards.md)) obowiązują tam, gdzie projekt nie ma
+własnej zasady. Twój standard zawsze wygrywa.
+
+- **Kod `CQ-1`…`CQ-15`:** wzorce projektu, minimalny diff, rozmiar funkcji, nazwy, obsługa błędów, walidacja wejścia,
+  brak sekretów, logowanie, zgodność wsteczna, zależności, brak martwego kodu, komentarze i dokumentacja, zasoby,
+  bezpieczeństwo, narzędzia (lint, formatowanie, typy).
+- **Testy `TS-1`…`TS-13`:** asercja oczekiwanego wyniku, przypadki negatywne i brzegowe, test regresji przy błędzie,
+  powtarzalność, niezależność, struktura i nazwa, poziom testu, framework projektu, dane syntetyczne, zachowanie
+  zamiast szczegółów, nietykalność istniejących testów, pełny przebieg, pokrycie zmienionych linii.
+
+Każda zasada ma wagę: `[FAIL]` blokuje bramkę, `[WARN]` przechodzi tylko z uzasadnieniem, które akceptujesz.
+
+**Odbiór (P9):** po zaliczonej bramce dostajesz protokół odbioru i w oknie pytań zaznaczasz przyjęte kryteria.
+Przy odrzuconym podajesz powód. Źle zrozumiane kryterium wraca do P1, złe działanie do P5, słaby test do P6. Potem
+zmiana znowu przechodzi całą bramkę i dostajesz nowy protokół. Ten sam protokół staje się opisem PR.
 
 Wyjątek od testu automatycznego (`TEST-WAIVER-NNN`) zapisuje się tylko za Twoją zgodą, a bramka pokazuje go jako
 `NOT_RUN`, nigdy jako `PASS`. Całą historię zmiany trzyma karta `CHANGE` w `agent-context/`.

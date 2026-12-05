@@ -86,6 +86,7 @@ Komunikator nie jest dobrym miejscem na zapis ustaleń.
     pseudonimy (`PII_OSOBA_001`) dokładnie i odmieniaj słowo obok („klienta PII_OSOBA_001”), nie pseudonim.
     Nie zgaduj imienia do powitania: użyj „Szanowni Państwo” albo pseudonimu. Wersję z prawdziwymi danymi tworzy
     lokalnie `pii-restore <plik.md>`; podaj użytkownikowi jej ścieżkę w `dane-wrazliwe/_przywrocone/`.
+    Przy `FLOWKIT_PII=disabled` ochrona jest wyłączona: pracuj na prawdziwych danych bez pseudonimów.
 
 # Pytania do użytkownika
 

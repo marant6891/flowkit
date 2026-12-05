@@ -26,7 +26,7 @@ już nie czyta. Ochrona działa w runtime FlowKit (executor i hook), a nie tylko
 | Kopia zanonimizowana | katalog `dane-anon/` z plikami, w których dane zastąpiono pseudonimami | agent i użytkownik |
 | Pseudonim | `PII_TYP_NNN`, np. `PII_OSOBA_001`, `PII_PESEL_003`; ta sama wartość ma zawsze ten sam pseudonim w projekcie | agent i użytkownik |
 | Sejf | mapa pseudonim → wartość, poza projektem (`~/.flowkit/pii-vault/`, zmienna `FLOWKIT_PII_VAULT`) | tylko użytkownik i lokalny silnik, nigdy agent |
-| Tryb | `FLOWKIT_PII=strict` (domyślny) albo `off`; zmienia go tylko użytkownik przed sesją | użytkownik |
+| Tryb | `FLOWKIT_PII=strict` (domyślny), `off` albo `disabled` (ochrona wyłączona); zmienia go tylko użytkownik przed sesją | użytkownik |
 
 Typy danych, formaty plików i silniki: [typy i formaty](./references/entities-and-formats.md).
 
@@ -62,6 +62,11 @@ Typy danych, formaty plików i silniki: [typy i formaty](./references/entities-a
 Tryb `off` włącza tylko użytkownik, przed uruchomieniem sesji (PowerShell: `$env:FLOWKIT_PII = "off"`,
 bash: `export FLOWKIT_PII=off`). Każde polecenie agenta w tym trybie trafia do dziennika audytu
 z oznaczeniem `"pii_mode": "off"`. Sejf pozostaje zablokowany także w trybie `off`.
+
+Tryb `disabled` wyłącza ochronę danych osobowych w całości: strefa nie jest blokowana, `pii-anonymize`,
+`pii-restore` i `pii-scan` są odrzucane, a `help` i `pii-status` pokazują `disabled`. W tym trybie nie używasz
+tego skilla: pracujesz na oryginalnych plikach i nie proponujesz anonimizacji. Audyt oznacza polecenia
+`"pii_mode": "disabled"`, a sejf nadal jest zablokowany.
 
 # Pytania do użytkownika
 

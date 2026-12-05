@@ -575,6 +575,77 @@ class TestReadonlyMode(unittest.TestCase):
         self.assertIsNone(fx.check("orchestrator", ["md-to-docx", "a.md", "out/a.docx"]))
 
 
+class TestProjectPython(unittest.TestCase):
+    """Executor uruchamia Pythona i narzędzia ze środowiska wirtualnego projektu, nie z globalnego Pythona."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self.tmp.name).resolve() / "app"
+        (self.project / ".git").mkdir(parents=True)
+        self.cwd = os.getcwd()
+        self.old_env = {key: os.environ.pop(key, None) for key in (fx.PYTHON_ENV, "VIRTUAL_ENV", "CONDA_PREFIX")}
+        os.chdir(self.project)
+
+    def tearDown(self):
+        os.chdir(self.cwd)
+        for key, value in self.old_env.items():
+            if value is not None:
+                os.environ[key] = value
+        self.tmp.cleanup()
+
+    def fake_env(self, root: Path) -> Path:
+        bin_dir = root / ("Scripts" if os.name == "nt" else "bin")
+        bin_dir.mkdir(parents=True)
+        (root / "pyvenv.cfg").write_text("home = x" + chr(10), encoding="utf-8")
+        python = bin_dir / ("python.exe" if os.name == "nt" else "python")
+        python.write_text("", encoding="utf-8")
+        return python
+
+    def test_detects_venv_folders_up_to_repository_root(self):
+        self.assertIsNone(fx.project_python_env())
+        python = self.fake_env(self.project / ".venv")
+        (self.project / "src").mkdir()
+        os.chdir(self.project / "src")
+        env = fx.project_python_env()
+        self.assertEqual(env.python, python)
+        self.assertEqual(fx.resolve_executable(["python", "-m", "pytest"], ["python", "-m", "pytest"], env), str(python))
+        child = fx.command_env(env)
+        self.assertTrue(child["PATH"].startswith(str(python.parent)))
+        self.assertEqual(child["VIRTUAL_ENV"], str(self.project / ".venv"))
+
+    def test_plain_folder_named_env_is_not_a_venv(self):
+        (self.project / "env").mkdir()
+        (self.project / "env" / "settings.py").write_text("", encoding="utf-8")
+        self.assertIsNone(fx.project_python_env())
+        self.assertEqual(fx.resolve_executable(["python"], ["python"], None), sys.executable)
+
+    def test_configured_and_active_environments_win(self):
+        self.fake_env(self.project / "venv")
+        active = self.fake_env(Path(self.tmp.name) / "active")
+        os.environ["VIRTUAL_ENV"] = str(active.parent.parent)
+        self.assertEqual(fx.project_python_env().python, active)
+        chosen = self.fake_env(Path(self.tmp.name) / "chosen")
+        os.environ[fx.PYTHON_ENV] = str(chosen.parent.parent)
+        self.assertEqual(fx.project_python_env().source, fx.PYTHON_ENV)
+        os.environ[fx.PYTHON_ENV] = str(chosen)
+        self.assertEqual(fx.project_python_env().python, chosen)
+
+    def test_executor_runs_python_from_project_venv(self):
+        subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(self.project / ".venv")], check=True,
+                       capture_output=True)
+        result = subprocess.run([sys.executable, EXEC, "--role", "orchestrator", "--", "help"], capture_output=True,
+                                text=True, encoding="utf-8", cwd=self.project, check=False,
+                                env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+        self.assertIn(".venv", result.stdout)
+        import contextlib
+        import io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = fx.run(["python", "-c", "import sys; print(sys.prefix)"])
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertIn(str(self.project / ".venv").lower(), out.getvalue().lower())
+
+
 class TestAuditLog(unittest.TestCase):
 
     def setUp(self):

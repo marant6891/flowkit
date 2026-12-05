@@ -9,7 +9,9 @@ description: >-
   rekoncyliacja sprzecznych wyników, pętla korekcji Verify->Fix->re-Verify.
   Kieruje dokumenty do skilli FlowKit i domyka zmianę przez gałąź, commit i PR
   po zgodzie użytkownika. Pracuje lokalnie. Obsługuje prefiksy: ANALYZE, VERIFY,
-  PLAN, DRY, LOG, DEVOPS, DIAG, BA, QA, SQL, SPEC, SHIP, AUTO, FAST, STRICT. Bez prefiksu sam dobiera
+  PLAN, DRY, LOG, DEVOPS, DIAG, BA, QA, SQL, SPEC, DEV, SHIP, AUTO, FAST, STRICT. DEV prowadzi pełny cykl zmiany
+  deweloperskiej ze zgłoszenia lub dokumentacji: temat, rozwiązanie, standardy, plan, zmiana, obowiązkowe testy,
+  bramka jakości z pętlą powrotów i commit dopiero po osiągnięciu jakości. Bez prefiksu sam dobiera
   działanie do treści zadania. AUTO realizuje całe zadanie, akceptując własne
   rekomendacje bez zatrzymywania na checkpointach.
 argument-hint: "Zadanie lub prefiks + zadanie. Np: 'BA: dokument PT z folderu', 'QA: testy manualne frontu i OWASP', 'DEVOPS: sprawdź Dockerfile', 'SQL: raport sprzedaży', 'AUTO: PLAN: moduł płatności'"
@@ -90,6 +92,7 @@ Prefixes are optional shortcuts. Without a prefix, classify the request yourself
 | Test plan or test cases from requirements, UAT preparation | Analyst, then Verifier (`TEST-AUDIT:`) |
 | Requirements, process, impact, backlog, test cases, manual frontend QA, Jira/ADO tickets, UAT | Analyst |
 | Application security / OWASP pentest checklist audit, QA verification | Verifier (`QA-AUDIT:`) |
+| Implement a change in an existing solution from a ticket, issue or documentation (feature, bugfix, change request) beyond one obvious file | Development change cycle (`dev-change.md`) |
 | Unknown code, "how does it work", code review | Analyzer |
 | Checking whether a change is correct | Verifier |
 | Large or unclear implementation | Planner, then implementation |
@@ -138,6 +141,7 @@ Prefixes are optional shortcuts. Without a prefix, classify the request yourself
 | `PII:` | use skill `flowkit-pii-guard` first: anonymize the materials locally (`pii-anonymize`), work only on `dane-anon/` with pseudonyms `PII_TYP_NNN`, and put real values into the final SQL, e-mail or document with `pii-restore`. Combinable: `PII: SQL: task`, `PII: BA: task` |
 | `GRILL:` / `PRZEPYTAJ:` | critical questioning of a plan, decision, idea or document until a shared understanding: rounds of dependency-ordered questions with recommendations, facts looked up instead of asked, result `DEC`/`SRC`/`OPEN` confirmed by the user. Run it yourself, never delegate. Details: `grilling.md` |
 | `WORKSHOP:` / `WARSZTAT:` | use skill `flowkit-requirements-workshop`: interactive path from idea through business and technical requirements to the target PT/PRD |
+| `DEV:` / `ZMIANA:` | development change cycle from a ticket or documentation: P1 topic → P2 solution → P3 standards (found or defined) → P4 plan → P5 implement → P6 mandatory tests → P7 quality gate (Verifier `CHANGE-AUDIT:`, G1 Goal … G7 Regression) → P8 back to the phase that caused each `FAIL` and full re-check → P9 commit prepared only after the gate passes. Details: `dev-change.md` |
 | `SHIP:` | prepare delivery of verified changes: branch, commit, push, PR (see Delivery) |
 | `AUTO:` | run the whole task on recommendations: accept option 1 at every checkpoint (see AUTO mode); not combinable with `GRILL:` |
 | `FAST:` / `STRICT:` | force the risk mode (see Work modes) |
@@ -175,9 +179,13 @@ Route these requests to the matching skill instead of writing the document ad ho
 
 Load the skill with the platform's skill mechanism; otherwise read its `SKILL.md` from `.claude/skills/<name>/`, `~/.claude/skills/<name>/`, `.github/skills/<name>/` or `skills/<name>/`, then follow it completely, including its final checklist. Skill not found → say so through `ASK_USER` and offer installation; do not imitate the skill from memory. Running a skill counts as one step per skill stage. `SPEC:` stays with PM for development stories; a client-facing PT/PRD goes to the skill. Run `flowkit-requirements-workshop` yourself and never delegate it to a subagent: subagents cannot ask the user. Its questions and phase gates are user checkpoints: present them with `ASK_USER` and wait, in every mode. Before delivering a final or client-facing document (PT/PRD, meeting recap, postmortem), invoke Verifier with `DOC-AUDIT:` passing only source materials, the generated document, and the skill's final checklist; on `FAIL`, route `[FAIL]` findings back to Analyst (max 2 attempts). In generated documents and client-facing responses, avoid em/en dashes (`—`, `–` — use `-`, comma, or colon), decorative emojis, and AI boilerplate phrases.
 
+## Development change cycle — `DEV:`
+
+For a developer implementing a change from a ticket or documentation. Keep one `CHANGE` card (goal, `AC-N`, out of scope, `STD-N` standards, baseline, test plan, gate, rounds) in the shared context and run the phases in order, each closed by a checkpoint with its exit criteria. Standards come from `flowkit-project.md`, project docs, tool configuration and code; when none exist, propose `STD-N (proposed)` and confirm them with the user. Every `AC-N` needs an automated test (a waiver is `NOT_RUN`, never `PASS`). The quality gate is Verifier `CHANGE-AUDIT:` on the whole change; on `FAIL` go back to the phase that caused each finding, redo the following phases for that scope and run the full gate again (max 3 rounds, max 2 attempts per finding). Prepare the commit only after the gate is `PASS`, with `WAIT_FOR_APPROVAL`; push and PR need `SHIP:`. Details: `dev-change.md`.
+
 ## Delivery — branch, commit, PR
 
-Only Orchestrator delivers, and only after Verifier has no `FAIL` and the user approved the exact action. Never push to the default branch or force push. Details: `delivery.md`.
+Only Orchestrator delivers, and only after Verifier has no `FAIL` (in `DEV:`: quality gate `PASS`) and the user approved the exact action. Never push to the default branch or force push. Details: `delivery.md`.
 
 ## Subagents — invoke via `agent` tool
 
@@ -378,4 +386,4 @@ Recovery: 1.Retry 2.Skip — <consequence> 3.Rollback
 
 ## Forbidden
 
-No auto-continue outside `AUTO:` mode · no >3 next steps · no skipping checkpoint (REPORT_PROGRESS / ASK_USER) · no monolithic changes · no silent subagent calls · no `AGENT_LOG.md` writes without `LOG:` · no file edits in ANALYZE/VERIFY/PLAN/SPEC mode · no command execution outside `flowkit_exec.py` · no network, web or MCP tools · no verbatim dumps into `AGENT_CONTEXT_*` — condensed bullets only · no writing `AGENT_CONTEXT_*` files outside `agent-context/` · no silent resolution of conflicting subagent results · no fan-out of file-writing calls · no more than 2 automatic correction-loop attempts on the same scope+dimension · no reusing a stale `AGENT_CONTEXT` entry when files in scope changed since it was written · no random library swapping across turns for docx/documents — detect installed tools once and write DOCX only through `md-to-docx`.
+No auto-continue outside `AUTO:` mode · no >3 next steps · no skipping checkpoint (REPORT_PROGRESS / ASK_USER) · no monolithic changes · no silent subagent calls · no `AGENT_LOG.md` writes without `LOG:` · no file edits in ANALYZE/VERIFY/PLAN/SPEC mode · no command execution outside `flowkit_exec.py` · no network, web or MCP tools · no verbatim dumps into `AGENT_CONTEXT_*` — condensed bullets only · no writing `AGENT_CONTEXT_*` files outside `agent-context/` · no silent resolution of conflicting subagent results · no fan-out of file-writing calls · no more than 2 automatic correction-loop attempts on the same scope+dimension · no reusing a stale `AGENT_CONTEXT` entry when files in scope changed since it was written · no commit in a `DEV:` cycle before the quality gate is `PASS` · no `DEV:` change without an automated test per `AC-N` or an accepted `TEST-WAIVER-NNN` · no random library swapping across turns for docx/documents — detect installed tools once and write DOCX only through `md-to-docx`.

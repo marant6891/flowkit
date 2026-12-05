@@ -12,7 +12,11 @@ Orkiestrator czyta go na początku pracy. Plik pozostaje lokalny; nie wpisuj w n
 
 - Języki i biblioteki: [lista]
 - Polecenie testów: [polecenie]
+- Lint, formatowanie, typy: [polecenia]
+- Testy: [framework, gdzie leżą, jak nazywać]
+- Konwencja gałęzi i commitów: [np. feat/ZW-123-opis, Conventional Commits]
 - Zasady architektury: [zasady]
+- Definicja ukończenia zmiany (`DEV:`): [np. test każdego kryterium, lint bez błędów, aktualna dokumentacja]
 
 ## Dokumentacja
 

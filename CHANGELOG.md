@@ -8,6 +8,17 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Dodano
 
+- **Cykl zmiany deweloperskiej (`DEV:` / `ZMIANA:`)**: procedura
+  [`runtime/procedures/dev-change.md`](runtime/procedures/dev-change.md) dla programisty realizującego zgłoszenie lub
+  dokumentację. Etapy P1-P9: temat, rozwiązanie, standardy (znalezione albo zaproponowane i zatwierdzone), plan,
+  zmiana, obowiązkowe testy każdego `AC-N`, bramka jakości, pętla jakości i commit. Karta `CHANGE` trzyma cel,
+  kryteria, standardy, stan wyjściowy testów, plan testów, wynik bramki i rundy.
+- Tryb Verifiera `CHANGE-AUDIT:`: bramka G1 cel, G2 zakres, G3 testy, G4 standardy, G5 jakość, G6 bezpieczeństwo,
+  G7 regresja, z etapem przyczyny przy każdym `FAIL`. Każda runda sprawdza całą zmianę; maksymalnie 3 rundy.
+  Commit tylko po `Gate: PASS` i zgodzie użytkownika, push i PR osobno przez `SHIP:`.
+- Planner w cyklu `DEV:` planuje krok testu dla każdego kryterium, a Implementer stosuje przekazane standardy `STD-N`.
+  Szablon `flowkit-project.md` ma pola na polecenia kontrolne, konwencję commitów i definicję ukończenia.
+
 - **Ochrona danych osobowych (`flowkit-pii-guard` 1.0, prefiks `PII:`):** lokalna anonimizacja materiałów
   (`pii-anonymize`) z Presidio i polskim modelem spaCy albo regułami z sumami kontrolnymi (PESEL, NIP, REGON,
   dowód, IBAN, karta) oraz e-maili, telefonów, adresów, kolumn CSV/XLSX i słownika `_slownik.txt`. Agent widzi

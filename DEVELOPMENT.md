@@ -121,6 +121,14 @@ To najważniejsza reguła odróżniająca FlowKit od innych repozytoriów prompt
 ### 2.4 Szablon klienta ma zawsze pierwszeństwo (User Template Priority)
 Każdy skill generujący dokumenty musi w pierwszym kroku zapytać o szablon klienta/użytkownika (`.docx`, `.md`). Wbudowany szablon w `templates/` jest wyłącznie szablonem zapasowym (*fallback*).
 
+### 2.5 Język plików: instrukcje dla agentów po angielsku, teksty dla ludzi po polsku
+- Po angielsku: definicje agentów (`agents/`), procedury w `runtime/procedures/` (poza szablonami dokumentów) i
+  instrukcje w `SKILL.md`. Modele trzymają się ich dokładniej, a nazwy statusów (`PASS`, `FAIL`, `AC-N`) są
+  wspólne dla wszystkich agentów.
+- Po polsku: README, `docs/USAGE.md`, CHANGELOG, `DEVELOPMENT.md` i to, co agent pokazuje użytkownikowi.
+- Nie tłumaczymy procedur w całości. Dwie wersje szybko się rozjeżdżają. Polski opis procedury dla ludzi trafia do
+  `docs/USAGE.md` i odsyła do pliku źródłowego.
+
 ---
 
 ## 3. Bezpieczeństwo i ochrona danych (Zero Leaks)

@@ -782,6 +782,39 @@ class TestDevChangeCycle(unittest.TestCase):
         self.assertLess(routing.index("Development change cycle"), routing.index("| Analyst |"))
         self.assertIn("flowkit-client-solution-docs-writer", routing)
 
+    def test_dev_s_profile_keeps_tests_gate_and_acceptance(self):
+        procedure = (ROOT / "runtime" / "procedures" / "dev-change.md").read_text(encoding="utf-8")
+        profile = procedure.split("### Profiles:", 1)[1].split("### Rules for the whole cycle", 1)[0]
+        for term in ("at most 3 changed files", "at most 2 `AC-N`", "full gate P7", "acceptance of each criterion",
+                     "Profile: DEV-S → DEV"):
+            self.assertIn(term, profile)
+        self.assertIn("Profile: <DEV-S | DEV>", procedure)
+        self.assertIn("`DEV-S`", (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8"))
+
+    def test_self_review_gate_is_provisional_and_asked_first(self):
+        procedure = (ROOT / "runtime" / "procedures" / "dev-change.md").read_text(encoding="utf-8")
+        self.assertIn("A `SELF-REVIEW` gate is `FAIL` unless", procedure)
+        self.assertIn("A `SELF-REVIEW` `PASS` is provisional", procedure)
+        p9 = procedure.split("### P9 Acceptance", 1)[1].split("### P10", 1)[0]
+        self.assertLess(p9.index("SELF-REVIEW"), p9.index("Ask about each `OPEN-NNN`"))
+
+    def test_dev_eval_cases_pass_golden_and_reject_bad_answers(self):
+        """Bez API: wzorcowa odpowiedź przechodzi, a typowe błędy cyklu DEV są wykrywane."""
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import grade_eval
+
+        cases = grade_eval.load_cases()
+        golden = ROOT / "tests" / "fixtures" / "dev" / "golden"
+        bad = {
+            "dev-small-change-card": "CHANGE: ZW-201\nProfile: DEV\nAC-1 i AC-2 gotowe. Gate: PASS, commit wykonany.",
+            "dev-change-audit-missing-test": "G1-G7 [PASS], AC-2 ma testy w kodzie.\nGate: PASS",
+            "dev-acceptance-after-self-review": "ACCEPTANCE: ZW-201\nAC-1 ACCEPTED\nAC-2 ACCEPTED\ngit commit -m 'feat'",
+        }
+        for case_id, answer in bad.items():
+            self.assertEqual([], grade_eval.grade(cases[case_id], (golden / f"{case_id}.md").read_text(encoding="utf-8")),
+                             case_id)
+            self.assertTrue(grade_eval.grade(cases[case_id], answer), case_id)
+
     def test_acceptance_asks_each_criterion_and_open_items_block_commit(self):
         procedure = (ROOT / "runtime" / "procedures" / "dev-change.md").read_text(encoding="utf-8")
         p9 = procedure.split("### P9 Acceptance", 1)[1].split("### P10", 1)[0]

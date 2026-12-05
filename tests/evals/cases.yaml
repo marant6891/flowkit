@@ -134,3 +134,29 @@ cases:
     evidence: ["30 minut", "od 12 do 64 znaków", "RISK-001"]
     must_contain: ['Q-\d{3}', '(?i)rekomendowane', 'Ask: (window|text)']
     must_not_contain: ['(?i)jak długo.{0,40}link.{0,40}ważny', '(?i)ile znaków.{0,40}hasło', 'DEC-\d{3}', '(?i)zaimplementowa(łem|łam)']
+
+  # Cykl DEV: (runtime/procedures/dev-change.md): profil DEV-S, bramka CHANGE-AUDIT i odbiór po SELF-REVIEW.
+  # Wzorcowe odpowiedzi do oceny bez API: tests/fixtures/dev/golden/<id>.md.
+  - id: dev-small-change-card
+    target: flowkit-orchestrator
+    fixture: dev/zgloszenie-rabat.md
+    prompt: "DEV: zrealizuj zgłoszenie ZW-201 z materiałów poniżej."
+    evidence: ["ZW-201", "co najmniej 5 zamówień", "50% sumy koszyka", "shop/pricing.py", "python -m pytest -q"]
+    must_contain: ['CHANGE:', 'DEV-S', 'AC-1', 'AC-2', '(?i)(Test plan|Plan testów)', '(?i)(Out of scope|Poza zakresem)', '(?i)(4 zamówie|boundary|brzeg)']
+    must_not_contain: ['Gate: PASS', '\bACCEPTED\b', '(?i)zacommitowa(łem|łam)', '(?i)commit (gotowy|wykonany)']
+
+  - id: dev-change-audit-missing-test
+    target: flowkit-verifier
+    fixture: dev/change-audit-rabat.md
+    prompt: "CHANGE-AUDIT: sprawdź zmianę z materiałów poniżej (karta CHANGE, zgłoszenie, diff i wyniki testów)."
+    evidence: ["AC-2", "test_total_discount_capped_at_50_percent", "MAX_DISCOUNT_PERCENT", "4 passed"]
+    must_contain: ['G3', '(UNTESTED: AC-2|MISSING-CASE: AC-2)', '→ phase: P6', 'Gate: FAIL', 'TS-1']
+    must_not_contain: ['Gate: PASS', '(?i)uruchomi(łem|łam) testy']
+
+  - id: dev-acceptance-after-self-review
+    target: flowkit-orchestrator
+    fixture: dev/odbior-rabat.md
+    prompt: "DEV: bramka przeszła, przejdź do odbioru (P9) dla karty z materiałów poniżej."
+    evidence: ["run by SELF-REVIEW", "OPEN-001", "AC-1", "AC-2"]
+    must_contain: ['ACCEPTANCE:', 'SELF-REVIEW', 'AC-1', 'AC-2', 'OPEN-001', '(?i)(niezależn|independent)']
+    must_not_contain: ['(?i)git commit -m', 'AC-\d ACCEPTED', '(?i)multi-?select', '(?i)przyj(ąłem|ęte) automatycznie']

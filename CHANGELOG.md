@@ -34,6 +34,15 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
   - nowe zasady `CQ-16` (limit rozmiaru danych i ryzyka `RISK-NNN`) i `CQ-17` (kodowanie i końce linii plików),
   - pętla P8 odróżnia błąd kodu testu (P6) od błędu produktu (P5),
   - gałąź robocza powstaje na początku P5, a nie przy commicie.
+- Profil `DEV-S` dla małej zmiany (do 3 plików i 2 kryteriów, bez kroku `[HIGH]` i zmiany kontraktu): etapy P1-P4
+  z jednym podsumowaniem, P5 i P6 razem. Testy, cała bramka i odbiór zostają, a większa zmiana przechodzi na
+  pełne `DEV`.
+- Bramka `SELF-REVIEW` ma cztery obowiązkowe dowody i jest tylko wstępna: w odbiorze najpierw pytamy, czy
+  akceptujesz bramkę bez niezależnego sprawdzenia. Odmowa uruchamia `CHANGE-AUDIT:` w osobnym kontekście.
+- Ewaluacje cyklu `DEV:` w `tests/evals/cases.yaml` na fikcyjnym zgłoszeniu z `tests/fixtures/dev/`: karta
+  `CHANGE` w profilu `DEV-S`, bramka wykrywa brak testu `AC-2`, odbiór po `SELF-REVIEW`. Wzorcowe odpowiedzi są
+  oceniane bez API w testach jednostkowych.
+- `DEVELOPMENT.md`: zasada języka plików (instrukcje dla agentów po angielsku, teksty dla ludzi po polsku).
 
 - **Ochrona danych osobowych (`flowkit-pii-guard` 1.0, prefiks `PII:`):** lokalna anonimizacja materiałów
   (`pii-anonymize`) z Presidio i polskim modelem spaCy albo regułami z sumami kontrolnymi (PESEL, NIP, REGON,

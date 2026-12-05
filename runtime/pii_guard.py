@@ -15,8 +15,10 @@ Pojęcia:
   Agenci nie czytają jej w trybie `strict`. Tu trafiają też pliki przywrócone (`_przywrocone/`).
 - Sejf: mapa pseudonim → wartość, poza projektem (domyślnie ~/.flowkit/pii-vault/, zmienna FLOWKIT_PII_VAULT).
   Agenci nigdy go nie czytają, także w trybie `off`.
-- Tryb: FLOWKIT_PII=strict (domyślny) albo off (agent może czytać strefę; każde polecenie trafia do audytu z
-  oznaczeniem). Zmienne ustawia tylko użytkownik: hook odrzuca przypisania zmiennych w poleceniach agentów.
+- Tryb: FLOWKIT_PII=strict (domyślny), off (agent może czytać strefę; każde polecenie trafia do audytu z
+  oznaczeniem) albo disabled (ochrona danych osobowych wyłączona w całości: brak strefy, polecenia pii-anonymize,
+  pii-restore i pii-scan są niedostępne, agenci pracują na plikach bez anonimizacji). Zmienne ustawia tylko
+  użytkownik: hook odrzuca przypisania zmiennych w poleceniach agentów.
 
 Silniki: `presidio` (Presidio Analyzer i spaCy, rozpoznaje imiona, nazwiska i miejsca w tekście) oraz `regex`
 (zawsze dostępny: identyfikatory z sumą kontrolną, kontakty, adresy, kolumny CSV, słownik użytkownika).
@@ -75,13 +77,24 @@ COLUMN_TYPES = {
 
 # --- Konfiguracja -----------------------------------------------------------------
 
+OFF_VALUES = ("off", "0", "false", "no", "wyłączony", "wylaczony")
+DISABLED_VALUES = ("disabled", "disable", "none", "wyłączone", "wylaczone", "wyłącz", "wylacz")
+
+
 def mode() -> str:
+    """strict (domyślny), off (strefa czytelna dla agentów) albo disabled (bez ochrony i bez narzędzi PII)."""
     value = os.environ.get(MODE_ENV, "").strip().lower()
-    return "off" if value in ("off", "0", "false", "no", "wyłączony", "wylaczony") else "strict"
+    if value in DISABLED_VALUES:
+        return "disabled"
+    return "off" if value in OFF_VALUES else "strict"
 
 
 def strict() -> bool:
     return mode() == "strict"
+
+
+def disabled() -> bool:
+    return mode() == "disabled"
 
 
 def zones(cwd: Path | None = None) -> list[Path]:
@@ -814,6 +827,10 @@ def cmd_scan(args: argparse.Namespace) -> int:
 def status_lines() -> list[str]:
     base = Path.cwd().resolve()
     lines = [f"Tryb: {mode()} ({MODE_ENV}; zmienia tylko użytkownik)"]
+    if disabled():
+        lines.append("Ochrona danych osobowych jest wyłączona: pracuj na plikach bez anonimizacji, "
+                     "nie używaj pii-anonymize, pii-restore ani pii-scan.")
+        return lines
     for zone in zones():
         try:
             shown = zone.relative_to(base).as_posix()
@@ -835,7 +852,7 @@ def status_lines() -> list[str]:
 
 def cmd_status(_: argparse.Namespace) -> int:
     print("\n".join(status_lines()))
-    if not strict():
+    if mode() == "off":
         print("UWAGA: tryb off — agent może czytać strefę danych wrażliwych. Wróć do strict po zakończeniu pracy.")
     return 0
 
@@ -868,6 +885,10 @@ def main(argv: list[str] | None = None) -> int:
     except SystemExit as error:
         return error.code if isinstance(error.code, int) else 2
     handlers = {"anonymize": cmd_anonymize, "restore": cmd_restore, "scan": cmd_scan, "status": cmd_status}
+    if disabled() and args.command != "status":
+        print(f"WYŁĄCZONE: ochrona danych osobowych jest wyłączona ({MODE_ENV}=disabled). "
+              f"Usuń zmienną albo ustaw {MODE_ENV}=strict, aby użyć pii-{args.command}.")
+        return 2
     try:
         return handlers[args.command](args)
     except ImportError as error:

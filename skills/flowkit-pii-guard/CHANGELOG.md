@@ -8,4 +8,5 @@
 - Spójne pseudonimy `PII_TYP_NNN` w całym projekcie, sejf poza projektem niedostępny dla agentów.
 - `pii-restore` podstawia prawdziwe wartości w SQL, Markdown, CSV, HTML i DOCX, z wynikiem w strefie danych
   wrażliwych; `pii-scan` pokazuje ryzyko resztkowe bez wartości; `pii-status` pokazuje tryb i stan.
-- Tryby `FLOWKIT_PII=strict` (domyślny) i `off`, ustawiane tylko przez użytkownika.
+- Tryby `FLOWKIT_PII=strict` (domyślny), `off` i `disabled` (ochrona wyłączona, bez poleceń `pii-*`), ustawiane
+  tylko przez użytkownika.

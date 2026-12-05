@@ -322,6 +322,10 @@ def check_pii(cwd: Path | None = None) -> list[Check]:
     """Ochrona danych osobowych: tryb, strefa danych wrażliwych i sejf pseudonimów (bez odczytu ich treści)."""
     section = "Bezpieczeństwo"
     base = (cwd or Path.cwd()).resolve()
+    if pii_guard.disabled():
+        return [Check(section, INFO, pii_guard.MODE_ENV,
+                      "disabled: ochrona danych osobowych wyłączona (bez strefy, anonimizacji i pii-*)",
+                      f"aby ją włączyć, usuń zmienną {pii_guard.MODE_ENV} albo ustaw strict")]
     if pii_guard.strict():
         checks = [Check(section, OK, pii_guard.MODE_ENV, "strict: agenci nie czytają strefy danych wrażliwych")]
     else:
@@ -373,6 +377,16 @@ def check_configuration() -> list[Check]:
         else:
             checks.append(Check(section, WARN, fx.EXTRA_PATHS_ENV, f"{path}: katalog nie istnieje",
                                 f"popraw ścieżkę (separator: '{os.pathsep}')"))
+    env = fx.project_python_env()
+    if env is not None:
+        checks.append(Check(section, OK, "Python projektu", f"{env.python} (źródło: {env.source})"))
+    elif os.environ.get(fx.PYTHON_ENV, "").strip():
+        checks.append(Check(section, WARN, fx.PYTHON_ENV, f"{os.environ[fx.PYTHON_ENV]}: nie znaleziono interpretera",
+                            "wskaż plik python(.exe) albo katalog środowiska wirtualnego"))
+    else:
+        checks.append(Check(section, INFO, "Python projektu",
+                            f"brak środowiska wirtualnego (.venv, venv, env): polecenia użyją {sys.executable}",
+                            f"utwórz .venv w projekcie albo ustaw {fx.PYTHON_ENV}"))
     return checks
 
 
@@ -388,10 +402,11 @@ def check_tools() -> list[Check]:
                                ("pypdf", "odczyt PDF", "pip install pypdf")):
         checks.append(Check(section, OK if has[name] else WARN, name, purpose if has[name] else f"brak — {purpose}",
                             "" if has[name] else fix))
-    available, detail = pii_guard.presidio_available()
-    checks.append(Check(section, OK if available else INFO, "Presidio (PII)",
-                        f"model spaCy {detail}" if available else f"{detail}; anonimizacja działa na regułach (bez NER)",
-                        "" if available else "pip install presidio-analyzer spacy && python -m spacy download pl_core_news_lg"))
+    if not pii_guard.disabled():
+        available, detail = pii_guard.presidio_available()
+        checks.append(Check(section, OK if available else INFO, "Presidio (PII)",
+                            f"model spaCy {detail}" if available else f"{detail}; anonimizacja działa na regułach (bez NER)",
+                            "" if available else "pip install presidio-analyzer spacy && python -m spacy download pl_core_news_lg"))
     optional = [tool for tool in ("mmdc", "rsvg-convert", "terraform", "helm", "kubectl", "docker") if shutil.which(tool)]
     checks.append(Check(section, INFO, "Narzędzia opcjonalne", ", ".join(optional) or "brak (sprawdzenia dostaną NOT_RUN)"))
     return checks

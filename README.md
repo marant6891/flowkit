@@ -255,7 +255,8 @@ Wszyscy agenci i raporty używają tych samych statusów: `PASS` (sprawdzone, za
 | `flowkit-project.md` | katalog główny projektu | zasady projektu czytane przez orkiestrator na starcie; wzór: [`docs/flowkit-project.template.md`](docs/flowkit-project.template.md) |
 | `FLOWKIT_EXTRA_PATHS` | zmienna środowiskowa | dodatkowe katalogi poza projektem, z których agenci mogą czytać (rozdzielone `;` w Windows, `:` w Linux/macOS) |
 | `~/.flowkit/allow.json` | katalog domowy (inna ścieżka: `FLOWKIT_ALLOW_FILE`) | polecenia spoza listy roli, które świadomie pozwalasz agentom wykonywać |
-| `FLOWKIT_PII` | zmienna środowiskowa | `strict` (domyślnie): agenci nie czytają strefy danych wrażliwych; `off`: czytają ją, a audyt to oznacza |
+| `FLOWKIT_PII` | zmienna środowiskowa | `strict` (domyślnie): agenci nie czytają strefy danych wrażliwych; `off`: czytają ją, a audyt to oznacza; `disabled`: ochrona danych osobowych wyłączona (bez anonimizacji i poleceń `pii-*`) |
+| `FLOWKIT_PYTHON` | zmienna środowiskowa | interpreter albo katalog środowiska wirtualnego dla poleceń Pythona agentów; bez niej executor szuka `VIRTUAL_ENV`, `CONDA_PREFIX` i katalogów `.venv`, `venv`, `env` w projekcie |
 | `FLOWKIT_PII_ZONE` | zmienna środowiskowa | katalogi strefy danych wrażliwych, względem projektu (domyślnie `dane-wrazliwe`; separator jak w `FLOWKIT_EXTRA_PATHS`) |
 | `FLOWKIT_PII_VAULT` | zmienna środowiskowa | katalog sejfu pseudonimów (domyślnie `~/.flowkit/pii-vault`, jeden plik na projekt) |
 | `FLOWKIT_PII_MODEL` | zmienna środowiskowa | model spaCy dla Presidio (domyślnie pierwszy dostępny: `pl_core_news_lg`, `md`, `sm`) |

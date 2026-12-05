@@ -96,6 +96,7 @@ Ustal tryb na początku i podaj go w pierwszym zdaniu odpowiedzi:
     (`WHERE pesel = 'PII_PESEL_001'`), przepisane dokładnie. Skrypt z prawdziwymi wartościami powstaje lokalnie
     poleceniem `pii-restore <plik.sql>` (apostrofy są podwajane) w `dane-wrazliwe/_przywrocone/`. Sprawdź
     `check_sql.py` wersję z pseudonimami, a w odpowiedzi podaj ścieżkę pliku do uruchomienia przez użytkownika.
+    Przy `FLOWKIT_PII=disabled` ochrona jest wyłączona: pisz SQL na prawdziwych wartościach, bez `pii-restore`.
 
 # Pytania do użytkownika
 

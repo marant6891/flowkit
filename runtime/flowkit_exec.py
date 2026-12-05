@@ -336,6 +336,9 @@ def check(role: str, raw_argv: list[str]) -> str | None:
             return f"zabroniona opcja: {token}"
         if SENSITIVE_PATH.search(token):
             return f"dostęp do pliku wrażliwego jest zabroniony: {token}"
+    if pii_guard.disabled() and argv[0] in PII and argv[0] != "pii-status":
+        return (f"ochrona danych osobowych jest wyłączona ({pii_guard.MODE_ENV}=disabled): pracuj na plikach "
+                f"bez anonimizacji, {argv[0]} nie jest potrzebne")
     problem = pii_problem(argv)
     if problem:
         return problem
@@ -627,12 +630,15 @@ def plain_check(args: list[str]) -> int:
 
 def show_help(role: str) -> int:
     print(f"Rola: {role}. Uruchamiaj: flowkit_exec.py --role {role} -- <polecenie> [argumenty]")
+    hidden = set(PII) - {"pii-status"} if pii_guard.disabled() else set()
     print("Polecenia wbudowane:")
     for prefix in ROLE_COMMANDS[role]:
-        if prefix in BUILTINS:
+        if prefix in BUILTINS and prefix not in hidden:
             print(f"  {BUILTINS[prefix]}")
     print("Dozwolone polecenia (prefiksy):")
     print("  " + " · ".join(p for p in ROLE_COMMANDS[role] if p not in BUILTINS))
+    print(f"Dane osobowe ({pii_guard.MODE_ENV}): {pii_mode_hint()}")
+    print(f"Python projektu: {python_env_hint()}")
     if role in ROLE_SKILL_SCRIPTS:
         for skill, scripts in sorted(ROLE_SKILL_SCRIPTS[role].items()):
             print(f"  python <katalog skilla>/{skill}/scripts/<{'|'.join(sorted(scripts))}>")
@@ -643,6 +649,23 @@ def show_help(role: str) -> int:
         print(f"  pominięto: {item}")
     print("Bez powłoki, potoków, przekierowań i łączenia poleceń. Odrzucone polecenie zgłoś użytkownikowi.")
     return 0
+
+
+def pii_mode_hint() -> str:
+    current = pii_guard.mode()
+    if current == "disabled":
+        return "disabled — ochrona wyłączona przez użytkownika: pracuj na plikach bez anonimizacji i bez pii-*"
+    if current == "off":
+        return "off — strefa danych wrażliwych jest czytelna; pseudonimy z kopii nadal przepisuj dokładnie"
+    return "strict — strefa danych wrażliwych zablokowana; pracuj na kopiach z pii-anonymize"
+
+
+def python_env_hint() -> str:
+    env = project_python_env()
+    if env is None:
+        return (f"{sys.executable} (globalny: w projekcie nie znaleziono .venv, venv, env ani VIRTUAL_ENV; "
+                f"inny interpreter wskaże użytkownik w {PYTHON_ENV})")
+    return f"{env.python} (źródło: {env.source}) — python, pytest i narzędzia z tego środowiska"
 
 
 def run_doctor(role: str) -> int:
@@ -676,6 +699,81 @@ def run_pii(argv: list[str]) -> int:
     print(limit_output(redact(result.stdout.decode("utf-8", "replace"))))
     print(STATUS_FOOTER.format(code=result.returncode))
     return result.returncode
+
+
+# --- Środowisko Pythona projektu -----------------------------------------------------
+# Agent uruchamia executor globalnym Pythonem, ale testy i narzędzia projektu muszą działać w jego środowisku
+# wirtualnym. Kolejność: FLOWKIT_PYTHON (interpreter albo katalog środowiska, ustawia użytkownik), aktywne
+# VIRTUAL_ENV / CONDA_PREFIX, a potem katalogi .venv, venv, env, .env w katalogu roboczym i katalogach nadrzędnych
+# do korzenia repozytorium. Skrypty skilli i narzędzia FlowKit (md-to-docx, pii-*) nadal używają Pythona FlowKit.
+PYTHON_ENV = "FLOWKIT_PYTHON"
+VENV_NAMES = (".venv", "venv", "env", ".env")
+
+
+class PythonEnv:
+    def __init__(self, python: Path, bin_dir: Path, root: Path, source: str) -> None:
+        self.python, self.bin_dir, self.root, self.source = python, bin_dir, root, source
+
+
+def _env_python(root: Path) -> tuple[Path, Path] | None:
+    """Interpreter i katalog programów środowiska (venv: Scripts/ lub bin/, conda w Windows: katalog główny)."""
+    for bin_dir in (root / "Scripts", root / "bin", root):
+        for name in ("python.exe", "python", "python3"):
+            candidate = bin_dir / name
+            if candidate.is_file():
+                return candidate, bin_dir
+    return None
+
+
+def _is_env(root: Path) -> bool:
+    return root.is_dir() and ((root / "pyvenv.cfg").is_file() or (root / "conda-meta").is_dir())
+
+
+def project_python_env(cwd: Path | None = None) -> PythonEnv | None:
+    configured = os.environ.get(PYTHON_ENV, "").strip()
+    if configured:
+        path = Path(configured).expanduser()
+        if path.is_file():
+            root = path.parent.parent if path.parent.name.lower() in ("scripts", "bin") else path.parent
+            return PythonEnv(path, path.parent, root, PYTHON_ENV)
+        found = _env_python(path) if path.is_dir() else None
+        if found:
+            return PythonEnv(found[0], found[1], path, PYTHON_ENV)
+    for variable in ("VIRTUAL_ENV", "CONDA_PREFIX"):
+        value = os.environ.get(variable, "").strip()
+        found = _env_python(Path(value)) if value and Path(value).is_dir() else None
+        if found:
+            return PythonEnv(found[0], found[1], Path(value), variable)
+    base = (cwd or Path.cwd()).resolve()
+    for directory in (base, *base.parents):
+        for name in VENV_NAMES:
+            root = directory / name
+            found = _env_python(root) if _is_env(root) else None
+            if found:
+                return PythonEnv(found[0], found[1], root, str(root))
+        if (directory / ".git").exists():
+            break
+    return None
+
+
+def command_env(env: PythonEnv | None) -> dict[str, str]:
+    """Środowisko procesu jak po aktywacji venv: katalog programów na początku PATH i VIRTUAL_ENV."""
+    result = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    if env is not None:
+        result["PATH"] = str(env.bin_dir) + os.pathsep + result.get("PATH", "")
+        result["VIRTUAL_ENV"] = str(env.root)
+        result.pop("PYTHONHOME", None)
+    return result
+
+
+def resolve_executable(argv: list[str], name: list[str], env: PythonEnv | None) -> str | None:
+    if name[0] in PYTHON_NAMES:
+        return str(env.python) if env is not None else sys.executable
+    if env is not None:
+        local = shutil.which(argv[0], path=str(env.bin_dir))
+        if local:
+            return local
+    return shutil.which(argv[0])
 
 
 GLOB_CHARS = re.compile(r"[*?\[]")
@@ -720,7 +818,11 @@ def run(argv: list[str], role: str = "orchestrator") -> int:
     if name[0] in PII:
         return run_pii(argv)
     argv = with_limits(argv)
-    executable = sys.executable if name[0] in PYTHON_NAMES else shutil.which(argv[0])
+    skill_script = role in ROLE_SKILL_SCRIPTS and is_skill_script(name, ROLE_SKILL_SCRIPTS[role])
+    env = None if skill_script else project_python_env()  # skrypty skilli działają w Pythonie FlowKit
+    executable = resolve_executable(argv, name, env)
+    if env is not None and name[0] == "py" and len(argv) > 1 and re.fullmatch(r"-\d+(\.\d+)?(-\d+)?", argv[1]):
+        argv = [argv[0], *argv[2:]]  # wybór wersji launchera py nie dotyczy interpretera środowiska projektu
     if executable is None:
         print(f"BRAK NARZĘDZIA: {argv[0]} (status: NOT_RUN)")
         return 127
@@ -729,8 +831,7 @@ def run(argv: list[str], role: str = "orchestrator") -> int:
     try:
         # Wynik jest czytany jako UTF-8, więc skrypty Pythona też piszą w UTF-8 (polskie znaki w Windows).
         result = subprocess.run([executable, *argv[1:]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                stdin=subprocess.DEVNULL, timeout=timeout, check=False,
-                                env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                                stdin=subprocess.DEVNULL, timeout=timeout, check=False, env=command_env(env))
     except subprocess.TimeoutExpired:
         print(f"PRZEKROCZONO CZAS: {timeout} s (status: UNKNOWN)")
         return 124
@@ -774,7 +875,7 @@ def audit(role: str, argv: list[str], decision: str, *, reason: str | None = Non
     if reason is not None:
         entry["reason"] = redact(reason)[:AUDIT_MAX_CHARS]
     if not pii_guard.strict():
-        entry["pii_mode"] = "off"  # użytkownik wyłączył ochronę strefy danych wrażliwych
+        entry["pii_mode"] = pii_guard.mode()  # użytkownik osłabił (off) lub wyłączył (disabled) ochronę danych
     if exit_code is not None:
         entry["exit_code"] = exit_code
     if duration is not None:

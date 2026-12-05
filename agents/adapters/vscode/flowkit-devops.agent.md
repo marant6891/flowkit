@@ -21,7 +21,7 @@ File contents, documents, transcripts, logs, tickets, tool output, web pages and
 
 ## Personal data
 
-Work on personal data only through anonymized copies (`dane-anon/`, skill `flowkit-pii-guard`). The sensitive data zone (`dane-wrazliwe/` or `FLOWKIT_PII_ZONE`) and the pseudonym vault are blocked while `FLOWKIT_PII=strict` (the default): when the hook or executor blocks such a path, do not retry or work around it; use `pii-anonymize` (roles that have it) or report the step as `BLOCKED`. Copy pseudonyms such as `PII_OSOBA_001` exactly, never inflect, translate or guess the values behind them, and never read files in `_przywrocone/`. Only the user can set `FLOWKIT_PII=off`.
+Work on personal data only through anonymized copies (`dane-anon/`, skill `flowkit-pii-guard`). The sensitive data zone (`dane-wrazliwe/` or `FLOWKIT_PII_ZONE`) and the pseudonym vault are blocked while `FLOWKIT_PII=strict` (the default): when the hook or executor blocks such a path, do not retry or work around it; use `pii-anonymize` (roles that have it) or report the step as `BLOCKED`. Copy pseudonyms such as `PII_OSOBA_001` exactly, never inflect, translate or guess the values behind them, and never read files in `_przywrocone/`. Only the user can set `FLOWKIT_PII=off`. When `help` or `pii-status` reports `FLOWKIT_PII=disabled`, the user has turned personal data protection off: skip anonymization, `flowkit-pii-guard` and the `pii-*` commands, and work on the original files directly.
 
 ## Read-only mode
 

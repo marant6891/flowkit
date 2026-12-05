@@ -438,6 +438,41 @@ Remove-Item Env:FLOWKIT_PII
 
 Sejf pseudonimów pozostaje zablokowany także w trybie `off`, a dziennik audytu oznacza każde polecenie.
 
+**Tryb `disabled`:** gdy w projekcie nie chcesz korzystać z ochrony danych osobowych (np. dane testowe albo
+projekt bez danych osób), wyłącz ją całkowicie. Agenci nie anonimizują materiałów, nie proponują
+`flowkit-pii-guard`, strefa nie jest blokowana, a polecenia `pii-anonymize`, `pii-restore` i `pii-scan` są
+odrzucane:
+
+```powershell
+$env:FLOWKIT_PII = "disabled"
+```
+
+Na stałe (dla wszystkich sesji Claude Code) wpisz zmienną w `~/.claude/settings.json`, a dla jednego projektu
+w `.claude/settings.json` tego projektu:
+
+```json
+{ "env": { "FLOWKIT_PII": "disabled" } }
+```
+
+`doctor` i `help` pokazują aktualny tryb, a dziennik audytu oznacza polecenia `"pii_mode": "disabled"`.
+
+### Python i środowisko wirtualne projektu
+
+Executor uruchamia `python`, `python -m pytest`, `pytest` i inne narzędzia w środowisku wirtualnym projektu,
+nawet gdy agent wywołuje go globalnym Pythonem. Kolejność wyszukiwania:
+
+1. `FLOWKIT_PYTHON`: ścieżka do interpretera albo katalogu środowiska (ustawiasz sam, np. dla Poetry poza projektem),
+2. aktywne środowisko: `VIRTUAL_ENV` albo `CONDA_PREFIX`,
+3. katalogi `.venv`, `venv`, `env`, `.env` (z plikiem `pyvenv.cfg`) w katalogu roboczym i wyżej, do korzenia repozytorium.
+
+Executor dodaje katalog programów środowiska na początek `PATH` i ustawia `VIRTUAL_ENV`, jak po aktywacji.
+Skrypty skilli i narzędzia FlowKit (`md-to-docx`, `pii-*`) działają dalej w Pythonie FlowKit. Wykryty interpreter
+pokazują `help` i `doctor`:
+
+```powershell
+$env:FLOWKIT_PYTHON = "C:\sciezka\do\projektu\.venv"
+```
+
 **Wypróbuj:** skopiuj `tests/fixtures/pii/zgloszenie.txt` do `dane-wrazliwe/` i napisz
 `PII: przygotuj UPDATE zmieniający e-mail klienta ze zgłoszenia (PostgreSQL), z prawdziwymi danymi na końcu.`
 

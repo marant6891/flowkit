@@ -245,6 +245,31 @@ class TestExecutorPolicy(Workspace):
         fx.audit("analyst", ["pii-status"], "allowed", exit_code=0)
         self.assertEqual(json.loads(log.read_text(encoding="utf-8").splitlines()[-1])["pii_mode"], "off")
 
+    def test_disabled_mode_turns_protection_off(self):
+        os.environ[pii.MODE_ENV] = "disabled"
+        self.assertTrue(pii.disabled())
+        self.assertIsNone(fx.check("orchestrator", ["read-document", "dane-wrazliwe/a.docx"]))
+        self.assertEqual(fx.with_limits(["rg", "PESEL"]), ["rg", "PESEL"])
+        for command in (["pii-anonymize", "a.txt"], ["pii-restore", "a.sql"], ["pii-scan", "a.txt"]):
+            self.assertIn("wyłączona", fx.check("orchestrator", command) or "", command)
+        self.assertIsNone(fx.check("orchestrator", ["pii-status"]))
+        self.assertIn("sejf", fx.check("orchestrator", ["read-document", str(pii.vault_file())]) or "")
+        self.assertIsNone(guard.pii_read_problem("Read", {"file_path": "dane-wrazliwe/a.csv"}))
+        code, out = self.pii("anonymize", "a.txt")
+        self.assertEqual(code, 2)
+        self.assertIn("WYŁĄCZONE", out)
+        code, out = self.pii("status")
+        self.assertEqual(code, 0)
+        self.assertIn("disabled", out)
+        help_out = io.StringIO()
+        with contextlib.redirect_stdout(help_out):
+            fx.show_help("analyst")
+        self.assertNotIn("pii-anonymize <", help_out.getvalue())
+        self.assertIn("disabled", help_out.getvalue())
+        log = Path(os.environ[fx.AUDIT_FILE_ENV])
+        fx.audit("analyst", ["pii-status"], "allowed", exit_code=0)
+        self.assertEqual(json.loads(log.read_text(encoding="utf-8").splitlines()[-1])["pii_mode"], "disabled")
+
     def test_executor_runs_pii_commands(self):
         (self.zone / "a.txt").write_text("PESEL 44051401359\n", encoding="utf-8")
         env = {**os.environ, "PYTHONIOENCODING": "utf-8"}

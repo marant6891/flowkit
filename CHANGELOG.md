@@ -17,6 +17,14 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 - Tryb `FLOWKIT_PII=strict` (domyślny) albo `off` oraz zmienne `FLOWKIT_PII_ZONE`, `FLOWKIT_PII_VAULT`,
   `FLOWKIT_PII_MODEL`. W trybie `off` dziennik audytu oznacza polecenia `"pii_mode": "off"`.
 
+- Tryb `FLOWKIT_PII=disabled`: ochrona danych osobowych wyłączona w całości. Strefa nie jest blokowana,
+  `pii-anonymize`, `pii-restore` i `pii-scan` są odrzucane, agenci i skille nie proponują anonimizacji, a `help`,
+  `pii-status` i `doctor` pokazują tryb. Audyt oznacza polecenia `"pii_mode": "disabled"`.
+- Środowisko wirtualne projektu w executorze: `python`, `pytest` i inne narzędzia działają w `FLOWKIT_PYTHON`,
+  aktywnym `VIRTUAL_ENV`/`CONDA_PREFIX` albo w `.venv`, `venv`, `env`, `.env` znalezionym w katalogu roboczym
+  i wyżej (do korzenia repozytorium), z katalogiem programów na początku `PATH`. Wcześniej polecenia trafiały do
+  globalnego Pythona, którym agent uruchamiał executor. `help` i `doctor` pokazują wykryty interpreter.
+
 ### Zmieniono
 
 - Hook obejmuje `Read`, `Grep` i `Glob`, a każdy agent FlowKit ma go w adapterze Claude Code (także planner,

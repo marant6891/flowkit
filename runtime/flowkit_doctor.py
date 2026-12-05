@@ -386,7 +386,7 @@ def check_configuration() -> list[Check]:
     else:
         checks.append(Check(section, INFO, "Python projektu",
                             f"brak środowiska wirtualnego (.venv, venv, env): polecenia użyją {sys.executable}",
-                            f"flowkit_exec.py --role orchestrator -- env-setup --project (plan; instalacja po zgodzie) albo ustaw {{fx.PYTHON_ENV}}"))
+                            f"flowkit_exec.py --role orchestrator -- env-setup --project (plan; instalacja po zgodzie) albo ustaw {fx.PYTHON_ENV}"))
     return checks
 
 

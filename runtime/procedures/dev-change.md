@@ -1,9 +1,9 @@
 ## Procedure: development change cycle (`DEV:` / `ZMIANA:`)
 
 For a developer who implements a change in an existing solution from a ticket, an issue or documentation.
-The cycle has ten phases with exit criteria. Phases P7 and P8 form a recursive quality loop: the change goes
-back to the phase that caused a finding and the whole gate is checked again, until the change reaches the goal
-and the required quality, or the round limit stops the work for a user decision. P9 is the user's acceptance of
+The cycle has ten phases with exit criteria. Phases P7 and P8 form a recursive quality loop. Each finding sends
+the change back to the phase that caused it, and then the whole gate runs again. The loop ends when the change
+reaches the goal and the required quality, or when the round limit hands the decision to the user. P9 is the user's acceptance of
 each criterion; a rejected criterion goes back into the loop. Default code and test rules: `dev-standards.md`.
 
 ```
@@ -20,9 +20,9 @@ P9 all criteria accepted → P10 Prepare commit (after approval); push and PR th
   (`agent-context/AGENT_CONTEXT_*.md`) and update it at the end of every phase.
 - Each phase ends with a checkpoint (`REPORT_PROGRESS` + `ASK_USER`) that names the phase, its exit criteria
   and their status. Never start the next phase while an exit criterion of the current one is `FAIL`.
-- In `AUTO:` the checkpoints take the recommended option, but these still stop: questions that change the goal
-  or acceptance criteria (record `ASSUMPTION-NNN (AUTO)` only when a safe, reversible default exists), a third
-  failed gate round, the acceptance (P9, never automatic), the commit (P10), and every stop listed in AUTO mode.
+- In `AUTO:` the checkpoints take the recommended option. These still stop the work: questions that change the
+  goal or acceptance criteria, a third failed gate round, the acceptance (P9, never automatic), the commit (P10)
+  and every stop listed in AUTO mode. Record `ASSUMPTION-NNN (AUTO)` only when a safe, reversible default exists.
 - Evidence before status: every `PASS` names a test, a command result or a `file:line`.
 - Tests are not optional. A change without an automated test for each acceptance criterion cannot pass the gate.
 
@@ -142,8 +142,8 @@ On a gate `FAIL`, map each finding to the phase that caused it and go back to th
 | `G3 Tests`, `G7 Regression` | P6 (and P5 when the code is wrong) |
 | `G4 Standards` | P5 (P3 when the standard itself is wrong) |
 
-From that phase, run the following phases again for the changed scope only, then run P7 again on the **whole
-change with all gates**, not only the failed ones: a fix can break the goal or another gate. Record every round
+From that phase, run the following phases again for the changed scope only. Then run P7 again on the **whole
+change with all gates**, not only the failed ones, because a fix can break the goal or another gate. Record every round
 in `Rounds`. The same finding gets at most 2 fix attempts (`correction-loop.md`). After the third failed gate
 round, stop: show the rounds side by side and ask the user to decide (change the plan, narrow the goal, or accept
 a known issue as `OPEN-NNN`).

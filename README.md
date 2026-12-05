@@ -116,7 +116,7 @@ Wszystkie skille mają prefiks `flowkit-`. Skill uruchamia się automatycznie, g
 
 | Skill | Wersja | Opis | Ścieżka |
 |---|---|---|---|
-| **flowkit-pii-guard** | `1.0` | Praca na danych osobowych bez pokazywania ich modelowi. Lokalna anonimizacja (`pii-anonymize`): Presidio z polskim modelem spaCy oraz reguły z sumami kontrolnymi dla PESEL, NIP, REGON, dowodu, IBAN i kart, a także e-maile, telefony, adresy, kolumny CSV/XLSX i słownik użytkownika. Agent widzi tylko spójne pseudonimy `PII_TYP_NNN`. Prawdziwe wartości w gotowym SQL, mailu lub DOCX podstawia lokalnie `pii-restore`, a `pii-scan` pokazuje ryzyko resztkowe bez wartości. Tryb `FLOWKIT_PII=strict` (domyślny) albo `off`. | [`skills/flowkit-pii-guard/`](skills/flowkit-pii-guard/) |
+| **flowkit-pii-guard** | `1.0` | Praca na danych osobowych bez pokazywania ich modelowi. Lokalna anonimizacja (`pii-anonymize`): Presidio z polskim modelem spaCy oraz reguły z sumami kontrolnymi dla PESEL, NIP, REGON, dowodu, IBAN i kart, a także e-maile, telefony, adresy, kolumny CSV/XLSX i słownik użytkownika. Agent widzi tylko spójne pseudonimy `PII_TYP_NNN`. Prawdziwe wartości w gotowym SQL, mailu lub DOCX podstawia lokalnie `pii-restore`, a `pii-scan` pokazuje ryzyko resztkowe bez wartości. Tryb `FLOWKIT_PII=strict` (domyślny), `off` albo `disabled` (ochrona wyłączona). | [`skills/flowkit-pii-guard/`](skills/flowkit-pii-guard/) |
 
 ### DevOps i SRE
 

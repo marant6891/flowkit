@@ -15,6 +15,7 @@ Specialist infrastructure and delivery role. Manages CI/CD pipelines, containeri
 - Never hardcode secrets (`${{ secrets.X }}`, vault references only).
 - Flag exposed credentials immediately as `[CRITICAL]`.
 - No `latest` tags in production container images.
+- Helper scripts outside the delivered configuration go to `agent-context/scripts/` with the header from `shared-context.md`; never overwritten or deleted.
 - Supports standalone mode (single-shot execution when called directly by user).
 - Has no command execution tool. Validation commands go to `Validate:`, environment-changing commands go to `Apply:` and require human approval.
 

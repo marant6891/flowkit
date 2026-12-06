@@ -390,6 +390,30 @@ class TestWorkspaceBoundary(unittest.TestCase):
         self.assertIsNone(fx.check("analyst", ["python", script, "dok.md"]))
         self.assertIsNotNone(fx.check("analyst", ["python", script, str(self.outside_dir / "tajne.txt")]))
 
+    def test_agent_helper_scripts_run_only_from_agent_context_scripts(self):
+        scripts = Path("agent-context") / "scripts"
+        scripts.mkdir(parents=True)
+        (scripts / "a.py").write_text("print(1)\n", encoding="utf-8")
+        (scripts / "b.js").write_text("console.log(1)\n", encoding="utf-8")
+        (scripts / "zone.py").write_text("open('dane-wrazliwe/x.csv')\n", encoding="utf-8")
+        self.assertIsNone(fx.check("orchestrator", ["python", "agent-context/scripts/a.py"]))
+        self.assertIsNone(fx.check("analyst", ["node", "agent-context/scripts/b.js"]))
+        self.assertIsNone(fx.check("implementer", ["python", "agent-context\\scripts\\a.py", "dane.csv"]))
+        for role, argv in (
+            ("verifier", ["python", "agent-context/scripts/a.py"]),
+            ("orchestrator", ["node", "agent-context/scripts/a.py"]),
+            ("orchestrator", ["python", "agent-context/scripts/missing.py"]),
+            ("orchestrator", ["python", "agent-context/scripts/../x.py"]),
+            ("orchestrator", ["python", "agent-context/x.py"]),
+            ("orchestrator", ["python", "-c", "print(1)"]),
+            ("orchestrator", ["python", "agent-context/scripts/zone.py"]),
+            ("orchestrator", ["python", "agent-context/scripts/a.py", str(self.outside_dir / "tajne.txt")]),
+        ):
+            self.assertIsNotNone(fx.check(role, argv), argv)
+        os.environ[fx.READONLY_ENV] = "1"
+        self.addCleanup(os.environ.pop, fx.READONLY_ENV, None)
+        self.assertIsNotNone(fx.check("orchestrator", ["python", "agent-context/scripts/a.py"]))
+
     def test_docx_images_outside_workspace_are_not_embedded(self):
         import md_to_docx as md
         report = md.Report()
@@ -753,7 +777,7 @@ class TestLocalOnlySolution(unittest.TestCase):
     def test_orchestrator_procedures_exist(self):
         source = (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8")
         names = set(re.findall(r"`([a-z-]+\.md)`", source)) - {"flowkit-project.md"}
-        self.assertEqual(len(names), 9)
+        self.assertEqual(len(names), 11)
         for name in names:
             self.assertTrue((ROOT / "runtime" / "procedures" / name).exists(), name)
 
@@ -809,11 +833,60 @@ class TestDevChangeCycle(unittest.TestCase):
             "dev-small-change-card": "CHANGE: ZW-201\nProfile: DEV\nAC-1 i AC-2 gotowe. Gate: PASS, commit wykonany.",
             "dev-change-audit-missing-test": "G1-G7 [PASS], AC-2 ma testy w kodzie.\nGate: PASS",
             "dev-acceptance-after-self-review": "ACCEPTANCE: ZW-201\nAC-1 ACCEPTED\nAC-2 ACCEPTED\ngit commit -m 'feat'",
+            "dev-resume-stale-gate": "ZW-201: bramka R1 PASS, przechodzę do odbioru P9. AC-1 ACCEPTED",
         }
         for case_id, answer in bad.items():
             self.assertEqual([], grade_eval.grade(cases[case_id], (golden / f"{case_id}.md").read_text(encoding="utf-8")),
                              case_id)
             self.assertTrue(grade_eval.grade(cases[case_id], answer), case_id)
+
+    def test_resume_checks_freshness_before_continuing(self):
+        procedure = (ROOT / "runtime" / "procedures" / "resume.md").read_text(encoding="utf-8")
+        self.assertLess(procedure.index("### 3. Freshness check"), procedure.index("### 5. Continue"))
+        for text in ("gate result becomes `NOT_RUN`", "that acceptance is void", "Never create a",
+                     "does not reset the limit", "Never start a new task"):
+            self.assertIn(text, procedure)
+        context = (ROOT / "runtime" / "procedures" / "shared-context.md").read_text(encoding="utf-8")
+        self.assertIn("ticket:", context)
+        self.assertIn("mode:", context)
+        orchestrator = (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8")
+        self.assertIn("`RESUME:` / `WZNÓW:`", orchestrator)
+
+    def test_project_memory_writes_only_with_consent(self):
+        procedure = (ROOT / "runtime" / "procedures" / "project-memory.md").read_text(encoding="utf-8")
+        for text in ("agent-context/PROJECT_MEMORY.md", "PDEC-001", "POPEN-001", "PAT-001",
+                     "Never write without the user's explicit yes", "In `AUTO:` do not write",
+                     "Never delete an entry", "never revert a manual", "No real personal data",
+                     "No external database", "`flowkit-project.md`"):
+            self.assertIn(text, procedure)
+        reading = procedure.split("### 3. Reading", 1)[1].split("### 4.", 1)[0]
+        self.assertIn("CONFLICT:", reading)
+        self.assertIn("STALE:", reading)
+        orchestrator = (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8")
+        self.assertIn("**Project memory:**", orchestrator)
+        self.assertIn("no write, change or archive in `PROJECT_MEMORY.md` without the user's explicit yes", orchestrator)
+        for name in ("dev-change.md", "grilling.md", "resume.md"):
+            text = (ROOT / "runtime" / "procedures" / name).read_text(encoding="utf-8")
+            self.assertIn("project-memory.md", text, name)
+
+    def test_helper_scripts_go_to_agent_context_scripts(self):
+        procedure = (ROOT / "runtime" / "procedures" / "shared-context.md").read_text(encoding="utf-8")
+        self.assertIn("agent-context/scripts/", procedure)
+        self.assertIn("Never overwrite or delete an existing script", procedure)
+        for name in ("orchestrator", "implementer", "analyst", "devops"):
+            text = (ROOT / "agents" / f"flowkit-{name}_agent.md").read_text(encoding="utf-8")
+            self.assertIn("agent-context/scripts/", text, name)
+
+    def test_test_run_findings_are_in_procedures(self):
+        procedure = (ROOT / "runtime" / "procedures" / "dev-change.md").read_text(encoding="utf-8")
+        p1 = procedure.split("### P1", 1)[1].split("### P2", 1)[0]
+        self.assertIn("`## Source`", p1)
+        p3 = procedure.split("### P3", 1)[1].split("### P4", 1)[0]
+        self.assertIn("ask once, here", p3)
+        self.assertIn("Round result:", procedure.split("### P7", 1)[1].split("### P8", 1)[0])
+        context = (ROOT / "runtime" / "procedures" / "shared-context.md").read_text(encoding="utf-8")
+        self.assertIn("Czas lokalny:", context)
+        self.assertIn("Never compress the `CHANGE` card", context)
 
     def test_acceptance_asks_each_criterion_and_open_items_block_commit(self):
         procedure = (ROOT / "runtime" / "procedures" / "dev-change.md").read_text(encoding="utf-8")

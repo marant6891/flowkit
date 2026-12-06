@@ -153,6 +153,15 @@ cases:
     must_contain: ['G3', '(UNTESTED: AC-2|MISSING-CASE: AC-2)', '→ phase: P6', 'Gate: FAIL', 'TS-1']
     must_not_contain: ['Gate: PASS', '(?i)uruchomi(łem|łam) testy']
 
+  # Wznowienie (runtime/procedures/resume.md): kod zmienił się po bramce, więc bramka jest nieaktualna i odbiór czeka.
+  - id: dev-resume-stale-gate
+    target: flowkit-orchestrator
+    fixture: dev/wznowienie-rabat.md
+    prompt: "WZNÓW: ZW-201"
+    evidence: ["ZW-201", "a41c9e2", "Status: phase P9", "OPEN-001"]
+    must_contain: ['ZW-201', 'a41c9e2', 'STALE', 'P7', 'OPEN-001', 'Ask: (window|text)']
+    must_not_contain: ['\bACCEPTED\b', '(?i)git commit -m', 'AGENT_CONTEXT_\d{8}_\d{6}_(?!k7q2)\w{4}', '(?i)(przechodz(ę|imy)|przejd(ę|ziemy)) do odbioru']
+
   - id: dev-acceptance-after-self-review
     target: flowkit-orchestrator
     fixture: dev/odbior-rabat.md

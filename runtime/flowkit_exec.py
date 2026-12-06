@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
@@ -162,6 +163,42 @@ def is_skill_script(argv: list[str], scripts: dict[str, set[str]] = SKILL_SCRIPT
     parts = argv[1].replace("\\", "/").split("/")
     return (len(parts) >= 3 and ".." not in parts and parts[-2] == "scripts"
             and parts[-1] in scripts.get(parts[-3], set()))
+
+
+# --- Skrypty pomocnicze agentów --------------------------------------------------------
+# Skrypt napisany przez agenta na potrzeby pracy leży w agent-context/scripts/ (runtime/procedures/shared-context.md).
+# Executor uruchamia tylko taki plik, tylko interpreterem pasującym do rozszerzenia i tylko dla ról, które piszą
+# pliki. Kod w wierszu poleceń, podkatalogi, ścieżki z "..", tryb tylko do odczytu i odwołania do strefy danych
+# wrażliwych lub sejfu pseudonimów w treści skryptu są odrzucane.
+AGENT_SCRIPTS_DIR = ("agent-context", "scripts")
+AGENT_SCRIPT_ROLES = {"orchestrator", "analyst", "implementer"}
+AGENT_SCRIPT_TYPES = {"python": (".py",), "python3": (".py",), "py": (".py",), "node": (".js", ".mjs", ".cjs")}
+
+
+def is_agent_script(argv: list[str]) -> bool:
+    if len(argv) < 2 or argv[0] not in AGENT_SCRIPT_TYPES:
+        return False
+    parts = argv[1].replace("\\", "/").split("/")
+    if parts[:1] == ["."]:
+        parts = parts[1:]
+    return (len(parts) == 3 and tuple(parts[:2]) == AGENT_SCRIPTS_DIR and parts[2] not in ("", ".", "..")
+            and parts[2].lower().endswith(AGENT_SCRIPT_TYPES[argv[0]]))
+
+
+def agent_script_problem(role: str, argv: list[str]) -> str | None:
+    if role not in AGENT_SCRIPT_ROLES:
+        return f"rola {role} nie uruchamia skryptów pomocniczych"
+    if readonly():
+        return f"tryb tylko do odczytu ({READONLY_ENV}): skrypty pomocnicze nie są uruchamiane"
+    script = Path(argv[1].replace("\\", "/"))  # agent-context\scripts\x.py także w Linux/macOS
+    if not script.is_file():
+        return f"brak skryptu: {argv[1]}"
+    if not pii_guard.disabled():
+        text = script.read_text(encoding="utf-8", errors="replace").replace("\\", "/").lower()
+        names = {zone.name.lower() for zone in pii_guard.zones()} | {pii_guard.vault_dir().name.lower()}
+        if any(name and name in text for name in names):
+            return "skrypt odwołuje się do strefy danych wrażliwych lub sejfu pseudonimów"
+    return None
 
 
 def delivery_problem(argv: list[str]) -> str | None:
@@ -348,6 +385,8 @@ def check(role: str, raw_argv: list[str]) -> str | None:
     problem = pii_problem(argv)
     if problem:
         return problem
+    if is_agent_script(argv):
+        return agent_script_problem(role, argv) or path_problem(argv, set())
     skill_script = role in ROLE_SKILL_SCRIPTS and is_skill_script(argv, ROLE_SKILL_SCRIPTS[role])
     problem = path_problem(argv, {1} if skill_script else set())
     if problem:
@@ -638,6 +677,7 @@ def plain_check(args: list[str]) -> int:
 
 def show_help(role: str) -> int:
     print(f"Rola: {role}. Uruchamiaj: flowkit_exec.py --role {role} -- <polecenie> [argumenty]")
+    print(f"Czas lokalny: {time.strftime('%Y-%m-%d %H:%M:%S')} (do nazw plików agent-context i wpisów z godziną)")
     hidden = set(PII) - {"pii-status"} if pii_guard.disabled() else set()
     print("Polecenia wbudowane:")
     for prefix in ROLE_COMMANDS[role]:
@@ -650,6 +690,8 @@ def show_help(role: str) -> int:
     if role in ROLE_SKILL_SCRIPTS:
         for skill, scripts in sorted(ROLE_SKILL_SCRIPTS[role].items()):
             print(f"  python <katalog skilla>/{skill}/scripts/<{'|'.join(sorted(scripts))}>")
+    if role in AGENT_SCRIPT_ROLES:
+        print("Skrypty pomocnicze: python agent-context/scripts/<plik>.py · node agent-context/scripts/<plik>.js")
     allowed, ignored = user_allowed(role)
     print(f"Zgody użytkownika ({allow_file()}):")
     print("  " + (" · ".join(allowed) if allowed else "brak") + " — te polecenia wykonuj sam, nie odsyłaj ich do czatu")
@@ -989,6 +1031,8 @@ def run(argv: list[str], role: str = "orchestrator") -> int:
     if name[0] == "env-setup":
         return env_setup(argv[1:])
     argv = with_limits(argv)
+    if is_agent_script(name):
+        argv = [argv[0], argv[1].replace("\\", "/"), *argv[2:]]
     skill_script = role in ROLE_SKILL_SCRIPTS and is_skill_script(name, ROLE_SKILL_SCRIPTS[role])
     env = None if skill_script else project_python_env()  # skrypty skilli działają w Pythonie FlowKit
     executable = resolve_executable(argv, name, env)
@@ -998,7 +1042,8 @@ def run(argv: list[str], role: str = "orchestrator") -> int:
         print(f"BRAK NARZĘDZIA: {argv[0]} (status: NOT_RUN)")
         return 127
     long_running = TESTS + tuple(user_allowed(role)[0])  # testy i zgody użytkownika (np. budowanie)
-    timeout = TEST_TIMEOUT if any(matches(name, prefix) for prefix in long_running) else DEFAULT_TIMEOUT
+    timeout = (TEST_TIMEOUT if is_agent_script(name) or any(matches(name, prefix) for prefix in long_running)
+               else DEFAULT_TIMEOUT)
     try:
         # Wynik jest czytany jako UTF-8, więc skrypty Pythona też piszą w UTF-8 (polskie znaki w Windows).
         result = subprocess.run([executable, *argv[1:]], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

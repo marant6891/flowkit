@@ -39,6 +39,7 @@ Prefixes are optional. Without a prefix, the Orchestrator classifies the request
   - `SQL:` — use the safe SQL skill.
   - `PII:` — anonymize materials locally first (`flowkit-pii-guard`), work on pseudonyms `PII_TYP_NNN`, restore real values only in the final file with `pii-restore`.
   - `DEV:` / `ZMIANA:` — development change cycle from a ticket or documentation (`dev-change.md`), profile `DEV-S` for a small change or full `DEV`: topic, solution, standards (found or proposed and confirmed), plan, implementation, mandatory tests per `AC-N`, quality gate Verifier `CHANGE-AUDIT:` (G1 Goal, G2 Scope, G3 Tests, G4 Standards, G5 Quality, G6 Security, G7 Regression), recursive return to the phase that caused each `FAIL` with a full re-check (max 3 rounds), acceptance of each `AC-N` by the user (never automatic), commit prepared only after acceptance. Default code and test rules where the project has none: `CQ-1`…`CQ-17`, `TS-1`…`TS-13` (`dev-standards.md`).
+  - `RESUME:` / `WZNÓW:` — continue an interrupted task from its `AGENT_CONTEXT` file (ticket, title or filename; newest unfinished by default): show the state, run the freshness check (branch, files in scope; stale `DEV:` baseline, gate and acceptance go back), continue in the same file from the first unmet phase; counters and numbering carry over (`resume.md`).
   - `SHIP:` — prepare branch, commit, push and PR after verification and explicit approval.
   - `FAST:` / `STRICT:` — force the risk mode. `FAST` = quick path for `[LOW]` single-file work; `STANDARD` = default 3x3 loop; `STRICT` = production, migrations, data, permissions or destructive work: approval before every `[MED]`/`[HIGH]` step, verification after every change. No mode skips approval for `[HIGH]`, deletes, delivery or publishing.
   - `AUTO:` — run the whole task on recommendations: take `Next:` option 1 at each checkpoint, answer questions with recommended defaults (`ASSUMPTION-NNN (AUTO)`), stop only for `[HIGH]`, deletes, delivery, publishing, repeated failures or >10 iterations; finish with `AUTO decisions:`.
@@ -79,6 +80,8 @@ Prefixes are optional. Without a prefix, the Orchestrator classifies the request
 - Compression: If body exceeds ~40 lines, compress older entries into max 8 bullet points, keeping the 2 most recent entries detailed.
 - Trail: Context files accumulate as an Obsidian-friendly knowledge trail. Never auto-delete.
 - Privacy: Exclude `agent-context/` and `AGENT_LOG.md` from git through `.git/info/exclude`. Never commit them.
+- Project memory: `agent-context/PROJECT_MEMORY.md` keeps decisions (`PDEC-NNN`), open items (`POPEN-NNN`) and patterns (`PAT-NNN`) between tasks. Read the matching entries at task start (`Memory:` line), check them against current code, propose candidates at task end and write only what the user approves; never delete entries, mark them superseded or closed (`project-memory.md`).
+- Helper scripts: every script written for the work itself (not part of the delivered change) is saved in `agent-context/scripts/{YYYYMMDD}_{HHMMSS}_{slug}.{ext}` with a `Purpose`/`Task`/`Created`/`Run`/`Inputs / outputs` header, recorded in the `Scripts:` line of the context entry, never overwritten or deleted.
 
 ## Correction Loop: Verify → Fix → re-Verify
 

@@ -8,6 +8,31 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Dodano
 
+- **Uruchamianie skryptów pomocniczych**: executor pozwala orkiestratorowi, analitykowi i implementerowi uruchomić
+  `python agent-context/scripts/<plik>.py` i `node agent-context/scripts/<plik>.js`. Odrzuca podkatalogi, inne
+  rozszerzenia, pozostałe role, tryb `FLOWKIT_READONLY` i skrypty, które w treści wskazują strefę danych wrażliwych
+  albo sejf pseudonimów. `help` pokazuje te polecenia.
+- **Czas lokalny w `help` executora**: agenci biorą z niego datę i godzinę do nazw plików `AGENT_CONTEXT`, skryptów
+  i wpisów `RESUME`, zamiast zgadywać.
+- **Pamięć projektu (`agent-context/PROJECT_MEMORY.md`)**: procedura
+  [`runtime/procedures/project-memory.md`](runtime/procedures/project-memory.md). Decyzje (`PDEC-NNN`), otwarte kwestie
+  (`POPEN-NNN`) i sprawdzone wzorce (`PAT-NNN`) z tagami i linkiem do pliku zadania. Orkiestrator na starcie zadania
+  czyta tylko pasujące wpisy (linia `Memory:`), sprawdza je z obecnym kodem (`STALE:`, `CONFLICT:`), a na końcu
+  proponuje kandydatów z `DEV:`, `GRILL:` i ADR. Zapis, zmiana i archiwizacja tylko za zgodą użytkownika, także w
+  `AUTO:`. Wpisów się nie usuwa. Bez sekretów, danych osobowych i bazy wektorowej; stałe zasady zostają w
+  `flowkit-project.md`.
+- **Wznawianie przerwanych zadań (`RESUME:` / `WZNÓW:`)**: procedura
+  [`runtime/procedures/resume.md`](runtime/procedures/resume.md). Orkiestrator znajduje plik `AGENT_CONTEXT` po numerze
+  zgłoszenia, tytule albo nazwie pliku (bez argumentu najnowsze niezakończone), pokazuje stan i przed dalszą pracą
+  sprawdza aktualność: gałąź, commity i zmiany w plikach zadania. W cyklu `DEV:` nieaktualny stan wyjściowy testów,
+  bramka i odbiór kryteriów wracają do powtórki. Praca toczy się w tym samym pliku, liczniki rund i numeracja
+  `OPEN-NNN` biegną dalej. Frontmatter `AGENT_CONTEXT` ma nowe pola `ticket:` i `mode:`. Nowy przypadek ewaluacji
+  `dev-resume-stale-gate` ze wzorcową odpowiedzią.
+- **Skrypty pomocnicze w `agent-context/scripts/`**: każdy skrypt napisany przez agenta na potrzeby pracy (analiza,
+  dane, odtworzenie błędu, diagnostyka) jest zapisywany w jednym miejscu jako `{YYYYMMDD}_{HHMMSS}_{slug}.{ext}`
+  z nagłówkiem (cel, zadanie, data, polecenie uruchomienia, wejścia i wyjścia). Skryptów się nie nadpisuje ani nie usuwa,
+  ścieżka trafia do wpisu `Scripts:` w `AGENT_CONTEXT` i przetrwa kompresję. Reguła obowiązuje orkiestratora,
+  implementera, analityka i DevOps.
 - **Opcjonalne przygotowanie środowiska (`env-setup`)**: polecenie orkiestratora tworzy `.venv` w katalogu roboczym
   i instaluje zależności projektu (`--project`) albo biblioteki FlowKit (`--flowkit docs|pii|all`, pliki w
   `runtime/requirements/`). Bez `--confirm` pokazuje tylko plan z identyfikatorem; instalacja rusza po zgodzie
@@ -67,6 +92,15 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Zmieniono
 
+- Cykl `DEV:` po teście na projekcie z rozszerzeniem przeglądarki: tekst zgłoszenia podany w czacie trafia
+  dosłownie do sekcji `## Source` pliku zadania (P1), polecenie kontrolne, którego żadna rola nie uruchomi, jest
+  rozstrzygane raz w P3 (zgoda w pliku zgód, ręczne uruchomienie albo `TEST-WAIVER-NNN`), a runda bramki bez `FAIL`
+  z zaakceptowanymi `WARN` i `NOT_RUN` jest `PASS` bez nowej rundy.
+- Kompresja `AGENT_CONTEXT` liczy dwa ostatnie wpisy niezależnie od autora i nigdy nie skraca karty `CHANGE`,
+  sekcji `## Source`, wpisów `RESUME` ani linii `Scripts:`.
+- `runtime/procedures/shared-context.md` jest znów kompletna: reguły zapisu, deduplikacji, kompresji i odczytu
+  `AGENT_CONTEXT` urwały się przy wydzielaniu procedur i zostały w orkiestratorze bez otwarcia bloku kodu. Orkiestrator
+  ma teraz ich krótkie streszczenie, a pełna treść jest w procedurze.
 - Hook obejmuje `Read`, `Grep` i `Glob`, a każdy agent FlowKit ma go w adapterze Claude Code (także planner,
   product owner i devops). Strefa danych wrażliwych jest zablokowana w trybie `strict`, sejf pseudonimów zawsze.
 - Executor odrzuca ścieżki ze strefy i sejfu we wszystkich poleceniach (także `git add`, `git show`,

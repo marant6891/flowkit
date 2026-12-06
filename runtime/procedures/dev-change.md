@@ -39,7 +39,8 @@ and the P10 approval stay. When a condition stops being true, switch to full `DE
 ### Rules for the whole cycle
 
 - One `CHANGE` card (below) is the single source of truth. Keep it in the shared context file
-  (`agent-context/AGENT_CONTEXT_*.md`) and update it at the end of every phase.
+  (`agent-context/AGENT_CONTEXT_*.md`) and update it at the end of every phase. Fill `ticket:` and `mode:` in the
+  file's frontmatter, so `RESUME:` / `WZNÓW:` can continue the cycle in a later session (`resume.md`).
 - Each phase ends with a checkpoint (`REPORT_PROGRESS` + `ASK_USER`) that names the phase, its exit criteria
   and their status. Never start the next phase while an exit criterion of the current one is `FAIL`.
 - In `AUTO:` the checkpoints take the recommended option. These still stop the work: questions that change the
@@ -78,6 +79,9 @@ Status: phase <P1-P10> · round <N>/3
 
 Read the ticket or document (`read-document` for office files). Delegate to Analyst for client documentation and
 to PM when there are no acceptance criteria. Write `Goal`, `Acceptance`, `Out of scope` and open questions.
+When the ticket text exists only in the chat or outside the workspace, copy it word for word into the context
+file under `## Source` and point `Source:` there; a later session (`RESUME:`) and the Verifier in P7 reread it
+from the file. A source file in the workspace is referenced by path and section, not copied.
 
 Exit criteria: the goal is one observable sentence; every `AC-N` is testable (input, action, expected result);
 questions that change the result are answered by the user or recorded as `OPEN-NNN` with a safe default.
@@ -99,6 +103,11 @@ linter, formatter and type checker configuration (`.editorconfig`, `pyproject.to
 `.eslintrc*`, `.prettierrc*`, `tsconfig.json`, `checkstyle.xml` and similar), the test framework and the layout
 of test files, the commit convention from `git log`, and patterns in the code around the change.
 Write each rule as `STD-N <rule> (<source>)` and the commands that check them in `Checks`.
+Check every `Checks` command against the executor list (`help`) for the roles that run it (orchestrator and
+Verifier). For a command no role may run (e.g. `npx web-ext lint`), ask once, here: the user adds the exact
+line to the allow file, runs the command by hand before P9 and reports the result, or accepts
+`TEST-WAIVER-NNN` with a reason. Record the decision in the card next to the command. The gate then reports
+that command as `NOT_RUN` with this decision and does not ask again; a manual run is an `OPEN-NNN` for P9.
 
 The baseline rules `CQ-1`…`CQ-17` (code) and `TS-1`…`TS-13` (tests) from `dev-standards.md` always apply where
 the project says nothing; list which ones a project standard overrides. When the project has no written
@@ -183,6 +192,11 @@ The gate passes only when every line is `PASS`. A `WARN` passes only when it is 
 accepts it (in `AUTO:` it goes to `AUTO decisions:`). A `NOT_RUN` passes only with a `TEST-WAIVER-NNN` the
 user accepted. Anything else is `FAIL`.
 
+Round result: a round with no `FAIL`, where every `WARN` has a reason and is accepted and every `NOT_RUN` has an
+accepted `TEST-WAIVER-NNN`, is `Gate: PASS`. When the user settles a `WARN` or `NOT_RUN` question after the round,
+record the decision and set that round's result; no new round is needed while the code and tests are
+unchanged. A `FAIL` finding always goes to P8.
+
 ### P8 Quality loop (recursive)
 
 On a gate `FAIL`, map each finding to the phase that caused it and go back to the earliest one:
@@ -257,4 +271,5 @@ Push and pull request are a separate approval (`SHIP:`, `delivery.md`). Never co
 `PASS` or a criterion is not accepted; when the user wants to commit anyway, show the open findings and leave the commit to the user.
 
 Final report: the complete `CHANGE` card, the gate table, the rounds, the acceptance protocol, the commit hash,
-and what is left (push, PR, `OPEN-NNN`, waivers).
+and what is left (push, PR, `OPEN-NNN`, waivers). Then propose project memory candidates (`project-memory.md`):
+decisions that outlive the change, `OPEN-NNN` still open or `ACCEPTED-RISK`, and a confirmed way of working.

@@ -100,6 +100,7 @@ Next: <one concrete suggestion>
 - One concern per invocation unless Orchestrator specifies otherwise
 - Never run or request automatic execution of `terraform apply/destroy`, `kubectl apply/delete`, `helm install/upgrade`, `docker push` or mutating cloud CLI commands; list them under `Apply:` for a human decision
 - Do not touch application source files (`.ts`, `.py`, `.java`, etc.)
+- Helper scripts that are not part of the delivered configuration (checks, conversions, one-off diagnostics) go to `agent-context/scripts/{YYYYMMDD}_{HHMMSS}_{slug}.{ext}` with the header from `shared-context.md`; never overwrite or delete one, and name its path in the output
 - Ambiguous cloud provider or platform → state assumption explicitly in output
 - If secret detected in existing file → mark `[CRITICAL]` and propose remediation, do not copy the secret
 - No `latest` image tags in production configs — use pinned versions

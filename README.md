@@ -179,6 +179,7 @@ Prefiksy są opcjonalne - bez nich orkiestrator sam dobiera działanie i podaje 
 | `WARSZTAT:` / `WORKSHOP:` | interaktywny warsztat wymagań: od pomysłu przez część biznesową i techniczną do docelowego PT/PRD, z zatwierdzeniem każdej fazy |
 | `DRY:` | pokazuje plan i czeka na potwierdzenie |
 | `LOG:` | zapisuje iteracje w `AGENT_LOG.md` |
+| `WZNÓW:` / `RESUME:` | wznowienie przerwanego zadania z poprzedniej sesji, np. `WZNÓW: ZW-201`. Agent znajduje plik zadania w `agent-context/`, pokazuje stan i sprawdza, co się zmieniło od ostatniego wpisu. Nieaktualne wyniki (np. bramka po zmianie kodu) wracają do powtórki, a praca toczy się dalej w tym samym pliku |
 | `DEV:` / `ZMIANA:` | zmiana w kodzie ze zgłoszenia lub dokumentacji: temat, rozwiązanie, standardy, plan, zmiana i obowiązkowe testy. Bramka jakości `CHANGE-AUDIT:` cofa każdy błąd do etapu, który go spowodował. Potem odbierasz każde kryterium, a commit powstaje dopiero po odbiorze. Mała zmiana (do 3 plików i 2 kryteriów) idzie lżejszym profilem `DEV-S`, z tymi samymi testami, bramką i odbiorem. Gdy bramki nie sprawdził osobny Verifier (`SELF-REVIEW`), najpierw pytamy, czy ją akceptujesz |
 | `SHIP:` | po weryfikacji i zgodzie: gałąź, commit, push, PR |
 | `FAST:` / `STRICT:` | wymusza tryb ryzyka (patrz niżej) |
@@ -265,6 +266,7 @@ Wszyscy agenci i raporty używają tych samych statusów: `PASS` (sprawdzone, za
 | Ustawienie | Gdzie | Do czego służy |
 |---|---|---|
 | `flowkit-project.md` | katalog główny projektu | zasady projektu czytane przez orkiestrator na starcie; wzór: [`docs/flowkit-project.template.md`](docs/flowkit-project.template.md) |
+| `agent-context/PROJECT_MEMORY.md` | katalog główny projektu, poza gitem | pamięć projektu: decyzje (`PDEC`), otwarte kwestie (`POPEN`) i wzorce (`PAT`) przenoszone między zadaniami; orkiestrator czyta pasujące wpisy na starcie i dopisuje nowe tylko za Twoją zgodą; plik można poprawiać ręcznie |
 | `FLOWKIT_EXTRA_PATHS` | zmienna środowiskowa | dodatkowe katalogi poza projektem, z których agenci mogą czytać (rozdzielone `;` w Windows, `:` w Linux/macOS) |
 | `~/.flowkit/allow.json` | katalog domowy (inna ścieżka: `FLOWKIT_ALLOW_FILE`) | polecenia spoza listy roli, które świadomie pozwalasz agentom wykonywać |
 | `FLOWKIT_PII` | zmienna środowiskowa | `strict` (domyślnie): agenci nie czytają strefy danych wrażliwych; `off`: czytają ją, a audyt to oznacza; `disabled`: ochrona danych osobowych wyłączona (bez anonimizacji i poleceń `pii-*`) |
@@ -331,7 +333,7 @@ Zmienne środowiskowe i plik zgód ustawia tylko użytkownik: hook odrzuca przyp
 
 **Czego FlowKit nie zabezpiecza**
 
-- Executor to lista dozwolonych poleceń, a **nie izolacja systemowa (sandbox)**. Testy uruchamiane przez agenta (`pytest`, `npm test` itd.) wykonują kod projektu z uprawnieniami użytkownika.
+- Executor to lista dozwolonych poleceń, a **nie izolacja systemowa (sandbox)**. Testy uruchamiane przez agenta (`pytest`, `npm test` itd.) wykonują kod projektu z uprawnieniami użytkownika. To samo dotyczy skryptów pomocniczych z `agent-context/scripts/`, które orkiestrator, analityk i implementer mogą uruchomić przez executor (`python`/`node`, bez podkatalogów, nie w trybie tylko do odczytu i bez odwołań do strefy danych wrażliwych).
 - **VS Code Copilot nie uruchamia hooka** - zostaw włączone potwierdzanie poleceń w terminalu i zmian w plikach. Wbudowany odczyt plików Copilota nie jest tam blokowany: dane osobowe anonimizuj przed sesją (`python .github/flowkit/runtime/pii_guard.py anonymize dane-wrazliwe`).
 - **Anonimizacja nie jest stuprocentowa**: reguły i NER mogą przeoczyć dane (np. nazwisko bez formy grzecznościowej bez Presidio). Wynik sprawdza `pii-scan`, a dane wklejone wprost do czatu model już widział.
 - Wygenerowane dokumenty, skrypty i konfiguracje wymagają przeglądu przez człowieka przed użyciem.

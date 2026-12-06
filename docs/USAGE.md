@@ -40,7 +40,8 @@ projekt/
 ├── materialy/        # źródła: brief, notatki, eksporty Jira/Confluence, transkrypcje, logi
 ├── szablony/         # szablon klienta (.docx/.dotx/.md)
 ├── wynik/            # tu proś o zapis dokumentów
-└── flowkit-project.md  # opcjonalnie: stałe zasady projektu (wzór: docs/flowkit-project.template.md)
+├── flowkit-project.md  # opcjonalnie: stałe zasady projektu (wzór: docs/flowkit-project.template.md)
+└── agent-context/      # tworzy FlowKit, poza gitem: pliki zadań, skrypty pomocnicze, pamięć projektu
 ```
 
 Materiały spoza projektu skopiuj do `materialy/` albo dopisz ich katalog do zmiennej `FLOWKIT_EXTRA_PATHS`
@@ -503,7 +504,7 @@ python runtime/flowkit_exec.py --role orchestrator -- env-setup --project --flow
 ## 9. Agenci i prefiksy orkiestratora
 
 Prefiks wpisujesz na początku polecenia; można je łączyć (`AUTO: BA: ...`, `SPEC: PLAN: ...`). Prefiksy polskie i angielskie
-są równoważne: `WARSZTAT:` = `WORKSHOP:`, `PRZEPYTAJ:` = `GRILL:`.
+są równoważne: `WARSZTAT:` = `WORKSHOP:`, `PRZEPYTAJ:` = `GRILL:`, `WZNÓW:` = `RESUME:`.
 
 | Cel | Polecenie | Wynik |
 |---|---|---|
@@ -521,11 +522,23 @@ są równoważne: `WARSZTAT:` = `WORKSHOP:`, `PRZEPYTAJ:` = `GRILL:`.
 | Konfiguracja DevOps | `DEVOPS: przygotuj Dockerfile i workflow CI dla aplikacji z src/api/ i zwaliduj je.` | pliki + walidacja (`hadolint`, `actionlint`) przez Validatora, wdrożenie tylko za zgodą |
 | Diagnoza bez zmian | `DIAG: dlaczego pody payments-api restartują się? Namespace prod.` | odczyt logów i stanu (tylko odczyt), prawdopodobna przyczyna, kroki wymagające zgody |
 | Najpierw plan | `DRY: zmień limit pamięci w k8s/payments/deployment.yaml na 1Gi.` | plan do 3 kroków, czeka na potwierdzenie |
+| Powrót do przerwanego zadania | `WZNÓW: ZW-142` | stan zadania z `agent-context/`, sprawdzenie zmian od ostatniego wpisu, dalsza praca od pierwszego niedokończonego etapu; więcej niżej |
 | Zmiana w kodzie ze zgłoszenia lub dokumentacji | `DEV: zrealizuj zgłoszenie z docs/zgloszenia/ZW-142.md.` | pełny cykl: temat, rozwiązanie, standardy, plan, zmiana, testy każdego kryterium, bramka jakości z pętlą poprawek, commit po Twojej zgodzie; więcej niżej |
 | Dostarczenie | `SHIP: przygotuj PR ze zweryfikowanych zmian.` | gałąź, commit, push, PR - po weryfikacji i Twojej zgodzie |
 | Całość bez pytań | `AUTO: ...` | praca na rekomendacjach + lista przyjętych decyzji do potwierdzenia |
 | Szybka, drobna zmiana | `FAST: popraw literówkę w komunikacie w src/web/login.html.` | zmiana i jej sprawdzenie bez subagentów, jedno podsumowanie; przy wątpliwości FlowKit przechodzi na tryb standardowy |
 | Produkcja, migracje, uprawnienia | `STRICT: ...` | zgoda przed każdym ryzykownym krokiem, weryfikacja po każdej zmianie, plan wycofania |
+
+**Skrypty pomocnicze.** Każdy skrypt, który agent napisze na potrzeby pracy (analiza, wyciąganie lub konwersja danych,
+odtworzenie błędu, diagnostyka, jednorazowe sprawdzenie), trafia do `agent-context/scripts/` z nazwą
+`RRRRMMDD_GGMMSS_cel.rozszerzenie`. Na początku pliku jest nagłówek: cel, zadanie, data, polecenie uruchomienia, wejścia i wyjścia.
+Agent nie nadpisuje ani nie usuwa skryptów: nowa wersja to nowy plik z polem `Replaces:`. Katalog jest wyłączony
+z gita, więc skrypty nie trafią do commita, ale zostają po sesji. Kod i testy należące do samej zmiany oraz pliki,
+o które prosisz pod konkretną ścieżką, trafiają tam, gdzie wskazuje projekt albo Ty.
+Orkiestrator, analityk i implementer uruchamiają te skrypty przez executor (`python agent-context/scripts/plik.py`,
+`node agent-context/scripts/plik.js`). Executor odrzuca skrypty z podkatalogów, tryb tylko do odczytu i skrypty,
+które w treści wskazują strefę danych wrażliwych albo sejf pseudonimów. Datę i godzinę do nazw plików agent bierze
+z linii `Czas lokalny:` w `help`.
 
 ---
 
@@ -581,6 +594,48 @@ Wyjątek od testu automatycznego (`TEST-WAIVER-NNN`) zapisuje się tylko za Twoj
 `NOT_RUN`, nigdy jako `PASS`. Całą historię zmiany trzyma karta `CHANGE` w `agent-context/`.
 
 **Wypróbuj:** `DEV: dodaj walidację pustego adresu e-mail w tests/fixtures/app/returns/routes.py, z testem.`
+
+### Powrót do przerwanego zadania: `WZNÓW:` / `RESUME:`
+
+Użyj, gdy praca trwa dłużej niż jedna sesja, np. zmiana `DEV:` przerwana na etapie testów. Stan zadania jest w pliku
+`agent-context/AGENT_CONTEXT_*.md`, a w cyklu `DEV:` w karcie `CHANGE`.
+
+```text
+WZNÓW: ZW-201
+```
+
+1. Orkiestrator szuka niezakończonego zadania po numerze zgłoszenia, tytule albo nazwie pliku. Bez numeru bierze
+   najnowsze. Gdy pasuje kilka zadań, pyta, które wznowić. Gdy nie pasuje żadne, nie zaczyna nowego bez pytania.
+2. Pokazuje stan w kilku liniach: etap, runda bramki, otwarte `OPEN-NNN`, data ostatniego wpisu.
+3. Sprawdza, co się zmieniło od ostatniego wpisu: gałąź, commity i zmiany w plikach zadania. Wynik bramki po
+   zmianie kodu przestaje obowiązywać, tak samo odbiór kryteriów. Wtedy praca wraca do bramki albo odbioru.
+4. Pyta, czy kontynuować od wskazanego etapu, i pracuje dalej w tym samym pliku. Liczniki rund i prób się nie
+   zerują, numeracja `OPEN-NNN` biegnie dalej.
+
+Warsztat wymagań wznawiasz po staremu, przez `WARSZTAT: wznów warsztat <nazwa>`.
+
+### Pamięć projektu: `agent-context/PROJECT_MEMORY.md`
+
+Plik zadania żyje tylko z jednym zadaniem. To, co ma zostać na dłużej, trafia do pamięci projektu:
+
+| Wpis | Przykład |
+|---|---|
+| `PDEC-NNN` decyzja | rabaty liczymy w groszach, zaokrąglenie w dół; zdecydował zespół płatności |
+| `POPEN-NNN` otwarta kwestia | czy rabat obejmuje koszt dostawy; zna odpowiedź dział sprzedaży |
+| `PAT-NNN` sprawdzony wzorzec | walidacja wejścia w warstwie routes, przykład `returns/routes.py:42` |
+
+Stałe zasady (terminy, standardy, polecenia, preferencje klienta) zostają w `flowkit-project.md`.
+
+- **Odczyt:** na starcie zadania orkiestrator szuka w pamięci numeru zgłoszenia, modułów i ścieżek z zakresu.
+  Czyta tylko pasujące wpisy i podaje je w linii `Memory:`. Wpis o kodzie najpierw porównuje z obecnym kodem.
+  Nieaktualny oznacza jako `STALE:`, a sprzeczny z Twoim poleceniem pokazuje jako `CONFLICT:` do decyzji.
+- **Zapis:** na końcu zadania dostajesz kandydatów do zapisu w oknie pytań: zapisz, pomiń albo popraw treść.
+  Bez Twojej zgody nic nie trafia do pamięci, także w `AUTO:`.
+- **Zmiany:** wpisów się nie usuwa. Zmieniona decyzja dostaje nowy wpis, a stara status `superseded by`.
+  Plik możesz poprawiać ręcznie, agent przyjmie Twoją wersję.
+- **Czego tam nie ma:** sekretów, prawdziwych danych osobowych i kopii logów czy kodu. Plik jest lokalny i poza gitem.
+
+Możesz też poprosić wprost: „zapamiętaj decyzję: …”, „co ustaliliśmy o rabatach?”, „zamknij POPEN-004”.
 
 ### Przepytanie z planu: `GRILL:` / `PRZEPYTAJ:`
 

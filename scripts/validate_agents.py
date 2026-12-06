@@ -20,7 +20,7 @@ VSCODE_TOOLS = {"vscode/askQuestions", "execute", "read", "agent", "edit", "sear
 # Minimalna treść kontraktów z agents/core, która musi trafić do instalowanych adapterów.
 CORE_TERMS = {
     "flowkit-orchestrator": ["REPORT_PROGRESS", "ASK_USER", "WAIT_FOR_APPROVAL", "Correction loop", "Reconciliation",
-                  "Task profiles", "Risk labels", "Error handling", "SHIP:", "Automatic routing", "SQL:", "DOC-AUDIT:", "QA:", "TEST:", "UAT:", "GRILL:", "DEV:", "dev-change.md", "dev-standards.md",
+                  "Task profiles", "Risk labels", "Error handling", "SHIP:", "Automatic routing", "SQL:", "DOC-AUDIT:", "QA:", "TEST:", "UAT:", "GRILL:", "DEV:", "dev-change.md", "dev-standards.md", "RESUME:", "resume.md",
                   "Ask: window", "plain-language.md"],
     "flowkit-code-analyzer": ["Scanned:", "Not checked:", "Confidence:", "Assumptions:"],
     "flowkit-verifier": ["Logic", "Contracts", "Tests", "Dependencies", "Security", "Performance",

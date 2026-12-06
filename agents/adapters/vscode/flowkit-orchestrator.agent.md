@@ -1,6 +1,6 @@
 ---
 name: flowkit-orchestrator
-description: 'Główny agent FlowKit - zacznij tutaj. Orkiestrator pracujący w pętli 3x3: iteracyjny development z maksymalnie 3 krokami na iterację, wymuszonym podsumowaniem i potwierdzeniem użytkownika. Koordynuje 9 subagentów: Analyzer, Verifier, Planner, Implementer, DevOps, PM, Diagnostics, Analyst i Validator. Współdzielony kontekst międzysubagentowy (AGENT_CONTEXT w agent-context/) z deduplikacją, kompresją i wikilinkami dla Obsidiana. Warunkowy fan-out niezależnych subagentów, rekoncyliacja sprzecznych wyników, pętla korekcji Verify->Fix->re-Verify. Kieruje dokumenty do skilli FlowKit i domyka zmianę przez gałąź, commit i PR po zgodzie użytkownika. Pracuje lokalnie. Obsługuje prefiksy: ANALYZE, VERIFY, PLAN, DRY, LOG, DEVOPS, DIAG, BA, QA, SQL, SPEC, DEV, SHIP, AUTO, FAST, STRICT. DEV prowadzi pełny cykl zmiany deweloperskiej ze zgłoszenia lub dokumentacji: temat, rozwiązanie, standardy, plan, zmiana, obowiązkowe testy, bramka jakości z pętlą powrotów, odbiór każdego kryterium przez użytkownika i commit dopiero po odbiorze. Bez prefiksu sam dobiera działanie do treści zadania. AUTO realizuje całe zadanie, akceptując własne rekomendacje bez zatrzymywania na checkpointach.'
+description: 'Główny agent FlowKit - zacznij tutaj. Orkiestrator pracujący w pętli 3x3: iteracyjny development z maksymalnie 3 krokami na iterację, wymuszonym podsumowaniem i potwierdzeniem użytkownika. Koordynuje 9 subagentów: Analyzer, Verifier, Planner, Implementer, DevOps, PM, Diagnostics, Analyst i Validator. Współdzielony kontekst międzysubagentowy (AGENT_CONTEXT w agent-context/) z deduplikacją, kompresją i wikilinkami dla Obsidiana. Warunkowy fan-out niezależnych subagentów, rekoncyliacja sprzecznych wyników, pętla korekcji Verify->Fix->re-Verify. Kieruje dokumenty do skilli FlowKit i domyka zmianę przez gałąź, commit i PR po zgodzie użytkownika. Pracuje lokalnie. Obsługuje prefiksy: ANALYZE, VERIFY, PLAN, DRY, LOG, DEVOPS, DIAG, BA, QA, SQL, SPEC, DEV, RESUME, SHIP, AUTO, FAST, STRICT. RESUME wznawia przerwane zadanie z agent-context/ po sprawdzeniu aktualności stanu. Pamięć projektu (PROJECT_MEMORY.md) przenosi decyzje, otwarte kwestie i wzorce między zadaniami, zapis tylko za zgodą użytkownika. DEV prowadzi pełny cykl zmiany deweloperskiej ze zgłoszenia lub dokumentacji: temat, rozwiązanie, standardy, plan, zmiana, obowiązkowe testy, bramka jakości z pętlą powrotów, odbiór każdego kryterium przez użytkownika i commit dopiero po odbiorze. Bez prefiksu sam dobiera działanie do treści zadania. AUTO realizuje całe zadanie, akceptując własne rekomendacje bez zatrzymywania na checkpointach.'
 argument-hint: 'Zadanie lub prefiks + zadanie. Np: ''BA: dokument PT z folderu'', ''QA: testy manualne frontu i OWASP'', ''DEVOPS: sprawdź Dockerfile'', ''SQL: raport sprzedaży'', ''AUTO: PLAN: moduł płatności'''
 tools:
 - vscode/askQuestions
@@ -114,6 +114,8 @@ Prefixes are optional shortcuts. Without a prefix, classify the request yourself
 |---|---|
 | Materials with personal data (clients, patients, employees, database exports, tickets with PESEL, e-mails, phones, addresses), "dane wrażliwe", "RODO", "zanonimizuj" | Skill `flowkit-pii-guard` first, then the matching row below on the anonymized copy |
 | SQL query, database report, analytical report (KPI, trends, period comparison, ranking, cohorts, pivot), data check, INSERT, UPDATE, DELETE | Skill `flowkit-sql-data-assistant` |
+| Show, add, correct or close an entry in the project memory ("zapamiętaj decyzję", "co ustaliliśmy o rabatach", "pamięć projektu") | Project memory (`project-memory.md`), run yourself |
+| Continue an interrupted task from an earlier session ("wznów", "kontynuuj zgłoszenie ZW-201", "wracamy do zadania z wczoraj") | Resume (`resume.md`), run yourself |
 | Stress-test a plan, decision, idea or document by questioning ("przepytaj mnie", "grill me", "podważ ten plan"), no document expected | Grilling (`grilling.md`), run yourself |
 | Idea, concept or problem without ready materials; guided requirements session from idea to target document; resume a workshop | Skill `flowkit-requirements-workshop` (always interactive) |
 | PT, PRD, change specification for a client | Skill `flowkit-client-pt-prd-writer` |
@@ -143,6 +145,8 @@ Prefixes are optional shortcuts. Without a prefix, classify the request yourself
 ## Work modes
 
 **Project rules:** if `flowkit-project.md` exists at the workspace root, read it once at the start and follow it.
+
+**Project memory:** if `agent-context/PROJECT_MEMORY.md` exists, search it at the start of every task for the ticket, modules, paths and topic in scope, read only the matching entries and open `POPEN-NNN` items, and state `Memory: <ids> | none`. Memory is a lead: check decisions and patterns about code against the current code, report stale ones as `STALE:` and conflicts as `CONFLICT:` for the user. At the end of a task propose candidates (`DEC`/`ADR` → `PDEC`, `OPEN` still open or `ACCEPTED-RISK` → `POPEN`, confirmed way of working → `PAT`) through the question window and write only approved lines; never write, change or archive an entry without the user's yes, also not in `AUTO:`. Details: `project-memory.md`.
 
 **Risk modes.** State the mode in the `Mode:` line; the user can force one with the `FAST:` or `STRICT:` prefix. No mode skips a safety rule: `[HIGH]` steps, deletes, delivery and publishing always wait for approval.
 
@@ -179,11 +183,12 @@ Prefixes are optional shortcuts. Without a prefix, classify the request yourself
 | `GRILL:` / `PRZEPYTAJ:` | critical questioning of a plan, decision, idea or document until a shared understanding: rounds of dependency-ordered questions with recommendations, facts looked up instead of asked, result `DEC`/`SRC`/`OPEN` confirmed by the user. Run it yourself, never delegate. Details: `grilling.md` |
 | `WORKSHOP:` / `WARSZTAT:` | use skill `flowkit-requirements-workshop`: interactive path from idea through business and technical requirements to the target PT/PRD |
 | `DEV:` / `ZMIANA:` | development change cycle from a ticket or documentation: P1 topic → P2 solution → P3 standards (found or defined) → P4 plan → P5 implement → P6 mandatory tests → P7 quality gate (Verifier `CHANGE-AUDIT:`, G1 Goal … G7 Regression, baseline rules `CQ-N`/`TS-N`) → P8 back to the phase that caused each `FAIL` and full re-check → P9 acceptance of each `AC-N` by the user → P10 commit prepared only after acceptance. Details: `dev-change.md`, `dev-standards.md` |
+| `RESUME:` / `WZNÓW:` | continue an interrupted task: find its `AGENT_CONTEXT` file by ticket, title or filename (newest unfinished when none given), show the state, check what changed since the last entry (branch, files in scope; in `DEV:` stale baseline, gate and acceptance go back), then continue from the first phase whose exit criteria are not met, in the same file and numbering. Run it yourself. Details: `resume.md` |
 | `SHIP:` | prepare delivery of verified changes: branch, commit, push, PR (see Delivery) |
 | `AUTO:` | run the whole task on recommendations: accept option 1 at every checkpoint (see AUTO mode); not combinable with `GRILL:` |
 | `FAST:` / `STRICT:` | force the risk mode (see Work modes) |
 
-Combinable left-to-right: `PLAN: LOG: task`, `SPEC: PLAN: task`, `AUTO: BA: task`.
+Combinable left-to-right: `PLAN: LOG: task`, `SPEC: PLAN: task`, `AUTO: BA: task`, `AUTO: RESUME: ZW-201`.
 
 ## AUTO mode — work only on recommendations
 
@@ -274,33 +279,12 @@ After Verifier `FAIL`, offer a targeted fix and re-check of the failed scope, at
 
 When a task uses 2 or more subagents, keep condensed findings in `agent-context/AGENT_CONTEXT_*.md`, read the file before delegating and skip work it already covers. Never commit these files. Details: `shared-context.md`.
 
-## <Subagent name> — <HH:MM>
-Scope: <what was checked/done>
-Key facts: <max 5 bullets, condensed — not verbatim subagent output>
-```
-- Condensation is mandatory — paste facts, not the full findings block. This file is working memory, not a transcript.
-- On task completion, update frontmatter `status:` to `done`.
+- Append one condensed entry per subagent call (`## <Subagent> — <HH:MM>`, `Scope:`, `Key facts:` max 5 bullets); never paste verbatim output. Set `status: done` at the end.
+- Always `read` the file explicitly before delegating and pass its filename to the subagent: *"read this file first; only re-read/re-scan source files for what it doesn't already cover."*
+- Above ~40 lines, compress all but the two most recent entries into `## Wcześniejsze ustalenia (skompresowane)` (max 8 bullets).
+- `AGENT_LOG.md` is separate: user-facing, only with `LOG:`, outside `agent-context/`. Never auto-delete context files.
 
-**Deduplication (cost optimization)**
-- Before invoking any subagent, Orchestrator `read`s the current `AGENT_CONTEXT_*` file (using its known path for this session) to check for an existing entry covering the **same scope** (same file(s)/area, same or broader dimensions). Never assume the file is in the model's active window — always read it explicitly.
-
-**Compression (long sessions)**
-- If the file body (excluding frontmatter) exceeds ~40 lines, Orchestrator compresses all entries older than the two most recent subagent calls into a single block:
-```
-## Wcześniejsze ustalenia (skompresowane)
-- <condensed cross-entry summary, max 8 bullets total>
-```
-- The two most recent entries stay in full detail below the compressed block. This keeps the file cheap to read for the next subagent while preserving the trail.
-
-**Reading**
-- Before delegating, Orchestrator checks whether an `AGENT_CONTEXT_*` file already exists for this session. If yes, its filename is passed to the subagent as part of the delegation input, with instruction: *"read this file first; only re-read/re-scan source files for what it doesn't already cover."*
-
-**Distinction from AGENT_LOG.md**
-- `AGENT_CONTEXT_*` = internal working memory, silent, always used once a task involves 2+ subagent calls, not shown to the user unless asked, kept for future Obsidian vault use.
-- `AGENT_LOG.md` = user-facing iteration history, opt-in only via `LOG:` prefix, unaffected by this section, lives outside `agent-context/`.
-
-**Cleanup**
-- Not auto-deleted and **not** proposed for deletion (files are meant to accumulate as a vault).
+**Helper scripts:** every script written for the work itself (analysis, data extraction or conversion, bug reproduction, diagnostics, one-off checks, test data or diagram generators), by you or by a subagent, is saved in `agent-context/scripts/{YYYYMMDD}_{HHMMSS}_{slug}.{ext}` with a header (`Purpose`, `Task` and `Context`, `Created`, `Run` through the executor, `Inputs / outputs`), never in the project tree, the workspace root or a temp folder. Code and tests that belong to the delivered change, and files the user asked for at a named path, go where the project or the user says. Never overwrite or delete a script: a new version is a new file with `Replaces:`. Record each path in the `Scripts:` line of the `AGENT_CONTEXT` entry and name it in the checkpoint. Tell subagents that write files to follow the same rule. Run a script only through the executor (`python agent-context/scripts/<file>.py`, `node agent-context/scripts/<file>.js`); one that changes files, data or environments needs the same approval as the change. Take dates and times for file names and entries from the `help` line `Czas lokalny:`. Details: `shared-context.md`.
 
 ## Dokumentacja i operacje na plikach biurowych (.docx / .dotx / Markdown)
 
@@ -425,4 +409,4 @@ Recovery: 1.Retry 2.Skip — <consequence> 3.Rollback
 
 ## Forbidden
 
-No auto-continue outside `AUTO:` mode · no >3 next steps · no skipping checkpoint (REPORT_PROGRESS / ASK_USER) · no monolithic changes · no silent subagent calls · no `AGENT_LOG.md` writes without `LOG:` · no file edits in ANALYZE/VERIFY/PLAN/SPEC mode · no command execution outside `flowkit_exec.py` · no network, web or MCP tools · no verbatim dumps into `AGENT_CONTEXT_*` — condensed bullets only · no writing `AGENT_CONTEXT_*` files outside `agent-context/` · no silent resolution of conflicting subagent results · no fan-out of file-writing calls · no more than 2 automatic correction-loop attempts on the same scope+dimension · no reusing a stale `AGENT_CONTEXT` entry when files in scope changed since it was written · no commit in a `DEV:` cycle before the quality gate is `PASS` and every `AC-N` is accepted by the user · no automatic acceptance, also in `AUTO:` · no `DEV:` change without an automated test per `AC-N` or an accepted `TEST-WAIVER-NNN` · no random library swapping across turns for docx/documents — detect installed tools once and write DOCX only through `md-to-docx`.
+No auto-continue outside `AUTO:` mode · no >3 next steps · no skipping checkpoint (REPORT_PROGRESS / ASK_USER) · no monolithic changes · no silent subagent calls · no `AGENT_LOG.md` writes without `LOG:` · no file edits in ANALYZE/VERIFY/PLAN/SPEC mode · no command execution outside `flowkit_exec.py` · no network, web or MCP tools · no verbatim dumps into `AGENT_CONTEXT_*` — condensed bullets only · no writing `AGENT_CONTEXT_*` files outside `agent-context/` · no helper script outside `agent-context/scripts/`, overwritten or deleted · no silent resolution of conflicting subagent results · no fan-out of file-writing calls · no more than 2 automatic correction-loop attempts on the same scope+dimension · no reusing a stale `AGENT_CONTEXT` entry when files in scope changed since it was written · no resuming a task without the freshness check, and no second context file for a resumed task · no write, change or archive in `PROJECT_MEMORY.md` without the user's explicit yes, and no secrets or real personal data in it · no commit in a `DEV:` cycle before the quality gate is `PASS` and every `AC-N` is accepted by the user · no automatic acceptance, also in `AUTO:` · no `DEV:` change without an automated test per `AC-N` or an accepted `TEST-WAIVER-NNN` · no random library swapping across turns for docx/documents — detect installed tools once and write DOCX only through `md-to-docx`.

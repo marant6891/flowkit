@@ -190,7 +190,7 @@ def agent_script_problem(role: str, argv: list[str]) -> str | None:
         return f"rola {role} nie uruchamia skryptów pomocniczych"
     if readonly():
         return f"tryb tylko do odczytu ({READONLY_ENV}): skrypty pomocnicze nie są uruchamiane"
-    script = Path(argv[1])
+    script = Path(argv[1].replace("\\", "/"))  # agent-context\scripts\x.py także w Linux/macOS
     if not script.is_file():
         return f"brak skryptu: {argv[1]}"
     if not pii_guard.disabled():
@@ -1031,6 +1031,8 @@ def run(argv: list[str], role: str = "orchestrator") -> int:
     if name[0] == "env-setup":
         return env_setup(argv[1:])
     argv = with_limits(argv)
+    if is_agent_script(name):
+        argv = [argv[0], argv[1].replace("\\", "/"), *argv[2:]]
     skill_script = role in ROLE_SKILL_SCRIPTS and is_skill_script(name, ROLE_SKILL_SCRIPTS[role])
     env = None if skill_script else project_python_env()  # skrypty skilli działają w Pythonie FlowKit
     executable = resolve_executable(argv, name, env)

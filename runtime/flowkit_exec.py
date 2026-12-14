@@ -318,9 +318,11 @@ def user_allowed(role: str) -> tuple[list[str], list[str]]:
         return [], []
     except (OSError, ValueError) as error:
         return [], [f"{path}: {error}"]
-    commands = data.get("commands") if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        return [], [f"{path}: oczekiwano obiektu JSON"]
+    commands = data.get("commands", {})  # plik może zawierać sam klucz "pii" (tryb ochrony danych osobowych)
     if not isinstance(commands, dict):
-        return [], [f"{path}: brak obiektu \"commands\""]
+        return [], [f"{path}: \"commands\" musi być obiektem"]
     allowed, ignored = [], []
     for key in ("*", role):
         entries = commands.get(key) or []
@@ -380,8 +382,8 @@ def check(role: str, raw_argv: list[str]) -> str | None:
         if SENSITIVE_PATH.search(token):
             return f"dostęp do pliku wrażliwego jest zabroniony: {token}"
     if pii_guard.disabled() and argv[0] in PII and argv[0] != "pii-status":
-        return (f"ochrona danych osobowych jest wyłączona ({pii_guard.MODE_ENV}=disabled): pracuj na plikach "
-                f"bez anonimizacji, {argv[0]} nie jest potrzebne")
+        return (f"ochrona danych osobowych jest wyłączona (tryb disabled, źródło: {pii_guard.mode_source()}): "
+                f"pracuj na plikach bez anonimizacji, {argv[0]} nie jest potrzebne")
     problem = pii_problem(argv)
     if problem:
         return problem

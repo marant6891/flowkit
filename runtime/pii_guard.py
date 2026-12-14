@@ -17,8 +17,9 @@ Pojęcia:
   Agenci nigdy go nie czytają, także w trybie `off`.
 - Tryb: FLOWKIT_PII=strict (domyślny), off (agent może czytać strefę; każde polecenie trafia do audytu z
   oznaczeniem) albo disabled (ochrona danych osobowych wyłączona w całości: brak strefy, polecenia pii-anonymize,
-  pii-restore i pii-scan są niedostępne, agenci pracują na plikach bez anonimizacji). Zmienne ustawia tylko
-  użytkownik: hook odrzuca przypisania zmiennych w poleceniach agentów.
+  pii-restore i pii-scan są niedostępne, agenci pracują na plikach bez anonimizacji). Tryb na stałe: klucz
+  "pii" w pliku zgód ~/.flowkit/allow.json; zmienna FLOWKIT_PII ma pierwszeństwo. Zmienne i plik zgód zmienia
+  tylko użytkownik: hook odrzuca przypisania zmiennych w poleceniach agentów i edycję pliku zgód.
 
 Silniki: `presidio` (Presidio Analyzer i spaCy, rozpoznaje imiona, nazwiska i miejsca w tekście) oraz `regex`
 (zawsze dostępny: identyfikatory z sumą kontrolną, kontakty, adresy, kolumny CSV, słownik użytkownika).
@@ -81,12 +82,65 @@ OFF_VALUES = ("off", "0", "false", "no", "wyłączony", "wylaczony")
 DISABLED_VALUES = ("disabled", "disable", "none", "wyłączone", "wylaczone", "wyłącz", "wylacz")
 
 
-def mode() -> str:
-    """strict (domyślny), off (strefa czytelna dla agentów) albo disabled (bez ochrony i bez narzędzi PII)."""
-    value = os.environ.get(MODE_ENV, "").strip().lower()
-    if value in DISABLED_VALUES:
+MODES = ("strict", "off", "disabled")
+ALLOW_FILE_ENV = "FLOWKIT_ALLOW_FILE"
+CONFIG_KEY = "pii"
+
+
+def parse_mode(value: object) -> str | None:
+    """Rozpoznana nazwa trybu albo None (nieznana wartość)."""
+    text = str(value).strip().lower()
+    if text in DISABLED_VALUES:
         return "disabled"
-    return "off" if value in OFF_VALUES else "strict"
+    if text in OFF_VALUES:
+        return "off"
+    return "strict" if text in ("strict", "on", "1", "true", "yes", "włączony", "wlaczony") else None
+
+
+def config_file() -> Path:
+    """Plik zgód użytkownika (ten sam co w executorze): ~/.flowkit/allow.json albo FLOWKIT_ALLOW_FILE."""
+    configured = os.environ.get(ALLOW_FILE_ENV, "").strip()
+    return Path(configured).expanduser() if configured else Path.home() / ".flowkit" / "allow.json"
+
+
+def configured_value() -> object | None:
+    """Wartość klucza "pii" z pliku zgód albo None, gdy pliku, klucza lub poprawnego JSON brak."""
+    try:
+        data = json.loads(config_file().read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return None
+    return data.get(CONFIG_KEY) if isinstance(data, dict) else None
+
+
+def mode_source() -> str:
+    """Skąd pochodzi tryb: zmienna FLOWKIT_PII, plik zgód albo wartość domyślna."""
+    if os.environ.get(MODE_ENV, "").strip():
+        return MODE_ENV
+    if configured_value() is not None:
+        return f"{config_file()}, klucz \"{CONFIG_KEY}\""
+    return "domyślny"
+
+
+def mode() -> str:
+    """strict (domyślny), off (strefa czytelna dla agentów) albo disabled (bez ochrony i bez narzędzi PII).
+
+    Kolejność: zmienna FLOWKIT_PII, potem klucz "pii" w pliku zgód (~/.flowkit/allow.json), potem strict.
+    Nieznana wartość oznacza strict.
+    """
+    value = os.environ.get(MODE_ENV, "").strip()
+    if not value:
+        configured = configured_value()
+        if configured is None:
+            return "strict"
+        value = str(configured)
+    return parse_mode(value) or "strict"
+
+
+def enable_hint() -> str:
+    """Jak włączyć ochronę z powrotem, zależnie od źródła trybu."""
+    if os.environ.get(MODE_ENV, "").strip():
+        return f"usuń zmienną {MODE_ENV} albo ustaw {MODE_ENV}=strict"
+    return f"ustaw \"{CONFIG_KEY}\": \"strict\" w {config_file()} albo usuń ten klucz"
 
 
 def strict() -> bool:
@@ -826,7 +880,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 def status_lines() -> list[str]:
     base = Path.cwd().resolve()
-    lines = [f"Tryb: {mode()} ({MODE_ENV}; zmienia tylko użytkownik)"]
+    lines = [f"Tryb: {mode()} (źródło: {mode_source()}; zmienia tylko użytkownik)"]
     if disabled():
         lines.append("Ochrona danych osobowych jest wyłączona: pracuj na plikach bez anonimizacji, "
                      "nie używaj pii-anonymize, pii-restore ani pii-scan.")
@@ -886,8 +940,8 @@ def main(argv: list[str] | None = None) -> int:
         return error.code if isinstance(error.code, int) else 2
     handlers = {"anonymize": cmd_anonymize, "restore": cmd_restore, "scan": cmd_scan, "status": cmd_status}
     if disabled() and args.command != "status":
-        print(f"WYŁĄCZONE: ochrona danych osobowych jest wyłączona ({MODE_ENV}=disabled). "
-              f"Usuń zmienną albo ustaw {MODE_ENV}=strict, aby użyć pii-{args.command}.")
+        print(f"WYŁĄCZONE: ochrona danych osobowych jest wyłączona (tryb disabled, źródło: {mode_source()}). "
+              f"Aby użyć pii-{args.command}: {enable_hint()}.")
         return 2
     try:
         return handlers[args.command](args)

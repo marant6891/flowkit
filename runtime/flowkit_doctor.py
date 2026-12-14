@@ -69,12 +69,26 @@ def inspect_allow_file(path: Path) -> list[Check]:
                       "popraw składnię (wzór: docs/allow.example.json w repozytorium FlowKit)")]
     except (OSError, UnicodeDecodeError) as error:
         return [Check(section, ERROR, "Plik zgód", f"{path}: nie można odczytać ({error})", "sprawdź uprawnienia")]
-    commands = data.get("commands") if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        return [Check(section, ERROR, "Plik zgód", f"{path}: oczekiwano obiektu JSON; żadna zgoda nie działa.",
+                      'użyj układu {"commands": {"*": [], "orchestrator": []}, "pii": "strict"}')]
+    commands = data.get("commands", {})
     if not isinstance(commands, dict):
-        return [Check(section, ERROR, "Plik zgód", f"{path}: brak obiektu \"commands\"; żadna zgoda nie działa.",
+        return [Check(section, ERROR, "Plik zgód", f"{path}: \"commands\" musi być obiektem; żadna zgoda nie działa.",
                       'użyj układu {"commands": {"*": [], "orchestrator": []}}')]
 
     checks: list[Check] = []
+    for key in data:
+        if key in ROLE_KEYS:
+            checks.append(Check(section, ERROR, "Plik zgód", f"\"{key}\" leży poza obiektem \"commands\": "
+                                "te zgody nie działają", f'użyj układu {{"commands": {{"{key}": [...]}}}}'))
+        elif key not in ("$schema", "commands", pii_guard.CONFIG_KEY):
+            checks.append(Check(section, WARN, "Plik zgód", f"nieznany klucz \"{key}\" jest ignorowany",
+                                f"dozwolone klucze: commands, {pii_guard.CONFIG_KEY}"))
+    if pii_guard.CONFIG_KEY in data and pii_guard.parse_mode(data[pii_guard.CONFIG_KEY]) is None:
+        checks.append(Check(section, WARN, "Plik zgód",
+                            f"nieznana wartość \"{pii_guard.CONFIG_KEY}\": {data[pii_guard.CONFIG_KEY]!r}; "
+                            "obowiązuje strict", f"użyj jednej z wartości: {', '.join(pii_guard.MODES)}"))
     active: dict[str, list[str]] = {}
     for key, entries in commands.items():
         if key not in ROLE_KEYS:
@@ -95,6 +109,8 @@ def inspect_allow_file(path: Path) -> list[Check]:
             else:
                 active.setdefault(key, []).append(str(entry))
     summary = "; ".join(f"{key}: {', '.join(values)}" for key, values in active.items()) or "brak aktywnych zgód"
+    if pii_guard.CONFIG_KEY in data:
+        summary += f"; {pii_guard.CONFIG_KEY}: {data[pii_guard.CONFIG_KEY]}"
     checks.insert(0, Check(section, OK, "Plik zgód", f"{path} — {summary}"))
     checks.extend(allow_file_permissions(path))
     return checks
@@ -123,7 +139,7 @@ def init_allow_file(path: Path) -> int:
         print(f"Plik zgód już istnieje: {path}. Nic nie zmieniono.")
         print(f"Sprawdź go poleceniem: {doctor_command()}")
         return 0
-    content = {"$schema": SCHEMA_URL, "commands": {key: [] for key in ROLE_KEYS}}
+    content = {"$schema": SCHEMA_URL, "commands": {key: [] for key in ROLE_KEYS}, pii_guard.CONFIG_KEY: "strict"}
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -135,6 +151,7 @@ def init_allow_file(path: Path) -> int:
     print(f"Utworzono pusty plik zgód: {path}")
     print("Dopisz początki poleceń, które agenci mają wykonywać sami, np.:")
     print('  "orchestrator": ["dotnet build"], "*": ["make lint"]')
+    print('Tryb ochrony danych osobowych ustawisz kluczem "pii": "strict", "off" albo "disabled" (wyłączona).')
     print("Agenci nie mogą zmieniać tego pliku. Sprawdzenie: " + doctor_command())
     return 0
 
@@ -322,15 +339,17 @@ def check_pii(cwd: Path | None = None) -> list[Check]:
     """Ochrona danych osobowych: tryb, strefa danych wrażliwych i sejf pseudonimów (bez odczytu ich treści)."""
     section = "Bezpieczeństwo"
     base = (cwd or Path.cwd()).resolve()
+    source = f" (źródło: {pii_guard.mode_source()})"
     if pii_guard.disabled():
         return [Check(section, INFO, pii_guard.MODE_ENV,
-                      "disabled: ochrona danych osobowych wyłączona (bez strefy, anonimizacji i pii-*)",
-                      f"aby ją włączyć, usuń zmienną {pii_guard.MODE_ENV} albo ustaw strict")]
+                      "disabled: ochrona danych osobowych wyłączona (bez strefy, anonimizacji i pii-*)" + source,
+                      f"aby ją włączyć: {pii_guard.enable_hint()}")]
     if pii_guard.strict():
-        checks = [Check(section, OK, pii_guard.MODE_ENV, "strict: agenci nie czytają strefy danych wrażliwych")]
+        checks = [Check(section, OK, pii_guard.MODE_ENV,
+                        "strict: agenci nie czytają strefy danych wrażliwych" + source)]
     else:
-        checks = [Check(section, WARN, pii_guard.MODE_ENV, "off: agenci czytają strefę danych wrażliwych",
-                        f"po zakończeniu pracy usuń zmienną {pii_guard.MODE_ENV} albo ustaw strict")]
+        checks = [Check(section, WARN, pii_guard.MODE_ENV, "off: agenci czytają strefę danych wrażliwych" + source,
+                        f"po zakończeniu pracy: {pii_guard.enable_hint()}")]
     for zone in pii_guard.zones(base):
         if not zone.exists():
             checks.append(Check(section, INFO, "Strefa PII", f"{zone}: brak (powstanie przy pii-anonymize)"))

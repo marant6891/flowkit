@@ -43,7 +43,8 @@ class Workspace(unittest.TestCase):
         self.zone.mkdir()
         self.cwd = os.getcwd()
         os.chdir(self.project)
-        self.env = {pii.VAULT_ENV: str(self.root / "vault")}
+        self.allow = self.root / "allow.json"
+        self.env = {pii.VAULT_ENV: str(self.root / "vault"), pii.ALLOW_FILE_ENV: str(self.allow)}
         self.old_env = {key: os.environ.get(key) for key in (*self.env, pii.MODE_ENV, fx.READONLY_ENV)}
         os.environ.update(self.env)
 
@@ -269,6 +270,25 @@ class TestExecutorPolicy(Workspace):
         log = Path(os.environ[fx.AUDIT_FILE_ENV])
         fx.audit("analyst", ["pii-status"], "allowed", exit_code=0)
         self.assertEqual(json.loads(log.read_text(encoding="utf-8").splitlines()[-1])["pii_mode"], "disabled")
+
+    def test_allow_file_sets_mode_and_variable_wins(self):
+        self.allow.write_text('{"pii": "disabled"}', encoding="utf-8")
+        self.assertEqual(pii.mode(), "disabled")
+        self.assertIn("allow.json", pii.mode_source())
+        self.assertIn("wyłączona", fx.check("orchestrator", ["pii-scan", "a.txt"]) or "")
+        code, out = self.pii("scan", "a.txt")
+        self.assertEqual(code, 2)
+        self.assertIn('"pii": "strict"', out)
+        os.environ[pii.MODE_ENV] = "strict"
+        self.assertEqual((pii.mode(), pii.mode_source()), ("strict", pii.MODE_ENV))
+        self.assertIn("strefa", fx.check("orchestrator", ["read-document", "dane-wrazliwe/a.docx"]) or "")
+
+    def test_allow_file_unknown_or_broken_means_strict(self):
+        for text in ('{"pii": "maybe"}', '{"pii": ', '["disabled"]'):
+            self.allow.write_text(text, encoding="utf-8")
+            self.assertEqual(pii.mode(), "strict", text)
+        self.allow.write_text('{"pii": "off"}', encoding="utf-8")
+        self.assertEqual(pii.mode(), "off")
 
     def test_executor_runs_pii_commands(self):
         (self.zone / "a.txt").write_text("PESEL 44051401359\n", encoding="utf-8")

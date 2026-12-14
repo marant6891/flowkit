@@ -61,11 +61,34 @@ class TestAllowFile(TempHome):
         allowed, ignored = fx.user_allowed("orchestrator")
         self.assertEqual((allowed, len(ignored)), ([], 1))
 
-    def test_missing_commands_object_is_an_error(self):
+    def test_roles_outside_commands_object_are_an_error(self):
         self.write_allow('{"orchestrator": ["dotnet build"]}')
-        (check,) = doctor.inspect_allow_file(self.allow)
-        self.assertEqual(check.status, doctor.ERROR)
-        self.assertIn("commands", check.detail)
+        errors = [c for c in doctor.inspect_allow_file(self.allow) if c.status == doctor.ERROR]
+        self.assertEqual(len(errors), 1)
+        self.assertIn("commands", errors[0].detail)
+        self.assertEqual(fx.user_allowed("orchestrator"), ([], []))
+
+    def test_pii_key_alone_is_valid_and_shown(self):
+        self.write_allow('{"pii": "disabled"}')
+        checks = doctor.inspect_allow_file(self.allow)
+        self.assertEqual([c.status for c in checks if c.status in (doctor.ERROR, doctor.WARN)], [])
+        self.assertIn("pii: disabled", checks[0].detail)
+        self.assertEqual(fx.user_allowed("orchestrator"), ([], []))
+
+    def test_unknown_pii_value_warns_and_falls_back_to_strict(self):
+        self.write_allow('{"commands": {}, "pii": "maybe"}')
+        warnings = [c for c in doctor.inspect_allow_file(self.allow) if c.status == doctor.WARN]
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("strict", warnings[0].detail)
+        self.assertEqual(doctor.pii_guard.mode(), "strict")
+
+    def test_pii_mode_from_allow_file_is_reported_with_source(self):
+        self.write_allow('{"pii": "disabled"}')
+        with mock.patch.dict(os.environ, {doctor.pii_guard.MODE_ENV: ""}):
+            (check,) = doctor.check_pii(self.dir)
+        self.assertIn("disabled", check.detail)
+        self.assertIn("allow.json", check.detail)
+        self.assertIn('"pii": "strict"', check.fix)
 
     def test_unknown_role_ignored_entries_and_active_rules(self):
         self.write_allow(json.dumps({"commands": {
@@ -98,6 +121,7 @@ class TestInit(TempHome):
         data = json.loads(self.allow.read_text(encoding="utf-8"))
         self.assertEqual(set(data["commands"]), {"*", *fx.ROLE_COMMANDS})
         self.assertTrue(all(value == [] for value in data["commands"].values()))
+        self.assertEqual(data["pii"], "strict")
         self.assertEqual(fx.user_allowed("orchestrator"), ([], []))
         if os.name != "nt":
             self.assertEqual(self.allow.stat().st_mode & 0o777, 0o600)
@@ -265,7 +289,9 @@ class TestVersionAndFiles(unittest.TestCase):
         roles = schema["properties"]["commands"]["propertyNames"]["enum"]
         self.assertEqual(roles, list(doctor.ROLE_KEYS))
         self.assertEqual(schema["$id"], doctor.SCHEMA_URL)
+        self.assertEqual(schema["properties"]["pii"]["enum"], list(doctor.pii_guard.MODES))
         example = json.loads((ROOT / "docs" / "allow.example.json").read_text(encoding="utf-8"))
+        self.assertIn(example["pii"], doctor.pii_guard.MODES)
         for role, entries in example["commands"].items():
             self.assertIn(role, roles)
             for entry in entries:

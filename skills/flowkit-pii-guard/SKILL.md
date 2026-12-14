@@ -26,7 +26,7 @@ już nie czyta. Ochrona działa w runtime FlowKit (executor i hook), a nie tylko
 | Kopia zanonimizowana | katalog `dane-anon/` z plikami, w których dane zastąpiono pseudonimami | agent i użytkownik |
 | Pseudonim | `PII_TYP_NNN`, np. `PII_OSOBA_001`, `PII_PESEL_003`; ta sama wartość ma zawsze ten sam pseudonim w projekcie | agent i użytkownik |
 | Sejf | mapa pseudonim → wartość, poza projektem (`~/.flowkit/pii-vault/`, zmienna `FLOWKIT_PII_VAULT`) | tylko użytkownik i lokalny silnik, nigdy agent |
-| Tryb | `FLOWKIT_PII=strict` (domyślny), `off` albo `disabled` (ochrona wyłączona); zmienia go tylko użytkownik przed sesją | użytkownik |
+| Tryb | `FLOWKIT_PII=strict` (domyślny), `off` albo `disabled` (ochrona wyłączona) albo na stałe klucz `"pii"` w `~/.flowkit/allow.json` (zmienna ma pierwszeństwo); zmienia go tylko użytkownik przed sesją | użytkownik |
 
 Typy danych, formaty plików i silniki: [typy i formaty](./references/entities-and-formats.md).
 

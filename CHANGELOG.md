@@ -85,6 +85,10 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 - Tryb `FLOWKIT_PII=disabled`: ochrona danych osobowych wyłączona w całości. Strefa nie jest blokowana,
   `pii-anonymize`, `pii-restore` i `pii-scan` są odrzucane, agenci i skille nie proponują anonimizacji, a `help`,
   `pii-status` i `doctor` pokazują tryb. Audyt oznacza polecenia `"pii_mode": "disabled"`.
+- Tryb ochrony danych osobowych na stałe w pliku zgód: klucz `"pii"` (`strict`, `off`, `disabled`) w
+  `~/.flowkit/allow.json`. Zmienna `FLOWKIT_PII` ma pierwszeństwo. Plik może zawierać sam klucz `"pii"` (bez
+  `commands`), `doctor init` wpisuje `"pii": "strict"`, a `pii-status` i `doctor` pokazują źródło trybu i
+  ostrzegają przed nieznaną wartością. Instrukcja wyłączenia ochrony: [`docs/USAGE.md`](docs/USAGE.md).
 - Środowisko wirtualne projektu w executorze: `python`, `pytest` i inne narzędzia działają w `FLOWKIT_PYTHON`,
   aktywnym `VIRTUAL_ENV`/`CONDA_PREFIX` albo w `.venv`, `venv`, `env`, `.env` znalezionym w katalogu roboczym
   i wyżej (do korzenia repozytorium), z katalogiem programów na początku `PATH`. Wcześniej polecenia trafiały do

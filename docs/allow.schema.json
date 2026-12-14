@@ -1,12 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/marant6891/flowkit/main/docs/allow.schema.json",
-  "title": "FlowKit — plik zgód (~/.flowkit/allow.json)",
-  "description": "Polecenia spoza listy roli, które użytkownik pozwala agentom FlowKit wykonywać. Wpis to początek polecenia. Agenci nie mogą zmieniać tego pliku.",
+  "title": "FlowKit — plik zgód i ustawień użytkownika (~/.flowkit/allow.json)",
+  "description": "Polecenia spoza listy roli, które użytkownik pozwala agentom FlowKit wykonywać (wpis to początek polecenia), oraz tryb ochrony danych osobowych. Agenci nie mogą zmieniać tego pliku.",
   "type": "object",
-  "required": [
-    "commands"
-  ],
   "additionalProperties": false,
   "properties": {
     "$schema": {
@@ -36,6 +33,16 @@
           "description": "Początek polecenia, np. \"dotnet build\". Bez znaków powłoki; powłoki, samo python/node i kod w wierszu poleceń są pomijane."
         }
       }
+    },
+    "pii": {
+      "type": "string",
+      "enum": [
+        "strict",
+        "off",
+        "disabled"
+      ],
+      "default": "strict",
+      "description": "Tryb ochrony danych osobowych na stałe: strict (domyślny) — agenci nie czytają strefy danych wrażliwych; off — czytają ją, a audyt to oznacza; disabled — ochrona wyłączona (bez anonimizacji i poleceń pii-*). Zmienna środowiskowa FLOWKIT_PII ma pierwszeństwo."
     }
   }
 }

@@ -448,14 +448,47 @@ odrzucane:
 $env:FLOWKIT_PII = "disabled"
 ```
 
-Na stałe (dla wszystkich sesji Claude Code) wpisz zmienną w `~/.claude/settings.json`, a dla jednego projektu
-w `.claude/settings.json` tego projektu:
+#### Jak wyłączyć ochronę danych osobowych
 
-```json
-{ "env": { "FLOWKIT_PII": "disabled" } }
-```
+Masz trzy sposoby. Wybierz jeden:
 
-`doctor` i `help` pokazują aktualny tryb, a dziennik audytu oznacza polecenia `"pii_mode": "disabled"`.
+1. **Na jedną sesję:** ustaw zmienną w terminalu, a potem uruchom w nim agenta (`claude` albo VS Code):
+
+   ```powershell
+   $env:FLOWKIT_PII = "disabled"
+   ```
+
+   W bash: `export FLOWKIT_PII=disabled`.
+
+2. **Na stałe, we wszystkich projektach i narzędziach (Claude Code, VS Code):** dopisz klucz `"pii"` w pliku
+   zgód `~/.flowkit/allow.json` (inna ścieżka: `FLOWKIT_ALLOW_FILE`). Gdy pliku nie masz, utwórz go poleceniem
+   `python runtime/flowkit_doctor.py init` (wpisuje `"pii": "strict"`), a potem zmień wartość:
+
+   ```json
+   {
+     "commands": { "*": [] },
+     "pii": "disabled"
+   }
+   ```
+
+   Dozwolone wartości: `strict` (domyślna), `off` i `disabled`. Agenci nie mogą zmieniać tego pliku. Wzór:
+   [`allow.example.json`](allow.example.json), schemat: [`allow.schema.json`](allow.schema.json).
+
+3. **Na stałe w Claude Code:** dla wszystkich sesji wpisz zmienną w `~/.claude/settings.json`, a dla jednego
+   projektu w `.claude/settings.json` tego projektu:
+
+   ```json
+   { "env": { "FLOWKIT_PII": "disabled" } }
+   ```
+
+Zmienna `FLOWKIT_PII` ma pierwszeństwo przed kluczem `"pii"` w pliku zgód. Dzięki temu przy `"pii": "disabled"`
+możesz w jednej sesji przywrócić ochronę: `$env:FLOWKIT_PII = "strict"`.
+
+**Sprawdzenie:** uruchom `pii-status` albo `doctor`. Pokazują tryb i jego źródło (zmienna, plik zgód albo
+wartość domyślna). Dziennik audytu oznacza polecenia `"pii_mode": "disabled"`.
+
+**Ponowne włączenie:** usuń zmienną (`Remove-Item Env:FLOWKIT_PII`) albo ustaw `"pii": "strict"` w pliku zgód
+(możesz też usunąć ten klucz).
 
 ### Python i środowisko wirtualne projektu
 

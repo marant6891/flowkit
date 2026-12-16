@@ -8,6 +8,9 @@
 | `P2` (w najbliższym wydaniu) | podatność średnia w zależności produkcyjnej; podatność krytyczna lub wysoka tylko w zależności deweloperskiej; środowisko `Wkrótce EOL`; obraz bez tagu lub `latest`; brak pliku lock; rozjazd wersji środowiska między repozytorium a CI |
 | `P3` (gdy będzie okazja) | podatność niska; pozostała higiena (provider bez ograniczenia wersji, akcja z tagiem bez SHA bez dostępu do sekretów); aktualizacje bez podatności |
 
+- Podatność tylko w lokalnym środowisku (`.venv`, `node_modules`, pochodzenie „zainstalowane”): najwyżej `P2`.
+  Naprawa to odświeżenie środowiska z pliku lock, a gdy pakietu nie ma w repozytorium, przypięcie go w pliku
+  lock lub `constraints`. Przechodnia zależność bez przypięcia może trafić na produkcję w podatnej wersji.
 - Podatność bez poprawki: priorytet jak wyżej, naprawa „brak poprawki: ogranicz użycie, rozważ zamianę pakietu”,
   wersja docelowa `UNKNOWN`.
 - Ważność bierz z narzędzia. Gdy narzędzie jej nie podaje, zapisz `UNKNOWN` i przypisz `P2`.

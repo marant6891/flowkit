@@ -1,7 +1,7 @@
 # Szybki audyt bezpieczeństwa: [nazwa repozytorium]
 
 Data: [RRRR-MM-DD] · Repozytorium: `[ścieżka]` · Commit: `[skrót z git rev-parse --short HEAD albo UNKNOWN]`
-Narzędzia: [np. npm audit 10.8, osv-scanner 2.0; NOT_RUN: pip-audit, trivy]
+Narzędzia: [np. osv_check.py (OSV.dev), npm audit 10.8; NOT_RUN: pip-audit, trivy]
 
 ## Podsumowanie
 
@@ -10,6 +10,7 @@ wsparcia, co naprawić dziś. Na końcu: czego nie sprawdzono.]
 
 | Wynik | Liczba |
 |---|---|
+| Sprawdzone biblioteki: bezpośrednie / przechodnie | [n] / [n] |
 | Podatności krytyczne / wysokie | [n] / [n] |
 | Podatności średnie / niskie | [n] / [n] |
 | Środowiska bez wsparcia (EOL) | [n] |
@@ -42,15 +43,26 @@ wsparcia, co naprawić dziś. Na końcu: czego nie sprawdzono.]
 
 [Tylko z wyników narzędzi uruchomionych w tej sesji. Brak wierszy przy `NOT_RUN` nie znaczy „brak podatności”.]
 
+### Wersje z repozytorium
+
 | ID | Ważność | Pakiet | Wersja | Poprawka w | Typ | Narzędzie | Źródło |
 |---|---|---|---|---|---|---|---|
-| [GHSA-xxxx-xxxx-xxxx / CVE-RRRR-NNNNN] | [Krytyczna] | [lodash] | [4.17.20] | [4.17.21] | [bezpośrednia] | [npm audit] | [`web/package-lock.json`] |
+| [GHSA-xxxx-xxxx-xxxx / CVE-RRRR-NNNNN] | [Krytyczna] | [lodash] | [4.17.20] | [4.17.21] | [bezpośrednia / przechodnia] | [osv_check.py] | [`web/package-lock.json`] |
+
+### Tylko w lokalnym środowisku
+
+[Pakiety z `.venv` lub `node_modules`, których repozytorium nie przypina. Pomiń sekcję, gdy pusta.]
+
+| Pakiet | Wersja | Podatności (najwyższa ważność) | Poprawka w | Źródło |
+|---|---|---|---|---|
+| [soupsieve] | [2.5] | [8 (Wysoka)] | [2.8.4] | [`.venv`] |
 
 Ustalenia bez CVE (higiena):
 
 | Ustalenie | Status | Źródło |
 |---|---|---|
 | [Akcja `some-org/deploy-action@main` bez przypiętego SHA] | [FAIL] | [`.github/workflows/ci.yml:12`] |
+| [Lokalne `.venv` ma inne wersje niż `requirements.txt` (25 pakietów)] | [FAIL] | [`osv_check.py`] |
 
 ## Naprawy
 

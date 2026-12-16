@@ -19,6 +19,8 @@
 - [ ] Każda podatność (CVE, GHSA, OSV) pochodzi z narzędzia uruchomionego w tej sesji; żadnego CVE nie wpisano z pamięci.
 - [ ] Każdy wiersz ma identyfikator, pakiet, wersję, wersję z poprawką (albo `UNKNOWN`), typ i narzędzie.
 - [ ] Duplikaty z kilku narzędzi połączono w jeden wiersz.
+- [ ] `osv_check.py` objął zależności przechodnie z plików lock; wynik albo kod 3 (`NOT_RUN`) jest w raporcie.
+- [ ] Podatności tylko z lokalnego środowiska (`.venv`, `node_modules`) są oddzielone od wersji z repozytorium.
 - [ ] Brak narzędzia, odrzucone polecenie albo błąd narzędzia mają status `NOT_RUN` z powodem; żaden `NOT_RUN` nie jest `PASS`.
 - [ ] Niczego nie instalowano i nie uruchomiono napraw (`fix`, `install`, `restore`).
 
@@ -31,6 +33,7 @@
 - [ ] Kolejność: podsumowanie, wersje, podatności, naprawy, co nie zostało sprawdzone.
 - [ ] Podsumowanie zaczyna się od najpoważniejszego ustalenia i podaje liczby.
 - [ ] Raport informuje, że narzędzia wysyłają nazwy i wersje pakietów do publicznych baz podatności.
+- [ ] Wersja HTML powstała z `render_report.py` z tego samego pliku Markdown.
 
 ## Prosty język (`<runtime>/procedures/plain-language.md`)
 - [ ] Najważniejsze na początku: ustalenia od najpoważniejszego.

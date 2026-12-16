@@ -6,5 +6,10 @@
   z lokalnych narzędzi tylko do odczytu, naprawy z priorytetem `P1`/`P2`/`P3` i ryzykiem łamiących zmian.
 - Skrypt `scripts/inventory_versions.py` (tylko odczyt, bez sieci): npm, yarn, pnpm, pip, Poetry, uv, NuGet,
   Maven, Gradle, Go, Bundler, Composer, obrazy w `Dockerfile` i compose, GitHub Actions, Terraform i Helm.
+- Skrypt `scripts/osv_check.py`: podatności bibliotek bezpośrednich i przechodnich (pliki lock, `.venv`,
+  `node_modules`) według OSV.dev, bez instalowania narzędzi; pakiety tylko z lokalnego środowiska i rozjazdy
+  wersji względem repozytorium są oznaczone osobno.
+- Skrypt `scripts/render_report.py`: czytelna wersja HTML raportu (jeden plik, tabele z filtrem i sortowaniem,
+  kolorowe oznaczenia ważności i priorytetów).
 - Podatności tylko z narzędzi uruchomionych w sesji (bez CVE z pamięci); brak narzędzia to `NOT_RUN`, bez
   instalowania. Tabela EOL ze stanem na dzień i zasady priorytetów w `references/`.

@@ -13,6 +13,8 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
   Go, Bundler, Composer, obrazy bazowe, GitHub Actions, Terraform, Helm), zainstalowane narzędzia i wsparcie (EOL)
   z tabeli ze stanem na dzień, podatności z lokalnych narzędzi (`npm audit`, `pip-audit`, `dotnet list package
   --vulnerable`, `osv-scanner`, `trivy fs`) i naprawy `P1`/`P2`/`P3` z wersją docelową i ryzykiem łamiących zmian.
+  Biblioteki bezpośrednie i przechodnie (pliki lock, `.venv`, `node_modules`) sprawdza `scripts/osv_check.py`
+  w bazie OSV.dev bez instalowania narzędzi; `scripts/render_report.py` zapisuje czytelną wersję HTML raportu.
   Bez CVE z pamięci i bez instalowania: brak narzędzia to `NOT_RUN`. Routing orkiestratora, prompt VS Code,
   rozdział w `docs/USAGE.md` i przypadki aktywacji.
 - **Polecenia audytu w executorze**: role `orchestrator`, `analyzer` i `verifier` dostały polecenia wersji narzędzi

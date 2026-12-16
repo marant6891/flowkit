@@ -133,7 +133,8 @@ SKILL_SCRIPTS = {
     "flowkit-sql-data-assistant": {"check_sql.py"},
     "flowkit-client-message-editor": {"check_message.py"},
     "flowkit-client-solution-docs-writer": {"check_user_docs.py", "check_coverage.py", "make_client_version.py"},
-    "flowkit-devops-security-audit": {"inventory_versions.py"},
+    # osv_check.py wysyła do api.osv.dev nazwy i wersje pakietów; render_report.py zapisuje raport HTML.
+    "flowkit-devops-security-audit": {"inventory_versions.py", "osv_check.py", "render_report.py"},
 }
 # Skrypty kontrolne, które tylko czytają pliki: Verifier uruchamia je w audycie, ale nie generuje ani nie wstawia diagramów.
 READONLY_SKILL_SCRIPTS = {

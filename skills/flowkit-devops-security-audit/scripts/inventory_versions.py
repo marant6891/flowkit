@@ -38,6 +38,7 @@ SKIP_DIRS = {
 }
 MAX_FILE_BYTES = 60_000_000
 MAX_FILES = 20_000
+PINNED_MIN = 5
 ECOSYSTEMS = ("npm", "pypi", "nuget", "maven", "go", "rubygems", "composer")
 
 
@@ -67,6 +68,12 @@ class Inventory:
     runtimes: list[Item] = field(default_factory=list)
     deps: list[Dep] = field(default_factory=list)
     locks: dict[str, dict[str, str]] = field(default_factory=dict)  # plik lock -> {nazwa: wersja}
+    lock_kinds: dict[str, str] = field(default_factory=dict)  # plik lock bez stałej nazwy -> ekosystem
+    lock_base: dict[str, str] = field(default_factory=dict)  # zainstalowane pakiety -> katalog projektu
+    lock_extra: dict[str, list[tuple[str, str]]] = field(default_factory=dict)  # kolejne wersje (zagnieżdżone npm)
+    pinned_files: set[str] = field(default_factory=set)  # requirements z samymi wersjami == (pełna lista)
+    gradle_vars: dict[str, str] = field(default_factory=dict)  # zmienne wersji Gradle (ext, gradle.properties)
+    local_images: set[str] = field(default_factory=set)  # obrazy budowane lokalnie (compose: build + image)
     images: list[Item] = field(default_factory=list)
     ci: list[Item] = field(default_factory=list)
     iac: list[Item] = field(default_factory=list)
@@ -119,12 +126,25 @@ def parse_package_json(inv: Inventory, path: Path) -> None:
             inv.deps.append(Dep("npm", name, str(spec), scope=scope, source=src))
 
 
+def npm_lock_versions(data: dict) -> tuple[dict[str, str], list[tuple[str, str]]]:
+    """Wersje z package-lock (v2/v3): pierwsza wersja nazwy i lista kolejnych (zagnieżdżone node_modules)."""
+    locked: dict[str, str] = {}
+    extra: list[tuple[str, str]] = []
+    for key, info in sorted((data.get("packages") or {}).items(), key=lambda item: item[0].count("node_modules/")):
+        if key and "node_modules/" in key and isinstance(info, dict) and info.get("version") and not info.get("link"):
+            name, version = key.rsplit("node_modules/", 1)[1], str(info["version"])
+            if name not in locked:
+                locked[name] = version
+            elif locked[name] != version and (name, version) not in extra:
+                extra.append((name, version))
+    return locked, extra
+
+
 def parse_package_lock(inv: Inventory, path: Path) -> None:
     data = json.loads(read(path))
-    locked: dict[str, str] = {}
-    for key, info in (data.get("packages") or {}).items():
-        if key and "node_modules/" in key and isinstance(info, dict) and info.get("version"):
-            locked.setdefault(key.rsplit("node_modules/", 1)[1], str(info["version"]))
+    locked, extra = npm_lock_versions(data)
+    if extra:
+        inv.lock_extra[inv.rel(path)] = extra
     if not locked:  # lockfileVersion 1
 
         def visit(deps: dict) -> None:
@@ -187,11 +207,24 @@ def pep508(inv: Inventory, text: str, src: str, scope: str) -> None:
 def parse_requirements(inv: Inventory, path: Path) -> None:
     src = inv.rel(path)
     scope = "dev" if re.search(r"dev|test|lint|doc", path.name, re.I) else "prod"
+    start = len(inv.deps)
     for raw in read(path).splitlines():
         line = raw.split(" #", 1)[0].strip()
         if not line or line.startswith(("#", "-", "git+", "http")):
             continue
         pep508(inv, line, src, scope)
+    added = inv.deps[start:]
+    head = "\n".join(read(path).splitlines()[:15]).lower()
+    generated = re.search(r"lock|constraint|frozen|freeze", path.name, re.I) or any(
+        marker in head for marker in ("pip-compile", "uv pip compile", "pip freeze", "pdm export", "poetry export"))
+    if generated and len(added) >= PINNED_MIN and all(d.locked for d in added):
+        # Pełna lista przypiętych wersji (np. z pip freeze lub pip-compile) działa jak plik lock: nie dzieli
+        # zależności na bezpośrednie i przechodnie.
+        inv.pinned_files.add(src)
+        inv.locks[src] = {d.name: d.locked for d in added}
+        inv.lock_kinds[src] = "pypi"
+        for dep in added:
+            dep.scope = f"{dep.scope}, pełna lista"
 
 
 def parse_pyproject(inv: Inventory, path: Path) -> None:
@@ -315,8 +348,61 @@ GRADLE_DEP = re.compile(r"\b(\w*(?:[Ii]mplementation|[Aa]pi|[Cc]ompileOnly|[Rr]u
                         r"[\"']([^:\"'\s]+):([^:\"'\s]+):([^\"'\s)]+)[\"']")
 
 
+GRADLE_VAR = re.compile(r"^\s*(?:ext\.|def\s+|val\s+)?([A-Za-z_]\w*)\s*=\s*[\"']([\w.+-]+)[\"']\s*$", re.M)
+SECRET_NAME = re.compile(r"(?i)pass|secret|token|key|credential|signing")
+GRADLE_PROP = re.compile(r"^\s*([A-Za-z_][\w.]*)\s*=\s*([\w.+-]+)\s*$", re.M)
+
+
+def parse_gradle_vars(inv: Inventory, path: Path) -> None:
+    """Zmienne wersji: variables.gradle, bloki ext w build.gradle i gradle.properties."""
+    text = read(path)
+    pattern = GRADLE_PROP if path.name == "gradle.properties" else GRADLE_VAR
+    for match in pattern.finditer(text):
+        if not SECRET_NAME.search(match.group(1)):  # hasła podpisu i klucze nie trafiają do zestawienia
+            inv.gradle_vars.setdefault(match.group(1), match.group(2))
+    if path.name == "variables.gradle":
+        for match in re.finditer(r"^\s*([A-Za-z_]\w*)\s*=\s*(\d[\w.+-]*)\s*$", text, re.M):
+            inv.gradle_vars.setdefault(match.group(1), match.group(2))
+
+
+def parse_version_catalog(inv: Inventory, path: Path) -> None:
+    """Katalog wersji Gradle (gradle/libs.versions.toml): biblioteki z wersją wprost lub przez version.ref."""
+    if tomllib is None:
+        return
+    data, src = tomllib.loads(read(path)), inv.rel(path)
+    versions = {k: (v if isinstance(v, str) else (v or {}).get("strictly") or (v or {}).get("require") or "")
+                for k, v in (data.get("versions") or {}).items()}
+    for entry in (data.get("libraries") or {}).values():
+        if isinstance(entry, str):
+            parts = entry.split(":")
+            module, version = ":".join(parts[:2]), parts[2] if len(parts) > 2 else ""
+        else:
+            module = entry.get("module") or f"{entry.get('group')}:{entry.get('name')}"
+            ver = entry.get("version", "")
+            version = versions.get(ver["ref"], "") if isinstance(ver, dict) and "ref" in ver else str(ver or "")
+        locked = version if version and not re.search(r"[$+\[(]", version) else ""
+        inv.deps.append(Dep("maven", module, version, locked, "catalog", src))
+    for name, plugin in (data.get("plugins") or {}).items():
+        if isinstance(plugin, dict) and plugin.get("id"):
+            ver = plugin.get("version", "")
+            version = versions.get(ver["ref"], "") if isinstance(ver, dict) else str(ver or "")
+            inv.runtimes.append(Item("plugin", plugin["id"], version, src, "gradle plugin"))
+
+
+def resolve_gradle_vars(inv: Inventory) -> None:
+    for dep in inv.deps:
+        if dep.ecosystem != "maven" or "$" not in dep.spec or dep.locked:
+            continue
+        name = re.sub(r"^\$\{?(?:rootProject\.)?(?:ext\.)?|\}$", "", dep.spec)
+        value = inv.gradle_vars.get(name)
+        if value:
+            dep.locked = value
+            dep.spec = f"{value} ({dep.spec})"
+
+
 def parse_gradle(inv: Inventory, path: Path) -> None:
     text, src = read(path), inv.rel(path)
+    parse_gradle_vars(inv, path)
     for match in GRADLE_DEP.finditer(text):
         version = match.group(4)
         locked = version if not re.search(r"[$+\[(]", version) else ""
@@ -399,6 +485,28 @@ def parse_composer_lock(inv: Inventory, path: Path) -> None:
 
 # --- Obrazy, CI, IaC, pliki wersji ---------------------------------------------------------------
 
+VAR_REF = re.compile(r"\$\{([A-Za-z_]\w*)(?::?-([^}]*))?\}|\$([A-Za-z_]\w*)")
+
+
+def expand_ref(ref: str, defaults: dict[str, str] | None = None) -> tuple[str, str]:
+    """Podstawia wartości domyślne zmiennych (${TAG:-15-alpine}, ARG w Dockerfile). Zwraca (obraz, uwaga)."""
+    unresolved: list[str] = []
+
+    def value(match: re.Match) -> str:
+        name = match.group(1) or match.group(3)
+        if match.group(2) is not None:
+            return match.group(2)
+        if defaults and name in defaults:
+            return defaults[name]
+        unresolved.append(name)
+        return "${" + name + "}"
+
+    expanded = VAR_REF.sub(value, ref)
+    if unresolved:
+        return expanded, f"wersja ze zmiennej {', '.join(unresolved)} bez wartości domyślnej"
+    return expanded, ("domyślna wartość zmiennej" if expanded != ref else "")
+
+
 def image_tag(ref: str) -> str:
     last = ref.split("@")[0].rsplit("/", 1)[-1]
     return last.rsplit(":", 1)[1] if ":" in last else ""
@@ -407,6 +515,8 @@ def image_tag(ref: str) -> str:
 def image_note(ref: str) -> str:
     if "@sha256:" in ref:
         return "przypięty digest"
+    if "${" in ref:
+        return ""
     tag = image_tag(ref)
     if not tag:
         return "bez tagu (latest)"
@@ -416,20 +526,46 @@ def image_note(ref: str) -> str:
 def parse_dockerfile(inv: Inventory, path: Path) -> None:
     text, src = read(path), inv.rel(path)
     stages = set()
+    args = {m.group(1): m.group(2).strip("\"'") for m in re.finditer(r"^\s*ARG\s+(\w+)=(\S+)", text, re.M | re.I)}
     for match in re.finditer(r"^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?", text, re.M | re.I):
-        ref = match.group(1)
+        ref, note = expand_ref(match.group(1), args)
         if match.group(2):
             stages.add(match.group(2).lower())
         if ref.lower() in stages or ref.lower() == "scratch":
             continue
-        inv.images.append(Item("obraz", ref, image_tag(ref), f"{src}:{line_of(text, match.start())}", image_note(ref)))
+        notes = "; ".join(n for n in (image_note(ref), note) if n)
+        inv.images.append(Item("obraz", ref, image_tag(ref), f"{src}:{line_of(text, match.start())}", notes))
+
+
+def compose_block_has_build(lines: list[str], index: int) -> bool:
+    """Czy mapa YAML, w której leży wiersz `image:`, ma też klucz `build:` (ten sam poziom wcięcia)."""
+    indent = len(lines[index]) - len(lines[index].lstrip())
+    for step in (-1, 1):
+        i = index + step
+        while 0 <= i < len(lines):
+            line = lines[i]
+            if line.strip() and not line.lstrip().startswith("#"):
+                current = len(line) - len(line.lstrip())
+                if current < indent:
+                    break
+                if current == indent and re.match(r"\s*build:", line):
+                    return True
+            i += step
+    return False
 
 
 def parse_compose(inv: Inventory, path: Path) -> None:
     text, src = read(path), inv.rel(path)
-    for match in re.finditer(r"^\s*image:\s*[\"']?([^\s\"'#]+)", text, re.M):
-        ref = match.group(1)
-        inv.images.append(Item("obraz", ref, image_tag(ref), f"{src}:{line_of(text, match.start())}", image_note(ref)))
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        match = re.match(r"^\s*image:\s*[\"']?([^\s\"'#]+)", line)
+        if not match:
+            continue
+        ref, note = expand_ref(match.group(1))
+        if compose_block_has_build(lines, index):
+            inv.local_images.add(ref.split(":")[0])
+        notes = "; ".join(n for n in (image_note(ref), note) if n)
+        inv.images.append(Item("obraz", ref, image_tag(ref), f"{src}:{index + 1}", notes))
 
 
 SETUP_KEYS = re.compile(r"^\s*(node|python|dotnet|java|go|ruby|php|terraform|helm|kubectl)-version:\s*"
@@ -456,8 +592,9 @@ def parse_workflow(inv: Inventory, path: Path) -> None:
     for match in re.finditer(r"^\s*runs-on:\s*([^\n#]+)", text, re.M):
         inv.ci.append(Item("runner", "runs-on", match.group(1).strip(), f"{src}:{line_of(text, match.start())}"))
     for match in re.finditer(r"^\s*(?:container|image):\s*[\"']?([a-z0-9][^\s\"'#{]*:[^\s\"'#]+)", text, re.M):
-        ref = match.group(1)
-        inv.ci.append(Item("obraz CI", ref, image_tag(ref), f"{src}:{line_of(text, match.start())}", image_note(ref)))
+        ref, note = expand_ref(match.group(1))
+        notes = "; ".join(n for n in (image_note(ref), note) if n)
+        inv.ci.append(Item("obraz CI", ref, image_tag(ref), f"{src}:{line_of(text, match.start())}", notes))
 
 
 def parse_terraform(inv: Inventory, path: Path) -> None:
@@ -528,7 +665,9 @@ EXACT = {
     "pdm.lock": parse_toml_lock, "Pipfile.lock": parse_pipfile_lock, "Directory.Packages.props": parse_msbuild,
     "Directory.Build.props": parse_msbuild, "packages.lock.json": parse_packages_lock,
     "global.json": parse_global_json, "pom.xml": parse_pom, "build.gradle": parse_gradle,
-    "build.gradle.kts": parse_gradle, "gradle-wrapper.properties": parse_gradle_wrapper, "go.mod": parse_go_mod,
+    "build.gradle.kts": parse_gradle, "gradle-wrapper.properties": parse_gradle_wrapper,
+    "variables.gradle": parse_gradle_vars, "gradle.properties": parse_gradle_vars,
+    "libs.versions.toml": parse_version_catalog, "go.mod": parse_go_mod,
     "Gemfile.lock": parse_gemfile_lock, "composer.json": parse_composer_json, "composer.lock": parse_composer_lock,
     ".terraform.lock.hcl": parse_terraform_lock, "Chart.yaml": parse_chart, ".tool-versions": parse_version_file,
     **{name: parse_version_file for name in VERSION_FILES},
@@ -555,8 +694,55 @@ def parser_for(path: Path):
     return None
 
 
+VENV_NAMES = re.compile(r"^(\.?venv[\w.-]*|env|\.env[\w-]*env)$")
+INSTALLED_DEPTH = 3
+
+
+def find_installed(root: Path) -> list[tuple[Path, str]]:
+    """Środowiska z zainstalowanymi pakietami: .venv/venv (site-packages) i node_modules/.package-lock.json."""
+    found: list[tuple[Path, str]] = []
+    skipped = skip_dirs() - {".venv", "venv", "env", "node_modules"}
+    for current, dirs, _ in os.walk(root):
+        depth = len(Path(current).relative_to(root).parts)
+        for name in list(dirs):
+            path = Path(current) / name
+            if name == "node_modules" and (path / ".package-lock.json").is_file():
+                found.append((path / ".package-lock.json", "npm"))
+            elif VENV_NAMES.match(name) and (path / "pyvenv.cfg").is_file():
+                found += [(site, "pypi") for site in (*path.glob("Lib/site-packages"), *path.glob("lib/python*/site-packages"))]
+        dirs[:] = [d for d in dirs if d not in skipped and d not in ("node_modules",) and not VENV_NAMES.match(d)
+                   and (not d.startswith(".") or d == ".github")] if depth < INSTALLED_DEPTH else []
+    return found
+
+
+def parse_installed(inv: Inventory, path: Path, ecosystem: str) -> None:
+    key = f"{inv.rel(path)} (zainstalowane)"
+    if ecosystem == "npm":
+        locked, extra = npm_lock_versions(json.loads(read(path)))
+        inv.locks[key] = locked
+        if extra:
+            inv.lock_extra[key] = extra
+    else:
+        locked = {}
+        for meta in path.glob("*.dist-info/METADATA"):
+            head = meta.read_text(encoding="utf-8", errors="replace")[:2000]
+            name, version = re.search(r"^Name:\s*(\S+)", head, re.M), re.search(r"^Version:\s*(\S+)", head, re.M)
+            if name and version:
+                locked[name.group(1).lower()] = version.group(1)
+        inv.locks[key] = locked
+    inv.lock_kinds[key] = ecosystem
+    env_dir = path.parent if ecosystem == "npm" else next(p for p in path.parents if (p / "pyvenv.cfg").is_file())
+    inv.lock_base[key] = inv.rel(env_dir.parent) if env_dir.parent != inv.root else "."
+    inv.manifests.append(key)
+
+
 def collect(root: Path) -> Inventory:
     inv = Inventory(root)
+    for path, ecosystem in find_installed(root):
+        try:
+            parse_installed(inv, path, ecosystem)
+        except (OSError, ValueError) as error:
+            inv.warnings.append(f"{inv.rel(path)}: nie odczytano zainstalowanych pakietów ({error})")
     for path in walk(root):
         parser = parser_for(path)
         if parser is None:
@@ -569,8 +755,17 @@ def collect(root: Path) -> Inventory:
             inv.manifests.append(inv.rel(path))
         except (OSError, ValueError, ET.ParseError, KeyError, TypeError, AttributeError) as error:
             inv.warnings.append(f"{inv.rel(path)}: nie odczytano ({type(error).__name__}: {error})")
+    resolve_gradle_vars(inv)
+    mark_local_images(inv)
     link_locks(inv)
     return inv
+
+
+def mark_local_images(inv: Inventory) -> None:
+    """Obraz z compose, który ma `build:`, powstaje z repozytorium: brak tagu lub `latest` to nie problem obrazu bazowego."""
+    for item in inv.images:
+        if item.name.split("@")[0].split(":")[0] in inv.local_images:
+            item.note = "budowany lokalnie (build:)"
 
 
 LOCK_ECOSYSTEM = {"package-lock.json": "npm", "npm-shrinkwrap.json": "npm", "yarn.lock": "npm", "pnpm-lock.yaml": "npm",
@@ -579,15 +774,21 @@ LOCK_ECOSYSTEM = {"package-lock.json": "npm", "npm-shrinkwrap.json": "npm", "yar
                   ".terraform.lock.hcl": "terraform"}
 
 
+def lock_ecosystem(inv: Inventory, lock: str) -> str | None:
+    return inv.lock_kinds.get(lock) or LOCK_ECOSYSTEM.get(Path(lock).name)
+
+
 def link_locks(inv: Inventory) -> None:
     """Wersja zablokowana: z pliku lock w katalogu manifestu albo najbliższym katalogu nadrzędnym (monorepo)."""
     for dep in inv.deps:
         if dep.locked:
             continue
         folder = Path(dep.source.split(":")[0]).parent
-        candidates = [lock for lock in inv.locks if LOCK_ECOSYSTEM.get(Path(lock).name) == dep.ecosystem
-                      and (folder == Path(lock).parent or Path(lock).parent in folder.parents)]
-        candidates.sort(key=lambda lock: len(Path(lock).parts), reverse=True)
+        base = {lock: Path(inv.lock_base.get(lock, Path(lock).parent.as_posix())) for lock in inv.locks}
+        candidates = [lock for lock in inv.locks if lock_ecosystem(inv, lock) == dep.ecosystem
+                      and (folder == base[lock] or base[lock] in folder.parents)]
+        # Najbliższy katalog wygrywa; przy remisie plik lock przed pakietami zainstalowanymi.
+        candidates.sort(key=lambda lock: (-len(base[lock].parts), lock in inv.lock_base))
         for lock in candidates:
             value = inv.locks[lock].get(dep.name) or inv.locks[lock].get(dep.name.lower())
             if value:
@@ -618,10 +819,15 @@ def ecosystem_rows(inv: Inventory) -> list[list[str]]:
     rows = []
     for eco in ECOSYSTEMS:
         deps = [d for d in inv.deps if d.ecosystem == eco]
-        locks = {k: v for k, v in inv.locks.items() if LOCK_ECOSYSTEM.get(Path(k).name) == eco}
+        locks = {k: v for k, v in inv.locks.items() if lock_ecosystem(inv, k) == eco}
         if not deps and not locks:
             continue
-        direct = [d for d in deps if d.scope != "indirect"]
+        pinned = [d for d in deps if d.source in inv.pinned_files]
+        direct = [d for d in deps if d.scope != "indirect" and d.source not in inv.pinned_files]
+        if pinned and not direct:
+            rows.append([eco, "UNKNOWN (pełna lista)", str(len(pinned)), "UNKNOWN (pełna lista)",
+                         ", ".join(sorted(locks))])
+            continue
         if eco == "go":
             transitive = str(len(deps) - len(direct))
         elif locks:

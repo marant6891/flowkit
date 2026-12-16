@@ -6,11 +6,12 @@ description: >
   Szybki audyt bezpieczeństwa wskazanego repozytorium: zestawienie wersji (języki,
   środowiska, menedżery pakietów, zależności bezpośrednie i przechodnie z plików lock,
   obrazy bazowe Dockerfile, akcje i wersje w GitHub Actions, Terraform i Helm),
-  sprawdzenie zainstalowanych narzędzi i ich wsparcia (EOL), podatności z lokalnych
-  narzędzi tylko do odczytu (npm audit, pip-audit, dotnet list package --vulnerable,
-  osv-scanner, trivy fs) oraz lista napraw z priorytetem, wersją docelową i ryzykiem
-  łamiących zmian. Oddaje prosty raport Markdown. Nie zgaduje CVE z pamięci i niczego
-  nie instaluje bez zgody. Użyj, gdy użytkownik prosi o szybki audyt, audyt
+  sprawdzenie zainstalowanych narzędzi i ich wsparcia (EOL), podatności bibliotek
+  bezpośrednich i przechodnich według bazy OSV.dev (bez instalowania narzędzi) oraz
+  z lokalnych narzędzi tylko do odczytu (npm audit, pip-audit, dotnet list package
+  --vulnerable, osv-scanner, trivy fs), a także lista napraw z priorytetem, wersją
+  docelową i ryzykiem łamiących zmian. Oddaje prosty raport Markdown i jego czytelną
+  wersję HTML. Nie zgaduje CVE z pamięci i niczego nie instaluje bez zgody. Użyj, gdy użytkownik prosi o szybki audyt, audyt
   bezpieczeństwa, przegląd zależności, podatności, CVE, przestarzałe wersje, EOL
   albo „co trzeba zaktualizować” w repozytorium. Nie służy do testów penetracyjnych
   działającej aplikacji ani do przeglądu niezawodności (SRE).
@@ -31,10 +32,12 @@ od wskazania ścieżki do gotowego raportu. Pyta tylko wtedy, gdy bez odpowiedzi
 2. **Tylko odczyt, bez instalowania.** Uruchamiaj wyłącznie polecenia tylko do odczytu przez executor FlowKit.
    Nie instaluj narzędzi ani pakietów, nie uruchamiaj `npm install`, `restore`, napraw (`fix`) ani skryptów
    z audytowanego repozytorium. Brakujące narzędzie wpisz do „Co nie zostało sprawdzone” z poleceniem instalacji
-   dla użytkownika. Instalacja tylko po wyraźnej zgodzie użytkownika i tylko przez niego.
+   dla użytkownika. Instalacja tylko po wyraźnej zgodzie użytkownika i tylko przez niego. Jedyny zapis to raport
+   (Markdown i HTML) w katalogu roboczym.
 3. **Wersja z pliku, nie z domysłu.** Wersje bierz z manifestów, plików lock i wyników poleceń, ze źródłem
    (`plik:linia` albo polecenie). Zakres bez pliku lock (np. `^4.18.2`) to zakres, nie wersja zainstalowana:
-   oznacz go „zakres, brak lock”.
+   oznacz go „zakres, brak lock”. Pakiety zainstalowane lokalnie (`.venv`, `node_modules`) to stan maszyny,
+   nie repozytorium: podatności tylko z nich podawaj osobno, z pochodzeniem „zainstalowane”.
 4. **EOL z tabeli w skillu.** Wsparcie środowisk oceniaj według
    [tabeli EOL](./references/eol-runtimes.md) (z datą stanu). Wersji spoza tabeli albo z datą końca wsparcia
    bliższą niż 3 miesiące nie oceniaj sam: status `UNKNOWN` lub „do potwierdzenia” z linkiem do harmonogramu.
@@ -102,18 +105,26 @@ Gotowe polecenia dla ekosystemów: [polecenia audytu](./references/audit-command
    `EOL` albo `UNKNOWN`.
 
 ### Etap 3: Podatności
-1. Dla każdego ekosystemu wybierz narzędzie z [poleceń audytu](./references/audit-commands.md): najpierw natywne
-   (`npm audit --json`, `dotnet list package --vulnerable --include-transitive`), potem `osv-scanner`
-   na plikach lock, a `trivy fs` dla całego repozytorium i obrazów. Uruchamiaj tylko narzędzia, które są
-   zainstalowane; reszta to `NOT_RUN` z poleceniem instalacji.
-2. Odrzucone polecenie (kod 2) zapisz jako `NOT_RUN` z powodem z executora. Nie obchodź odrzucenia.
-3. Z wyników przepisz tylko fakty: identyfikator, pakiet, wersja zainstalowana, ważność, wersja z poprawką,
-   zależność bezpośrednia czy przechodnia, narzędzie. Ten sam identyfikator z kilku narzędzi to jeden wiersz.
-4. Dodaj ustalenia higieny i oznacz je „bez CVE”. Przykłady: środowisko `EOL`, obraz bez tagu lub z `latest`,
+1. Biblioteki bezpośrednie i przechodnie (dociągane) sprawdź w bazie OSV.dev, bez instalowania narzędzi:
+   `python "<runtime>/flowkit_exec.py" --role <rola> -- python "${CLAUDE_SKILL_DIR}/scripts/osv_check.py" <repo>`.
+   Skrypt bierze przypięte wersje z manifestów, wszystkie pakiety z plików lock i pakiety zainstalowane
+   lokalnie (`.venv`, `node_modules`). Wysyła do OSV.dev tylko nazwy i wersje. Kod 1 oznacza znalezione
+   podatności, kod 3 brak sieci (`NOT_RUN`). Duży wynik czytaj stronami (`--offset`) albo `--ecosystem`.
+   Zależności deweloperskie dołącz opcją `--include-dev`.
+2. Gdy narzędzia ekosystemu są zainstalowane, uruchom je dodatkowo według
+   [poleceń audytu](./references/audit-commands.md): `npm audit --json`, `dotnet list package --vulnerable
+   --include-transitive`, `osv-scanner`, `trivy fs`. Brakujące narzędzie to `NOT_RUN` z poleceniem instalacji.
+   Odrzucone polecenie (kod 2) zapisz jako `NOT_RUN` z powodem z executora. Nie obchodź odrzucenia.
+3. Z wyników przepisz tylko fakty: identyfikator, pakiet, wersja, ważność, wersja z poprawką, zależność
+   bezpośrednia czy przechodnia, pochodzenie (repozytorium czy lokalne środowisko), narzędzie. Ten sam
+   identyfikator z kilku narzędzi to jeden wiersz. Wiele podatności jednego pakietu zbierz w jeden wiersz napraw.
+4. Rozjazdy „lokalne środowisko różni się od repozytorium” z `osv_check.py` zapisz jako ustalenie higieny:
+   lokalne testy działają na innych wersjach niż produkcja.
+5. Dodaj ustalenia higieny i oznacz je „bez CVE”. Przykłady: środowisko `EOL`, obraz bez tagu lub z `latest`,
    akcja spoza `actions/` bez przypiętego skrótu commita (SHA), zależności bez pliku lock, provider Terraform
    bez ograniczenia wersji.
-5. W raporcie zaznacz, że `npm audit`, `pip-audit`, `osv-scanner` i `trivy` wysyłają do publicznych baz
-   podatności nazwy i wersje pakietów (bez kodu źródłowego).
+6. W raporcie zaznacz, że `osv_check.py`, `npm audit`, `pip-audit`, `osv-scanner` i `trivy` wysyłają do
+   publicznych baz podatności nazwy i wersje pakietów (bez kodu źródłowego).
 
 ### Etap 4: Naprawy
 Dla każdego `FAIL` przygotuj naprawę według [zasad priorytetów](./references/prioritization.md). Podaj, co zmienić,
@@ -125,7 +136,10 @@ Skill nie wprowadza zmian: naprawy realizuje użytkownik albo cykl `DEV:`.
 Oddaj raport według [szablonu raportu](./templates/security-audit-report-template.md): podsumowanie (3-5 zdań
 i liczby), tabela wersji, tabela podatności, lista napraw, co nie zostało sprawdzone. Zapisz go w katalogu
 roboczym, poza audytowanym repozytorium, gdy to możliwe (domyślnie
-`agent-context/AUDYT_BEZP_<repo>_<RRRR-MM-DD>.md`), i pokaż podsumowanie w odpowiedzi.
+`agent-context/AUDYT_BEZP_<repo>_<RRRR-MM-DD>.md`). Zapisz też czytelną wersję HTML (tabele z filtrem
+i sortowaniem, kolorowe oznaczenia ważności i priorytetów, jeden plik bez zasobów z sieci):
+`python "<runtime>/flowkit_exec.py" --role <rola> -- python "${CLAUDE_SKILL_DIR}/scripts/render_report.py" <raport.md> <raport.html>`.
+W odpowiedzi pokaż podsumowanie i ścieżki obu plików.
 
 ### Etap 6: Weryfikacja przed oddaniem
 Przejdź przez [checklistę audytu](./checklists/security-audit-checklist.md) punkt po punkcie. Raport sprawdź

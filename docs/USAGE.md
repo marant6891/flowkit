@@ -353,13 +353,18 @@ Interesują mnie głównie zależności produkcyjne i obrazy Docker. Raport do a
    `build.gradle`, `go.mod`, `Gemfile.lock`, `composer.lock`, `Dockerfile`, workflow GitHub Actions, Terraform i Helm.
 2. Polecenia wersji (`node --version`, `dotnet --list-sdks`, `java -version`…) pokazują zainstalowane narzędzia.
    Wsparcie ocenia tabela EOL w skillu, z datą stanu.
-3. Podatności sprawdzają narzędzia, które masz zainstalowane: `npm audit`, `pip-audit`, `dotnet list package
-   --vulnerable`, `osv-scanner`, `trivy fs`. Brak narzędzia to `NOT_RUN` z poleceniem instalacji. Skill niczego
-   nie instaluje i nie wpisuje CVE z pamięci.
-4. Naprawy dostają priorytet `P1`/`P2`/`P3`, wersję docelową i ryzyko łamiących zmian.
+3. Skrypt `osv_check.py` sprawdza w bazie OSV.dev biblioteki bezpośrednie i przechodnie: przypięte wersje
+   z manifestów, wszystkie pakiety z plików lock i pakiety zainstalowane w `.venv` lub `node_modules`. Nie
+   wymaga instalowania narzędzi. Podatności tylko z lokalnego środowiska i rozjazdy wersji względem
+   repozytorium są pokazane osobno.
+4. Gdy masz zainstalowane `npm audit`, `pip-audit`, `dotnet list package --vulnerable`, `osv-scanner` lub
+   `trivy fs`, skill uruchamia je dodatkowo. Brak narzędzia to `NOT_RUN`. Skill niczego nie instaluje i nie
+   wpisuje CVE z pamięci.
+5. Naprawy dostają priorytet `P1`/`P2`/`P3`, wersję docelową i ryzyko łamiących zmian.
 
-**Wynik:** raport Markdown (domyślnie `agent-context/AUDYT_BEZP_<repo>_<data>.md`): podsumowanie z liczbami,
-tabela wersji, tabela podatności, lista napraw i lista tego, czego nie sprawdzono.
+**Wynik:** raport Markdown (domyślnie `agent-context/AUDYT_BEZP_<repo>_<data>.md`) i jego czytelna wersja HTML
+obok (`render_report.py`): podsumowanie z liczbami, tabela wersji, tabela podatności, lista napraw i lista
+tego, czego nie sprawdzono. HTML to jeden plik bez zasobów z sieci, z filtrem i sortowaniem tabel.
 
 **Repozytorium spoza katalogu roboczego:** executor czyta tylko katalog roboczy. Uruchom sesję w audytowanym
 repozytorium albo dopisz jego ścieżkę do zmiennej `FLOWKIT_EXTRA_PATHS` przed startem sesji:
@@ -368,7 +373,8 @@ repozytorium albo dopisz jego ścieżkę do zmiennej `FLOWKIT_EXTRA_PATHS` przed
 $env:FLOWKIT_EXTRA_PATHS = "F:\Repo\sklep"
 ```
 
-Narzędzia audytu wysyłają do publicznych baz podatności nazwy i wersje pakietów (bez kodu źródłowego).
+`osv_check.py` i narzędzia audytu wysyłają do publicznych baz podatności nazwy i wersje pakietów (bez kodu
+źródłowego).
 
 **Wypróbuj:** `Zrób szybki audyt repozytorium tests/fixtures/security-audit-repo.`
 

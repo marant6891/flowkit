@@ -46,14 +46,15 @@ projekt/
 ```
 
 Materiały spoza projektu skopiuj do `materialy/` albo dopisz ich katalog do zmiennej `FLOWKIT_EXTRA_PATHS`
-przed uruchomieniem sesji. Stan środowiska (instalacja i wersje, plik zgód, dziennik audytu, biblioteki DOCX)
-sprawdzisz poleceniem `/flowkit:doctor` (wtyczka Claude Code), promptem `/flowkit-doctor` (VS Code) albo:
+przed uruchomieniem sesji. Stan środowiska sprawdzisz poleceniem `/flowkit:doctor` (wtyczka Claude Code), promptem `/flowkit-doctor` (VS Code) albo:
 
 ```bash
 python ~/.claude/flowkit/runtime/flowkit_doctor.py
 ```
 
-Każdy problem ma podpowiedź „→”. Pusty plik zgód (`~/.flowkit/allow.json`) utworzysz poleceniem
+Doctor pokazuje instalację i wersje, plik zgód, dziennik audytu i biblioteki FlowKit. Sprawdza też, czy środowisko
+projektu (`.venv` i `node_modules` w bieżącym katalogu) ma wszystkie biblioteki z `requirements*.txt`,
+`pyproject.toml` i `package.json` w zgodnych wersjach. Każdy problem ma podpowiedź „→”. Pusty plik zgód (`~/.flowkit/allow.json`) utworzysz poleceniem
 `python ~/.claude/flowkit/runtime/flowkit_doctor.py init`; polecenia, które agenci mają wykonywać sami, dopisujesz
 do niego ręcznie.
 

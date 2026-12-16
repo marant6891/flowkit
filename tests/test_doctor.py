@@ -157,7 +157,7 @@ class TestDoctorReport(TempHome):
         data = json.loads(result.stdout)
         self.assertEqual(data["version"], fx.VERSION)
         sections = {c["section"] for c in data["checks"]}
-        self.assertEqual(sections, {"Instalacja", "Bezpieczeństwo", "Konfiguracja", "Narzędzia"})
+        self.assertEqual(sections, {"Instalacja", "Bezpieczeństwo", "Konfiguracja", "Środowisko projektu", "Narzędzia"})
         allow = next(c for c in data["checks"] if c["name"] == "Plik zgód")
         self.assertIn("init", allow["fix"])
         self.assertTrue(any(c["name"] == "Zgody dla roli analyst" for c in data["checks"]))
@@ -191,6 +191,93 @@ class TestDoctorReport(TempHome):
         with mock.patch.object(doctor, "hook_python", return_value=(None, None)):
             checks = doctor.check_installation()
         self.assertIn(("Python dla hooków", doctor.ERROR), {(c.name, c.status) for c in checks})
+
+
+def fake_venv(root, packages):
+    """Środowisko wirtualne z samymi metadanymi pakietów (bez Pythona), jak widzi je doctor."""
+    site = root / ".venv" / "Lib" / "site-packages"
+    for name, version in packages.items():
+        info = site / f"{name}-{version}.dist-info"
+        info.mkdir(parents=True)
+        (info / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n", encoding="utf-8")
+    (root / ".venv" / "pyvenv.cfg").write_text("version = 3.12.4\n", encoding="utf-8")
+    return fx.PythonEnv(root / ".venv" / "Scripts" / "python.exe", root / ".venv" / "Scripts", root / ".venv", "test")
+
+
+class TestProjectEnvironment(TempHome):
+
+    def check(self, env):
+        with mock.patch.object(fx, "project_python_env", return_value=env):
+            return doctor.check_project_environment(self.dir)
+
+    def test_missing_and_mismatched_python_packages(self):
+        (self.dir / "requirements.txt").write_text(
+            "# komentarz\n-r requirements-base.txt\nnot-installed>=1\nFlask==3.1.0\nrequests>=2.31,<3  # http\n"
+            "pywin32==306; sys_platform == 'win32' and python_version >= '3.8'\n"
+            "uvloop==0.21; sys_platform != 'win32' and sys_platform != 'cygwin' and sys_platform != 'linux' "
+            "and sys_platform != 'darwin'\nextra-only==1.0; extra == 'dev'\n--index-url https://example.org\n",
+            encoding="utf-8")
+        (self.dir / "requirements-base.txt").write_text("Jinja2~=3.1\n", encoding="utf-8")
+        env = fake_venv(self.dir, {"flask": "3.0.3", "Requests": "2.32.3", "jinja2": "3.1.4"})
+        checks = self.check(env)
+        by_name = {c.name: c for c in checks}
+        self.assertEqual(by_name["Biblioteki Pythona"].status, doctor.WARN)
+        missing = by_name["Biblioteki Pythona"]
+        self.assertIn("not-installed", missing.detail)
+        self.assertIn("pywin32", missing.detail) if sys.platform == "win32" else self.assertNotIn("pywin32", missing.detail)
+        self.assertNotIn("uvloop", missing.detail)
+        self.assertIn("env-setup --project", missing.fix)
+        self.assertIn("Flask 3.0.3 (wymagane ==3.1.0", by_name["Wersje bibliotek Pythona"].detail)
+        self.assertNotIn("requests", by_name["Wersje bibliotek Pythona"].detail.lower())
+        self.assertTrue(any("pominięto 1" in c.detail for c in checks))
+
+    def test_complete_environment_from_pyproject(self):
+        (self.dir / "pyproject.toml").write_text(
+            '[project]\nname = "x"\ndependencies = ["fastapi>=0.115", "pydantic[email]==2.*"]\n'
+            '[project.optional-dependencies]\ndev = ["pytest>=8"]\ndocs = ["sphinx"]\n', encoding="utf-8")
+        env = fake_venv(self.dir, {"fastapi": "0.120.1", "pydantic": "2.9.0", "pytest": "9.0.1"})
+        checks = self.check(env)
+        self.assertEqual([(c.status, c.name) for c in checks], [(doctor.OK, "Biblioteki Pythona")])
+        self.assertIn("wszystkie 3", checks[0].detail)
+
+    def test_node_modules_missing_or_out_of_range(self):
+        (self.dir / "package.json").write_text(json.dumps({
+            "dependencies": {"react": "^18.2.0", "lodash": "4.17.21", "left-pad": "~1.3.0"},
+            "devDependencies": {"vite": "^5.0.0", "local": "file:../local"}}), encoding="utf-8")
+        self.assertIn("brak katalogu node_modules", self.check(None)[0].detail)
+        for name, version in (("react", "18.3.1"), ("lodash", "4.17.20"), ("left-pad", "1.4.0")):
+            (self.dir / "node_modules" / name).mkdir(parents=True)
+            (self.dir / "node_modules" / name / "package.json").write_text(json.dumps({"version": version}),
+                                                                         encoding="utf-8")
+        checks = {c.name: c for c in self.check(None)}
+        self.assertIn("vite", checks["Biblioteki Node.js"].detail)
+        wrong = checks["Wersje bibliotek Node.js"].detail
+        self.assertIn("lodash 4.17.20", wrong)
+        self.assertIn("left-pad 1.4.0", wrong)
+        self.assertNotIn("react", wrong)
+
+    def test_version_helpers(self):
+        self.assertTrue(doctor.satisfies("2.0.0", ">=2,<3"))
+        self.assertFalse(doctor.satisfies("3.0", ">=2,<3"))
+        self.assertTrue(doctor.satisfies("1.4.2", "~=1.4.0"))
+        self.assertFalse(doctor.satisfies("1.5.0", "~=1.4.0"))
+        self.assertFalse(doctor.satisfies("2.0rc1", ">=2.0"))
+        self.assertIsNone(doctor.satisfies("abc", ">=1"))
+        self.assertFalse(doctor.node_satisfies("0.3.0", "^0.2.3"))
+        self.assertIsNone(doctor.node_satisfies("1.0.0", ">=1 <2 || 3"))
+
+    def test_no_manifest_is_only_info(self):
+        checks = self.check(None)
+        self.assertEqual([c.status for c in checks], [doctor.INFO])
+
+    def test_flowkit_libraries_follow_requirements_file(self):
+        with mock.patch.object(doctor, "flowkit_library", return_value=None), \
+                mock.patch.object(doctor.shutil, "which", return_value=None):
+            checks = doctor.check_tools()
+        names = {c.name: c for c in checks}
+        for name in ("python-docx", "PyYAML", "pypdf"):
+            self.assertEqual(names[name].status, doctor.WARN, name)
+        self.assertIn("env-setup --flowkit docs", names["Biblioteki FlowKit"].fix)
 
 
 class TestRolesMatchAgentInstructions(unittest.TestCase):

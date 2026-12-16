@@ -1,5 +1,5 @@
 ---
-description: Diagnoza FlowKit — instalacja i wersje, plik zgód ~/.flowkit/allow.json, dziennik audytu, konfiguracja i narzędzia (tylko odczyt).
+description: Diagnoza FlowKit — instalacja i wersje, plik zgód ~/.flowkit/allow.json, dziennik audytu, konfiguracja, biblioteki FlowKit i środowiska projektu oraz narzędzia (tylko odczyt).
 agent: agent
 tools: ['vscode/askQuestions', 'read', 'edit', 'search', 'execute', 'todo']
 ---

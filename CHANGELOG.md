@@ -24,6 +24,10 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
   a `diagnostics` polecenia wersji. Executor odrzuca naprawy (`fix`), zapis raportu do pliku (`-o`, `--output`),
   `pip-audit` dla pliku wymagań bez `--disable-pip` i `dotnet list package` bez opcji audytu. Dotyczy to też
   `osv-scanner` w roli `validator`.
+- **Biblioteki środowiska w `doctor`**: nowa sekcja „Środowisko projektu” porównuje `requirements*.txt` (z plikami
+  `-r`) albo `pyproject.toml` z pakietami w środowisku projektu, a `package.json` z `node_modules`. Pokazuje brakujące
+  pakiety i wersje niezgodne z wymaganiami, z podpowiedzią `env-setup --project`. Biblioteki FlowKit są sprawdzane
+  według `runtime/requirements/docs.txt`. Doctor czyta tylko metadane pakietów, bez pip, npm i sieci.
 - **Uruchamianie skryptów pomocniczych**: executor pozwala orkiestratorowi, analitykowi i implementerowi uruchomić
   `python agent-context/scripts/<plik>.py` i `node agent-context/scripts/<plik>.js`. Odrzuca podkatalogi, inne
   rozszerzenia, pozostałe role, tryb `FLOWKIT_READONLY` i skrypty, które w treści wskazują strefę danych wrażliwych

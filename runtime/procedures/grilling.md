@@ -55,7 +55,7 @@ Stop questioning when all three hold:
 
 The user can stop earlier ("wystarczy", "stop"): then mark the remaining branches as `OPEN-NNN` and show the summary.
 Do not start implementation, a document or any change until the user confirms the summary; after confirmation,
-offer the next step (e.g. `PLAN:`, the PT/PRD skill, `TEST:`) through `ASK_USER`.
+propose `DEC-NNN` and `OPEN-NNN` that outlive this session for the project memory (`project-memory.md`) and offer the next step (e.g. `PLAN:`, the PT/PRD skill, `TEST:`) through `ASK_USER`.
 
 ### 6. Output
 

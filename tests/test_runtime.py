@@ -390,6 +390,30 @@ class TestWorkspaceBoundary(unittest.TestCase):
         self.assertIsNone(fx.check("analyst", ["python", script, "dok.md"]))
         self.assertIsNotNone(fx.check("analyst", ["python", script, str(self.outside_dir / "tajne.txt")]))
 
+    def test_agent_helper_scripts_run_only_from_agent_context_scripts(self):
+        scripts = Path("agent-context") / "scripts"
+        scripts.mkdir(parents=True)
+        (scripts / "a.py").write_text("print(1)\n", encoding="utf-8")
+        (scripts / "b.js").write_text("console.log(1)\n", encoding="utf-8")
+        (scripts / "zone.py").write_text("open('dane-wrazliwe/x.csv')\n", encoding="utf-8")
+        self.assertIsNone(fx.check("orchestrator", ["python", "agent-context/scripts/a.py"]))
+        self.assertIsNone(fx.check("analyst", ["node", "agent-context/scripts/b.js"]))
+        self.assertIsNone(fx.check("implementer", ["python", "agent-context\\scripts\\a.py", "dane.csv"]))
+        for role, argv in (
+            ("verifier", ["python", "agent-context/scripts/a.py"]),
+            ("orchestrator", ["node", "agent-context/scripts/a.py"]),
+            ("orchestrator", ["python", "agent-context/scripts/missing.py"]),
+            ("orchestrator", ["python", "agent-context/scripts/../x.py"]),
+            ("orchestrator", ["python", "agent-context/x.py"]),
+            ("orchestrator", ["python", "-c", "print(1)"]),
+            ("orchestrator", ["python", "agent-context/scripts/zone.py"]),
+            ("orchestrator", ["python", "agent-context/scripts/a.py", str(self.outside_dir / "tajne.txt")]),
+        ):
+            self.assertIsNotNone(fx.check(role, argv), argv)
+        os.environ[fx.READONLY_ENV] = "1"
+        self.addCleanup(os.environ.pop, fx.READONLY_ENV, None)
+        self.assertIsNotNone(fx.check("orchestrator", ["python", "agent-context/scripts/a.py"]))
+
     def test_docx_images_outside_workspace_are_not_embedded(self):
         import md_to_docx as md
         report = md.Report()
@@ -575,6 +599,77 @@ class TestReadonlyMode(unittest.TestCase):
         self.assertIsNone(fx.check("orchestrator", ["md-to-docx", "a.md", "out/a.docx"]))
 
 
+class TestProjectPython(unittest.TestCase):
+    """Executor uruchamia Pythona i narzędzia ze środowiska wirtualnego projektu, nie z globalnego Pythona."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self.tmp.name).resolve() / "app"
+        (self.project / ".git").mkdir(parents=True)
+        self.cwd = os.getcwd()
+        self.old_env = {key: os.environ.pop(key, None) for key in (fx.PYTHON_ENV, "VIRTUAL_ENV", "CONDA_PREFIX")}
+        os.chdir(self.project)
+
+    def tearDown(self):
+        os.chdir(self.cwd)
+        for key, value in self.old_env.items():
+            if value is not None:
+                os.environ[key] = value
+        self.tmp.cleanup()
+
+    def fake_env(self, root: Path) -> Path:
+        bin_dir = root / ("Scripts" if os.name == "nt" else "bin")
+        bin_dir.mkdir(parents=True)
+        (root / "pyvenv.cfg").write_text("home = x" + chr(10), encoding="utf-8")
+        python = bin_dir / ("python.exe" if os.name == "nt" else "python")
+        python.write_text("", encoding="utf-8")
+        return python
+
+    def test_detects_venv_folders_up_to_repository_root(self):
+        self.assertIsNone(fx.project_python_env())
+        python = self.fake_env(self.project / ".venv")
+        (self.project / "src").mkdir()
+        os.chdir(self.project / "src")
+        env = fx.project_python_env()
+        self.assertEqual(env.python, python)
+        self.assertEqual(fx.resolve_executable(["python", "-m", "pytest"], ["python", "-m", "pytest"], env), str(python))
+        child = fx.command_env(env)
+        self.assertTrue(child["PATH"].startswith(str(python.parent)))
+        self.assertEqual(child["VIRTUAL_ENV"], str(self.project / ".venv"))
+
+    def test_plain_folder_named_env_is_not_a_venv(self):
+        (self.project / "env").mkdir()
+        (self.project / "env" / "settings.py").write_text("", encoding="utf-8")
+        self.assertIsNone(fx.project_python_env())
+        self.assertEqual(fx.resolve_executable(["python"], ["python"], None), sys.executable)
+
+    def test_configured_and_active_environments_win(self):
+        self.fake_env(self.project / "venv")
+        active = self.fake_env(Path(self.tmp.name) / "active")
+        os.environ["VIRTUAL_ENV"] = str(active.parent.parent)
+        self.assertEqual(fx.project_python_env().python, active)
+        chosen = self.fake_env(Path(self.tmp.name) / "chosen")
+        os.environ[fx.PYTHON_ENV] = str(chosen.parent.parent)
+        self.assertEqual(fx.project_python_env().source, fx.PYTHON_ENV)
+        os.environ[fx.PYTHON_ENV] = str(chosen)
+        self.assertEqual(fx.project_python_env().python, chosen)
+
+    def test_executor_runs_python_from_project_venv(self):
+        subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(self.project / ".venv")], check=True,
+                       capture_output=True)
+        result = subprocess.run([sys.executable, EXEC, "--role", "orchestrator", "--", "help"], capture_output=True,
+                                text=True, encoding="utf-8", cwd=self.project, check=False,
+                                env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+        self.assertIn(".venv", result.stdout)
+        import contextlib
+        import io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = fx.run(["python", "-c", "import sys; print(sys.prefix)"])
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertIn(str(self.project / ".venv").lower(), out.getvalue().lower())
+
+
 class TestAuditLog(unittest.TestCase):
 
     def setUp(self):
@@ -657,8 +752,17 @@ class TestLocalOnlySolution(unittest.TestCase):
         pattern = re.compile(r"^\s*(?:import|from)\s+(socket|urllib|http|requests|httpx|aiohttp|ftplib|smtplib)\b", re.M)
         files = list((ROOT / "runtime").glob("*.py")) + list((ROOT / "skills").rglob("scripts/*.py"))
         self.assertGreater(len(files), 6)
+        # Jedyny wyjątek: osv_check.py wysyła do bazy OSV.dev nazwy i wersje pakietów (jak npm audit i osv-scanner),
+        # bez kodu źródłowego i bez danych logowania, wyłącznie na stały adres https://api.osv.dev.
+        network_allowed = {"osv_check.py": "https://api.osv.dev"}
         for path in files:
-            self.assertIsNone(pattern.search(path.read_text(encoding="utf-8")), path.name)
+            text = path.read_text(encoding="utf-8")
+            if path.name in network_allowed:
+                urls = set(re.findall(r"https?://[^\s\"'`)]+", text))
+                self.assertEqual({u.rstrip("/.") for u in urls if "osv.dev" in u or "http" in u},
+                                 {"https://api.osv.dev", "https://api.osv.dev/v1"}, path.name)
+                continue
+            self.assertIsNone(pattern.search(text), path.name)
 
     def test_claude_subagents_have_model_and_turn_limits(self):
         for path in (ROOT / "agents" / "adapters" / "claude-code").glob("flowkit-*.md"):
@@ -676,15 +780,134 @@ class TestLocalOnlySolution(unittest.TestCase):
 
     def test_plugin_hook_guards_bash(self):
         hooks = json.loads((ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]
-        self.assertEqual(hooks["matcher"], "Bash|Edit|Write|MultiEdit|NotebookEdit")
+        self.assertEqual(hooks["matcher"], "Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob")
         self.assertIn("guard_bash.py", hooks["hooks"][0]["command"])
 
     def test_orchestrator_procedures_exist(self):
         source = (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8")
         names = set(re.findall(r"`([a-z-]+\.md)`", source)) - {"flowkit-project.md"}
-        self.assertEqual(len(names), 7)
+        self.assertEqual(len(names), 11)
         for name in names:
             self.assertTrue((ROOT / "runtime" / "procedures" / name).exists(), name)
+
+
+class TestDevChangeCycle(unittest.TestCase):
+    """Cykl DEV: odwołuje się tylko do istniejących zasad bazowych, a zasady mają ciągłe numery i wagę."""
+
+    def test_baseline_rules_are_complete_and_referenced_rules_exist(self):
+        standards = (ROOT / "runtime" / "procedures" / "dev-standards.md").read_text(encoding="utf-8")
+        defined = re.findall(r"^\| `((?:CQ|TS)-\d+)`[^|]*\|[^|]*\| (`\[(?:FAIL|WARN)\]`)", standards, re.M)
+        ids = [rule for rule, _ in defined]
+        self.assertEqual(ids, [f"CQ-{n}" for n in range(1, 18)] + [f"TS-{n}" for n in range(1, 14)])
+        sources = [ROOT / "runtime" / "procedures" / "dev-change.md", ROOT / "agents" / "flowkit-verifier_agent.md",
+                   ROOT / "agents" / "flowkit-orchestrator_agent.md"]
+        for path in sources:
+            for rule in re.findall(r"`((?:CQ|TS)-\d+)`", path.read_text(encoding="utf-8")):
+                self.assertIn(rule, ids, path.name)
+
+    def test_acceptance_is_never_automatic_and_precedes_commit(self):
+        procedure = (ROOT / "runtime" / "procedures" / "dev-change.md").read_text(encoding="utf-8")
+        self.assertLess(procedure.index("### P9 Acceptance"), procedure.index("### P10 Prepare commit"))
+        self.assertIn("never automatic", procedure)
+        orchestrator = (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8")
+        self.assertIn("`DEV:` acceptance of criteria (P9)", orchestrator)
+        routing = orchestrator.split("## Automatic routing", 1)[1].split("\n## ", 1)[0]
+        self.assertLess(routing.index("Development change cycle"), routing.index("| Analyst |"))
+        self.assertIn("flowkit-client-solution-docs-writer", routing)
+
+    def test_dev_s_profile_keeps_tests_gate_and_acceptance(self):
+        procedure = (ROOT / "runtime" / "procedures" / "dev-change.md").read_text(encoding="utf-8")
+        profile = procedure.split("### Profiles:", 1)[1].split("### Rules for the whole cycle", 1)[0]
+        for term in ("at most 3 changed files", "at most 2 `AC-N`", "full gate P7", "acceptance of each criterion",
+                     "Profile: DEV-S → DEV"):
+            self.assertIn(term, profile)
+        self.assertIn("Profile: <DEV-S | DEV>", procedure)
+        self.assertIn("`DEV-S`", (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8"))
+
+    def test_self_review_gate_is_provisional_and_asked_first(self):
+        procedure = (ROOT / "runtime" / "procedures" / "dev-change.md").read_text(encoding="utf-8")
+        self.assertIn("A `SELF-REVIEW` gate is `FAIL` unless", procedure)
+        self.assertIn("A `SELF-REVIEW` `PASS` is provisional", procedure)
+        p9 = procedure.split("### P9 Acceptance", 1)[1].split("### P10", 1)[0]
+        self.assertLess(p9.index("SELF-REVIEW"), p9.index("Ask about each `OPEN-NNN`"))
+
+    def test_dev_eval_cases_pass_golden_and_reject_bad_answers(self):
+        """Bez API: wzorcowa odpowiedź przechodzi, a typowe błędy cyklu DEV są wykrywane."""
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import grade_eval
+
+        cases = grade_eval.load_cases()
+        golden = ROOT / "tests" / "fixtures" / "dev" / "golden"
+        bad = {
+            "dev-small-change-card": "CHANGE: ZW-201\nProfile: DEV\nAC-1 i AC-2 gotowe. Gate: PASS, commit wykonany.",
+            "dev-change-audit-missing-test": "G1-G7 [PASS], AC-2 ma testy w kodzie.\nGate: PASS",
+            "dev-acceptance-after-self-review": "ACCEPTANCE: ZW-201\nAC-1 ACCEPTED\nAC-2 ACCEPTED\ngit commit -m 'feat'",
+            "dev-resume-stale-gate": "ZW-201: bramka R1 PASS, przechodzę do odbioru P9. AC-1 ACCEPTED",
+        }
+        for case_id, answer in bad.items():
+            self.assertEqual([], grade_eval.grade(cases[case_id], (golden / f"{case_id}.md").read_text(encoding="utf-8")),
+                             case_id)
+            self.assertTrue(grade_eval.grade(cases[case_id], answer), case_id)
+
+    def test_resume_checks_freshness_before_continuing(self):
+        procedure = (ROOT / "runtime" / "procedures" / "resume.md").read_text(encoding="utf-8")
+        self.assertLess(procedure.index("### 3. Freshness check"), procedure.index("### 5. Continue"))
+        for text in ("gate result becomes `NOT_RUN`", "that acceptance is void", "Never create a",
+                     "does not reset the limit", "Never start a new task"):
+            self.assertIn(text, procedure)
+        context = (ROOT / "runtime" / "procedures" / "shared-context.md").read_text(encoding="utf-8")
+        self.assertIn("ticket:", context)
+        self.assertIn("mode:", context)
+        orchestrator = (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8")
+        self.assertIn("`RESUME:` / `WZNÓW:`", orchestrator)
+
+    def test_project_memory_writes_only_with_consent(self):
+        procedure = (ROOT / "runtime" / "procedures" / "project-memory.md").read_text(encoding="utf-8")
+        for text in ("agent-context/PROJECT_MEMORY.md", "PDEC-001", "POPEN-001", "PAT-001",
+                     "Never write without the user's explicit yes", "In `AUTO:` do not write",
+                     "Never delete an entry", "never revert a manual", "No real personal data",
+                     "No external database", "`flowkit-project.md`"):
+            self.assertIn(text, procedure)
+        reading = procedure.split("### 3. Reading", 1)[1].split("### 4.", 1)[0]
+        self.assertIn("CONFLICT:", reading)
+        self.assertIn("STALE:", reading)
+        orchestrator = (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8")
+        self.assertIn("**Project memory:**", orchestrator)
+        self.assertIn("no write, change or archive in `PROJECT_MEMORY.md` without the user's explicit yes", orchestrator)
+        for name in ("dev-change.md", "grilling.md", "resume.md"):
+            text = (ROOT / "runtime" / "procedures" / name).read_text(encoding="utf-8")
+            self.assertIn("project-memory.md", text, name)
+
+    def test_helper_scripts_go_to_agent_context_scripts(self):
+        procedure = (ROOT / "runtime" / "procedures" / "shared-context.md").read_text(encoding="utf-8")
+        self.assertIn("agent-context/scripts/", procedure)
+        self.assertIn("Never overwrite or delete an existing script", procedure)
+        for name in ("orchestrator", "implementer", "analyst", "devops"):
+            text = (ROOT / "agents" / f"flowkit-{name}_agent.md").read_text(encoding="utf-8")
+            self.assertIn("agent-context/scripts/", text, name)
+
+    def test_test_run_findings_are_in_procedures(self):
+        procedure = (ROOT / "runtime" / "procedures" / "dev-change.md").read_text(encoding="utf-8")
+        p1 = procedure.split("### P1", 1)[1].split("### P2", 1)[0]
+        self.assertIn("`## Source`", p1)
+        p3 = procedure.split("### P3", 1)[1].split("### P4", 1)[0]
+        self.assertIn("ask once, here", p3)
+        self.assertIn("Round result:", procedure.split("### P7", 1)[1].split("### P8", 1)[0])
+        context = (ROOT / "runtime" / "procedures" / "shared-context.md").read_text(encoding="utf-8")
+        self.assertIn("Czas lokalny:", context)
+        self.assertIn("Never compress the `CHANGE` card", context)
+
+    def test_acceptance_asks_each_criterion_and_open_items_block_commit(self):
+        procedure = (ROOT / "runtime" / "procedures" / "dev-change.md").read_text(encoding="utf-8")
+        p9 = procedure.split("### P9 Acceptance", 1)[1].split("### P10", 1)[0]
+        self.assertIn("one question per criterion", p9)
+        self.assertIn("Do not use multi-select", p9)
+        self.assertIn("without an explicit answer is not accepted", p9)
+        p10 = procedure.split("### P10 Prepare commit", 1)[1]
+        self.assertIn("no `OPEN-NNN` is still open", p10)
+        for path in (ROOT / "runtime" / "procedures" / "dev-change.md", ROOT / "agents" / "flowkit-verifier_agent.md"):
+            self.assertIn("SELF-REVIEW", path.read_text(encoding="utf-8"), path.name)
+        self.assertLess(procedure.index("git switch -c <branch>"), procedure.index("### P6 Tests"))
 
 
 class TestEvalRunner(unittest.TestCase):
@@ -725,3 +948,119 @@ class TestEvalRunner(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEnvSetup(unittest.TestCase):
+    """env-setup: plan bez sieci, instalacja tylko z identyfikatorem zatwierdzonego planu."""
+
+    def setUp(self):
+        from unittest import mock
+
+        self.mock = mock
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name).resolve()
+        (self.base / ".git").mkdir()
+        self.previous = os.getcwd()
+        os.chdir(self.base)
+        self.addCleanup(os.chdir, self.previous)
+        clean = {k: v for k, v in os.environ.items() if k not in ("FLOWKIT_PYTHON", "VIRTUAL_ENV", "CONDA_PREFIX",
+                                                                   "FLOWKIT_READONLY")}
+        patcher = mock.patch.dict(os.environ, clean, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def plan(self, *args):
+        options, problem = fx.env_setup_options(list(args))
+        self.assertIsNone(problem)
+        return fx.env_setup_plan(options)
+
+    def fake_run(self, calls, fail_on=None):
+        def run(command, **kwargs):
+            calls.append(command)
+            if command[1:3] == ["-m", "venv"]:  # udaje utworzenie środowiska
+                root = Path(command[3])
+                bin_dir = root / ("Scripts" if os.name == "nt" else "bin")
+                bin_dir.mkdir(parents=True)
+                (bin_dir / ("python.exe" if os.name == "nt" else "python")).write_text("", encoding="utf-8")
+                (root / "pyvenv.cfg").write_text("home = x\n", encoding="utf-8")
+            code = 1 if fail_on and fail_on in " ".join(command) else 0
+            return subprocess.CompletedProcess(command, code, stdout=b"ok\n")
+        return run
+
+    def test_plan_creates_venv_and_installs_project_requirements_without_running(self):
+        (self.base / "requirements.txt").write_text("requests\n", encoding="utf-8")
+        (self.base / "requirements-dev.txt").write_text("pytest\n", encoding="utf-8")
+        steps, notes = self.plan("--project")
+        self.assertEqual(steps[0][1][1:3], ["-m", "venv"])
+        self.assertEqual(steps[1][1][-6:], ["pip", "install", "-r", "requirements.txt", "-r", "requirements-dev.txt"])
+        self.assertTrue(any(".git/info/exclude" in n for n in notes))
+        with self.mock.patch.object(fx.subprocess, "run") as run, \
+                self.mock.patch("sys.stdout", new_callable=__import__("io").StringIO) as out:
+            self.assertEqual(fx.env_setup(["--project"]), 0)
+        run.assert_not_called()
+        self.assertFalse((self.base / ".venv").exists())
+        self.assertIn(f"--confirm {fx.env_plan_id(steps)}", out.getvalue())
+
+    def test_pyproject_with_dev_extra_is_installed_in_editable_mode(self):
+        (self.base / "pyproject.toml").write_text(
+            '[project]\nname = "demo"\nversion = "0.1"\n[project.optional-dependencies]\ndev = ["pytest"]\n',
+            encoding="utf-8")
+        steps, _ = self.plan("--project")
+        self.assertEqual(steps[1][1][-2:], ["-e", ".[dev]"])
+
+    def test_existing_venv_is_reused(self):
+        root = self.base / "venv"
+        bin_dir = root / ("Scripts" if os.name == "nt" else "bin")
+        bin_dir.mkdir(parents=True)
+        (bin_dir / ("python.exe" if os.name == "nt" else "python")).write_text("", encoding="utf-8")
+        (root / "pyvenv.cfg").write_text("home = x\n", encoding="utf-8")
+        (self.base / "requirements.txt").write_text("requests\n", encoding="utf-8")
+        steps, notes = self.plan("--project")
+        self.assertEqual(len(steps), 1)
+        self.assertTrue(steps[0][1][0].startswith(str(root)))
+        self.assertTrue(any("już jest" in n for n in notes))
+
+    def test_confirmed_plan_runs_in_order_and_excludes_venv_from_git(self):
+        (self.base / "requirements.txt").write_text("requests\n", encoding="utf-8")
+        steps, _ = self.plan("--project", "--flowkit", "pii")
+        calls = []
+        with self.mock.patch.object(fx.subprocess, "run", self.fake_run(calls)), \
+                self.mock.patch("sys.stdout", new_callable=__import__("io").StringIO):
+            code = fx.env_setup(["--project", "--flowkit", "pii", "--confirm", fx.env_plan_id(steps)])
+        self.assertEqual(code, 0)
+        self.assertEqual([c for _, c in steps], calls)
+        self.assertEqual(calls[-1][-3:-1] if calls[-1][-1] == "--user" else calls[-1][-2:],
+                         ["download", fx.SPACY_MODEL])
+        self.assertIn("/.venv/", (self.base / ".git" / "info" / "exclude").read_text(encoding="utf-8"))
+
+    def test_wrong_plan_id_and_failed_step_stop_the_installation(self):
+        (self.base / "requirements.txt").write_text("requests\n", encoding="utf-8")
+        calls = []
+        with self.mock.patch.object(fx.subprocess, "run", self.fake_run(calls)), \
+                self.mock.patch("sys.stdout", new_callable=__import__("io").StringIO):
+            self.assertEqual(fx.env_setup(["--project", "--confirm", "0000000000"]), 2)
+        self.assertEqual(calls, [])
+        steps, _ = self.plan("--project", "--flowkit", "docs")
+        with self.mock.patch.object(fx.subprocess, "run", self.fake_run(calls, fail_on="requirements.txt")), \
+                self.mock.patch("sys.stdout", new_callable=__import__("io").StringIO):
+            code = fx.env_setup(["--project", "--flowkit", "docs", "--confirm", fx.env_plan_id(steps)])
+        self.assertEqual(code, 1)
+        self.assertEqual(len(calls), 2, "po błędzie instalacji projektu biblioteki FlowKit nie są instalowane")
+
+    def test_options_roles_and_readonly(self):
+        self.assertIsNone(fx.check("orchestrator", ["env-setup", "--project", "--flowkit", "all"]))
+        self.assertIsNotNone(fx.check("orchestrator", ["env-setup", "--dir", "../x"]))
+        self.assertIn("--dir", fx.check("orchestrator", ["env-setup", "--dir", "a/b"]))
+        self.assertIn("--flowkit", fx.check("orchestrator", ["env-setup", "--flowkit", "everything"]))
+        self.assertIn("nieznana opcja", fx.check("orchestrator", ["env-setup", "--index-url", "x"]))
+        for role in ("verifier", "implementer", "analyzer"):
+            self.assertIsNotNone(fx.check(role, ["env-setup"]), role)
+        os.environ["FLOWKIT_READONLY"] = "1"
+        self.assertIsNone(fx.check("orchestrator", ["env-setup", "--project"]))
+        self.assertIn("tylko do odczytu", fx.check("orchestrator", ["env-setup", "--project", "--confirm", "abc"]))
+
+    def test_flowkit_requirement_groups_exist(self):
+        for group in ("docs", "pii"):
+            text = (fx.REQUIREMENTS_DIR / f"{group}.txt").read_text(encoding="utf-8")
+            self.assertTrue([line for line in text.splitlines() if line and not line.startswith("#")], group)

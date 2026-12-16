@@ -8,6 +8,144 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ---
 
+## [1.10.0] — 2026-12-16
+
+### Dodano
+
+- **Skill `flowkit-devops-security-audit` 1.0 (szybki audyt bezpieczeństwa repozytorium)**: zestawienie wersji
+  skryptem tylko do odczytu `scripts/inventory_versions.py` (npm, yarn, pnpm, pip, Poetry, uv, NuGet, Maven, Gradle,
+  Go, Bundler, Composer, obrazy bazowe, GitHub Actions, Terraform, Helm), zainstalowane narzędzia i wsparcie (EOL)
+  z tabeli ze stanem na dzień, podatności z lokalnych narzędzi (`npm audit`, `pip-audit`, `dotnet list package
+  --vulnerable`, `osv-scanner`, `trivy fs`) i naprawy `P1`/`P2`/`P3` z wersją docelową i ryzykiem łamiących zmian.
+  Biblioteki bezpośrednie i przechodnie (pliki lock, `.venv`, `node_modules`) sprawdza `scripts/osv_check.py`
+  w bazie OSV.dev bez instalowania narzędzi; `scripts/render_report.py` zapisuje czytelną wersję HTML raportu.
+  Bez CVE z pamięci i bez instalowania: brak narzędzia to `NOT_RUN`. Routing orkiestratora, prompt VS Code,
+  rozdział w `docs/USAGE.md` i przypadki aktywacji.
+- **Polecenia audytu w executorze**: role `orchestrator`, `analyzer` i `verifier` dostały polecenia wersji narzędzi
+  (`node --version`, `dotnet --list-sdks`, `java -version`…, tylko w dokładnej postaci) i audytu zależności tylko do
+  odczytu (`npm audit`, `npm outdated`, `pnpm audit`, `yarn audit`, `pip-audit`, `pip list`, `dotnet list package`,
+  `osv-scanner`, `trivy fs`, `trivy config`, `govulncheck`, `composer audit`, `cargo audit`, `bundle-audit check`),
+  a `diagnostics` polecenia wersji. Executor odrzuca naprawy (`fix`), zapis raportu do pliku (`-o`, `--output`),
+  `pip-audit` dla pliku wymagań bez `--disable-pip` i `dotnet list package` bez opcji audytu. Dotyczy to też
+  `osv-scanner` w roli `validator`.
+- **Biblioteki środowiska w `doctor`**: nowa sekcja „Środowisko projektu” porównuje `requirements*.txt` (z plikami
+  `-r`) albo `pyproject.toml` z pakietami w środowisku projektu, a `package.json` z `node_modules`. Pokazuje brakujące
+  pakiety i wersje niezgodne z wymaganiami, z podpowiedzią `env-setup --project`. Biblioteki FlowKit są sprawdzane
+  według `runtime/requirements/docs.txt`. Doctor czyta tylko metadane pakietów, bez pip, npm i sieci.
+- **Uruchamianie skryptów pomocniczych**: executor pozwala orkiestratorowi, analitykowi i implementerowi uruchomić
+  `python agent-context/scripts/<plik>.py` i `node agent-context/scripts/<plik>.js`. Odrzuca podkatalogi, inne
+  rozszerzenia, pozostałe role, tryb `FLOWKIT_READONLY` i skrypty, które w treści wskazują strefę danych wrażliwych
+  albo sejf pseudonimów. `help` pokazuje te polecenia.
+- **Czas lokalny w `help` executora**: agenci biorą z niego datę i godzinę do nazw plików `AGENT_CONTEXT`, skryptów
+  i wpisów `RESUME`, zamiast zgadywać.
+- **Pamięć projektu (`agent-context/PROJECT_MEMORY.md`)**: procedura
+  [`runtime/procedures/project-memory.md`](runtime/procedures/project-memory.md). Decyzje (`PDEC-NNN`), otwarte kwestie
+  (`POPEN-NNN`) i sprawdzone wzorce (`PAT-NNN`) z tagami i linkiem do pliku zadania. Orkiestrator na starcie zadania
+  czyta tylko pasujące wpisy (linia `Memory:`), sprawdza je z obecnym kodem (`STALE:`, `CONFLICT:`), a na końcu
+  proponuje kandydatów z `DEV:`, `GRILL:` i ADR. Zapis, zmiana i archiwizacja tylko za zgodą użytkownika, także w
+  `AUTO:`. Wpisów się nie usuwa. Bez sekretów, danych osobowych i bazy wektorowej; stałe zasady zostają w
+  `flowkit-project.md`.
+- **Wznawianie przerwanych zadań (`RESUME:` / `WZNÓW:`)**: procedura
+  [`runtime/procedures/resume.md`](runtime/procedures/resume.md). Orkiestrator znajduje plik `AGENT_CONTEXT` po numerze
+  zgłoszenia, tytule albo nazwie pliku (bez argumentu najnowsze niezakończone), pokazuje stan i przed dalszą pracą
+  sprawdza aktualność: gałąź, commity i zmiany w plikach zadania. W cyklu `DEV:` nieaktualny stan wyjściowy testów,
+  bramka i odbiór kryteriów wracają do powtórki. Praca toczy się w tym samym pliku, liczniki rund i numeracja
+  `OPEN-NNN` biegną dalej. Frontmatter `AGENT_CONTEXT` ma nowe pola `ticket:` i `mode:`. Nowy przypadek ewaluacji
+  `dev-resume-stale-gate` ze wzorcową odpowiedzią.
+- **Skrypty pomocnicze w `agent-context/scripts/`**: każdy skrypt napisany przez agenta na potrzeby pracy (analiza,
+  dane, odtworzenie błędu, diagnostyka) jest zapisywany w jednym miejscu jako `{YYYYMMDD}_{HHMMSS}_{slug}.{ext}`
+  z nagłówkiem (cel, zadanie, data, polecenie uruchomienia, wejścia i wyjścia). Skryptów się nie nadpisuje ani nie usuwa,
+  ścieżka trafia do wpisu `Scripts:` w `AGENT_CONTEXT` i przetrwa kompresję. Reguła obowiązuje orkiestratora,
+  implementera, analityka i DevOps.
+- **Opcjonalne przygotowanie środowiska (`env-setup`)**: polecenie orkiestratora tworzy `.venv` w katalogu roboczym
+  i instaluje zależności projektu (`--project`) albo biblioteki FlowKit (`--flowkit docs|pii|all`, pliki w
+  `runtime/requirements/`). Bez `--confirm` pokazuje tylko plan z identyfikatorem; instalacja rusza po zgodzie
+  użytkownika przez `--confirm <id>`. `doctor` wskazuje `env-setup` przy brakach.
+- **Cykl zmiany deweloperskiej (`DEV:` / `ZMIANA:`)**: procedura
+  [`runtime/procedures/dev-change.md`](runtime/procedures/dev-change.md) dla programisty realizującego zgłoszenie lub
+  dokumentację. Etapy P1-P10: temat, rozwiązanie, standardy (znalezione albo zaproponowane i zatwierdzone), plan,
+  zmiana, obowiązkowe testy każdego `AC-N`, bramka jakości, pętla jakości, odbiór przez użytkownika i commit. Karta `CHANGE` trzyma cel,
+  kryteria, standardy, stan wyjściowy testów, plan testów, wynik bramki i rundy.
+- Tryb Verifiera `CHANGE-AUDIT:`: bramka G1 cel, G2 zakres, G3 testy, G4 standardy, G5 jakość, G6 bezpieczeństwo,
+  G7 regresja, z etapem przyczyny przy każdym `FAIL`. Każda runda sprawdza całą zmianę; maksymalnie 3 rundy.
+  Commit tylko po `Gate: PASS`, odbiorze każdego kryterium i zgodzie użytkownika, push i PR osobno przez `SHIP:`.
+- Standardy bazowe [`runtime/procedures/dev-standards.md`](runtime/procedures/dev-standards.md): 17 zasad jakości
+  kodu (`CQ-N`) i 13 zasad testów (`TS-N`) z wagą `[FAIL]` albo `[WARN]`, stosowane tam, gdzie projekt nie ma
+  własnej zasady.
+- Odbiór zmiany (P9): protokół z dowodem i krokami do samodzielnego sprawdzenia każdego `AC-N`, decyzja użytkownika
+  dla każdego kryterium (nigdy automatyczna, także w `AUTO:`), odrzucone kryterium wraca do pętli. Protokół jest
+  opisem PR.
+- Reguła wyboru orkiestratora: realizacja zgłoszenia z Jira/ADO trafia do `DEV:` (analityk dostaje tylko analizę
+  zgłoszeń bez zmiany kodu), a skill `flowkit-client-solution-docs-writer` ma własną regułę.
+- Planner w cyklu `DEV:` planuje krok testu dla każdego kryterium, a Implementer stosuje przekazane standardy `STD-N`.
+  Szablon `flowkit-project.md` ma pola na polecenia kontrolne, konwencję commitów i definicję ukończenia.
+- Poprawki cyklu `DEV:` po próbnym przebiegu na prawdziwej zmianie:
+  - odbiór: osobne pytanie o każde kryterium, bez wielokrotnego wyboru; kryterium bez wyraźnej odpowiedzi nie jest
+    przyjęte,
+  - `OPEN-NNN` blokuje commit, dopóki nie jest zamknięte z dowodem albo przyjęte jako ryzyko,
+  - bramka w osobnym kontekście Verifiera, a bez delegowania oznaczona `SELF-REVIEW` w protokole odbioru,
+  - nowe zasady `CQ-16` (limit rozmiaru danych i ryzyka `RISK-NNN`) i `CQ-17` (kodowanie i końce linii plików),
+  - pętla P8 odróżnia błąd kodu testu (P6) od błędu produktu (P5),
+  - gałąź robocza powstaje na początku P5, a nie przy commicie.
+- Profil `DEV-S` dla małej zmiany (do 3 plików i 2 kryteriów, bez kroku `[HIGH]` i zmiany kontraktu): etapy P1-P4
+  z jednym podsumowaniem, P5 i P6 razem. Testy, cała bramka i odbiór zostają, a większa zmiana przechodzi na
+  pełne `DEV`.
+- Bramka `SELF-REVIEW` ma cztery obowiązkowe dowody i jest tylko wstępna: w odbiorze najpierw pytamy, czy
+  akceptujesz bramkę bez niezależnego sprawdzenia. Odmowa uruchamia `CHANGE-AUDIT:` w osobnym kontekście.
+- Ewaluacje cyklu `DEV:` w `tests/evals/cases.yaml` na fikcyjnym zgłoszeniu z `tests/fixtures/dev/`: karta
+  `CHANGE` w profilu `DEV-S`, bramka wykrywa brak testu `AC-2`, odbiór po `SELF-REVIEW`. Wzorcowe odpowiedzi są
+  oceniane bez API w testach jednostkowych.
+- `DEVELOPMENT.md`: zasada języka plików (instrukcje dla agentów po angielsku, teksty dla ludzi po polsku).
+
+- **Ochrona danych osobowych (`flowkit-pii-guard` 1.0, prefiks `PII:`):** lokalna anonimizacja materiałów
+  (`pii-anonymize`) z Presidio i polskim modelem spaCy albo regułami z sumami kontrolnymi (PESEL, NIP, REGON,
+  dowód, IBAN, karta) oraz e-maili, telefonów, adresów, kolumn CSV/XLSX i słownika `_slownik.txt`. Agent widzi
+  tylko spójne pseudonimy `PII_TYP_NNN`. `pii-restore` podstawia prawdziwe wartości w SQL (z podwojonymi
+  apostrofami), Markdown, CSV, HTML i DOCX, a wynik zapisuje w strefie danych wrażliwych. `pii-scan` pokazuje
+  ryzyko resztkowe bez wartości, `pii-status` stan ochrony. Silnik: [`runtime/pii_guard.py`](runtime/pii_guard.py).
+- Tryb `FLOWKIT_PII=strict` (domyślny) albo `off` oraz zmienne `FLOWKIT_PII_ZONE`, `FLOWKIT_PII_VAULT`,
+  `FLOWKIT_PII_MODEL`. W trybie `off` dziennik audytu oznacza polecenia `"pii_mode": "off"`.
+
+- Tryb `FLOWKIT_PII=disabled`: ochrona danych osobowych wyłączona w całości. Strefa nie jest blokowana,
+  `pii-anonymize`, `pii-restore` i `pii-scan` są odrzucane, agenci i skille nie proponują anonimizacji, a `help`,
+  `pii-status` i `doctor` pokazują tryb. Audyt oznacza polecenia `"pii_mode": "disabled"`.
+- Tryb ochrony danych osobowych na stałe w pliku zgód: klucz `"pii"` (`strict`, `off`, `disabled`) w
+  `~/.flowkit/allow.json`. Zmienna `FLOWKIT_PII` ma pierwszeństwo. Plik może zawierać sam klucz `"pii"` (bez
+  `commands`), `doctor init` wpisuje `"pii": "strict"`, a `pii-status` i `doctor` pokazują źródło trybu i
+  ostrzegają przed nieznaną wartością. Instrukcja wyłączenia ochrony: [`docs/USAGE.md`](docs/USAGE.md).
+- Środowisko wirtualne projektu w executorze: `python`, `pytest` i inne narzędzia działają w `FLOWKIT_PYTHON`,
+  aktywnym `VIRTUAL_ENV`/`CONDA_PREFIX` albo w `.venv`, `venv`, `env`, `.env` znalezionym w katalogu roboczym
+  i wyżej (do korzenia repozytorium), z katalogiem programów na początku `PATH`. Wcześniej polecenia trafiały do
+  globalnego Pythona, którym agent uruchamiał executor. `help` i `doctor` pokazują wykryty interpreter.
+
+### Zmieniono
+
+- **Anonimizacja danych osobowych na żądanie**: agenci i skille (`flowkit-pii-guard` 1.1,
+  `flowkit-sql-data-assistant` 1.6) używają jej tylko, gdy użytkownik o nią prosi (`PII:`, „zanonimizuj”, „RODO”)
+  albo materiał leży w `dane-wrazliwe/`. Zapytania SQL, sprawdzanie danych i zestawienia powstają na materiale
+  użytkownika, bez próśb o przeniesienie plików do strefy i bez pseudonimów. Strefa i sejf są nadal blokowane
+  w trybie `strict`.
+
+- Cykl `DEV:` po teście na projekcie z rozszerzeniem przeglądarki: tekst zgłoszenia podany w czacie trafia
+  dosłownie do sekcji `## Source` pliku zadania (P1), polecenie kontrolne, którego żadna rola nie uruchomi, jest
+  rozstrzygane raz w P3 (zgoda w pliku zgód, ręczne uruchomienie albo `TEST-WAIVER-NNN`), a runda bramki bez `FAIL`
+  z zaakceptowanymi `WARN` i `NOT_RUN` jest `PASS` bez nowej rundy.
+- Kompresja `AGENT_CONTEXT` liczy dwa ostatnie wpisy niezależnie od autora i nigdy nie skraca karty `CHANGE`,
+  sekcji `## Source`, wpisów `RESUME` ani linii `Scripts:`.
+- `runtime/procedures/shared-context.md` jest znów kompletna: reguły zapisu, deduplikacji, kompresji i odczytu
+  `AGENT_CONTEXT` urwały się przy wydzielaniu procedur i zostały w orkiestratorze bez otwarcia bloku kodu. Orkiestrator
+  ma teraz ich krótkie streszczenie, a pełna treść jest w procedurze.
+- Hook obejmuje `Read`, `Grep` i `Glob`, a każdy agent FlowKit ma go w adapterze Claude Code (także planner,
+  product owner i devops). Strefa danych wrażliwych jest zablokowana w trybie `strict`, sejf pseudonimów zawsze.
+- Executor odrzuca ścieżki ze strefy i sejfu we wszystkich poleceniach (także `git add`, `git show`,
+  `md-to-docx`), a `rg` i `grep` pomijają strefę. `pii-anonymize` i `pii-restore` są poleceniami zapisu
+  (blokuje je `FLOWKIT_READONLY`).
+- `doctor` pokazuje tryb ochrony, stan strefy (plik `.ignore`, wykluczenie z gita), uprawnienia sejfu i Presidio.
+- Skille `flowkit-sql-data-assistant` 1.5, `flowkit-client-message-editor` 1.3 i `flowkit-client-meeting-recap`
+  1.7 pracują na pseudonimach i odsyłają do `pii-restore`.
+
+---
+
 ## [1.9.0] — 2026-11-28
 
 ### Zmieniono

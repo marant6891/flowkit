@@ -104,3 +104,29 @@ skills:
       - Napisz Dockerfile dla aplikacji Go.
       - Podsumuj spotkanie zespołu SRE.
       - Przygotuj zapytanie SQL o liczbę zamówień.
+  flowkit-devops-security-audit:
+    should_trigger:
+      - Zrób szybki audyt repozytorium F:/Repo/sklep.
+      - Sprawdź zależności tego projektu pod kątem podatności i CVE.
+      - Które wersje Node i .NET w tym repo są już bez wsparcia (EOL)?
+      - Przygotuj zestawienie wersji bibliotek i obrazów Docker oraz listę rzeczy do zaktualizowania.
+      - Uruchom npm audit i osv-scanner na tym repo i powiedz, co naprawić najpierw.
+      - Szybki audyt bezpieczeństwa repozytorium payments-api.
+    should_not_trigger:
+      - Zrób przegląd SRE tej usługi na podstawie manifestów i reguł alertów.
+      - Przetestuj formularz logowania według checklisty OWASP.
+      - Napisz Dockerfile dla aplikacji Go.
+      - Przygotuj postmortem po wczorajszej awarii.
+  flowkit-pii-guard:
+    should_trigger:
+      - Zanonimizuj ten eksport klientów, zanim go przeanalizujesz.
+      - Mam plik z danymi pacjentów, PESEL i adresami. Pracuj na nim zgodnie z RODO.
+      - "PII: przygotuj UPDATE z prawdziwymi danymi klienta ze zgłoszenia."
+      - Podstaw prawdziwe dane osobowe w tym mailu zamiast pseudonimów.
+      - Sprawdź, czy w tym pliku zostały jakieś dane osobowe.
+      - Pracuję z danymi wrażliwymi pracowników, nie chcę, żeby model je widział.
+    should_not_trigger:
+      - Przygotuj zapytanie SQL liczące zamówienia według statusu.
+      - Popraw ton tego maila do klienta.
+      - Wyjaśnij, czym jest RODO w trzech zdaniach.
+      - Ukryj sekrety w pliku konfiguracyjnym Kubernetes.

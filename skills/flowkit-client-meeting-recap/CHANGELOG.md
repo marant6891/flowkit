@@ -1,5 +1,10 @@
 # Historia zmian skilla flowkit-client-meeting-recap
 
+## 1.7 (28.11.2026)
+
+- Zasada 10: transkrypcja z danymi osobowymi najpierw przez `flowkit-pii-guard`, praca na pseudonimach,
+  mail z prawdziwymi danymi przez `pii-restore`.
+
 ## 1.6 (26.11.2026)
 
 - Prosty język PL i EN według standardu FlowKit (`runtime/procedures/plain-language.md`): Część B i mail do klienta. Nowa zasada

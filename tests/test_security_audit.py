@@ -326,7 +326,8 @@ class TestSkillWiring(unittest.TestCase):
     def test_skill_forbids_guessing_cves_and_installing(self):
         body = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         for phrase in ("NOT_RUN", "z pamięci", "inventory_versions.py", "osv_check.py", "render_report.py",
-                       "przechodnich", "plain-language.md", "FLOWKIT_EXTRA_PATHS"):
+                       "przechodnich", "plain-language.md", "FLOWKIT_EXTRA_PATHS", "katalog raportu",
+                       "argument-hint", "Miejsce raportu"):
             self.assertIn(phrase, body)
 
 

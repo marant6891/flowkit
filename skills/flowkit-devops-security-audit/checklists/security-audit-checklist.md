@@ -34,6 +34,7 @@
 - [ ] Podsumowanie zaczyna się od najpoważniejszego ustalenia i podaje liczby.
 - [ ] Raport informuje, że narzędzia wysyłają nazwy i wersje pakietów do publicznych baz podatności.
 - [ ] Wersja HTML powstała z `render_report.py` z tego samego pliku Markdown.
+- [ ] Oba pliki leżą w katalogu raportu z wywołania lub z odpowiedzi użytkownika.
 
 ## Prosty język (`<runtime>/procedures/plain-language.md`)
 - [ ] Najważniejsze na początku: ustalenia od najpoważniejszego.

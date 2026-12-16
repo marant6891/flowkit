@@ -1,6 +1,7 @@
 ---
 name: flowkit-devops-security-audit
 version: "1.0"
+argument-hint: "<ścieżka repozytorium> [katalog raportu]"
 tags: [security, audit, dependencies, vulnerabilities, cve, eol, sbom, devops, supply-chain]
 description: >
   Szybki audyt bezpieczeństwa wskazanego repozytorium: zestawienie wersji (języki,
@@ -56,15 +57,34 @@ od wskazania ścieżki do gotowego raportu. Pyta tylko wtedy, gdy bez odpowiedzi
    na początku, zdania do 20 słów (EN: 25), czasownik w trybie działania („Zaktualizuj lodash do 4.17.21”),
    bez korpomowy. Identyfikatory, wersje i polecenia zostają w oryginalnej postaci.
 
+# Wywołanie
+
+Skill przyjmuje dwa argumenty: `<ścieżka repozytorium> [katalog raportu]`, np.
+`/flowkit:flowkit-devops-security-audit F:\Repo\sklep F:\Raporty`. Pierwszy to audytowane repozytorium.
+Drugi to katalog, w którym zapiszesz raport Markdown i HTML. Ścieżki weź z argumentów (`$ARGUMENTS`) albo
+z treści prośby.
+
 # Pytania do użytkownika
 
-Domyślnie nie pytaj: „szybki audyt” oznacza wszystkie etapy na całym repozytorium i raport w Markdown.
-Nie pytaj o zgodę na polecenia tylko do odczytu, o format raportu ani o zakres. Pytanie zadaj tylko, gdy
-bez odpowiedzi nie możesz zacząć:
+Domyślnie pytasz najwyżej raz: o miejsce zapisu raportu. Pozostałe etapy przechodzą bez pytań: wszystkie
+etapy, całe repozytorium, raport w Markdown i HTML. Nie pytaj o zgodę na polecenia tylko do odczytu, o format
+raportu ani o zakres.
 
-- brak ścieżki repozytorium w prośbie i katalog roboczy nie wygląda na repozytorium,
-- ścieżka leży poza katalogiem roboczym i poza `FLOWKIT_EXTRA_PATHS` (executor ją odrzuci): zaproponuj
-  uruchomienie sesji w tym repozytorium albo dopisanie katalogu do `FLOWKIT_EXTRA_PATHS` przez użytkownika.
+1. **Miejsce raportu.** Gdy użytkownik nie podał katalogu raportu, zapytaj o niego w oknie pytań, zanim
+   zaczniesz audyt. Potem pracuj do końca bez pytań. Warianty:
+   1. `agent-context/` w katalogu roboczym (rekomendowane),
+   2. katalog audytowanego repozytorium (`<repo>/agent-context/`; zwykle trzeba go dodać do `.gitignore`),
+   3. własna ścieżka użytkownika.
+
+   Nie pytaj, gdy katalog podano w wywołaniu albo w prośbie, w trybie AUTO (`Ask: auto`, wariant 1) i gdy
+   skill działa w subagencie (wariant 1 bez pytania).
+2. **Pytania blokujące**, tylko gdy bez odpowiedzi nie możesz zacząć:
+   - brak ścieżki repozytorium w wywołaniu i w prośbie, a katalog roboczy nie wygląda na repozytorium,
+   - ścieżka repozytorium albo katalog raportu leży poza katalogiem roboczym i poza `FLOWKIT_EXTRA_PATHS`
+     (executor i hook odrzucą zapis): zaproponuj katalog roboczy albo dopisanie katalogu do
+     `FLOWKIT_EXTRA_PATHS` przez użytkownika przed sesją.
+
+   Pytanie o repozytorium i o miejsce raportu zadaj w jednym oknie.
 
 Każde pytanie do użytkownika zadawaj przez okno pytań, gdy jest dostępne (VS Code: `#tool:vscode/askQuestions`,
 Claude Code: `AskUserQuestion`):
@@ -134,12 +154,12 @@ Skill nie wprowadza zmian: naprawy realizuje użytkownik albo cykl `DEV:`.
 
 ### Etap 5: Raport
 Oddaj raport według [szablonu raportu](./templates/security-audit-report-template.md): podsumowanie (3-5 zdań
-i liczby), tabela wersji, tabela podatności, lista napraw, co nie zostało sprawdzone. Zapisz go w katalogu
-roboczym, poza audytowanym repozytorium, gdy to możliwe (domyślnie
-`agent-context/AUDYT_BEZP_<repo>_<RRRR-MM-DD>.md`). Zapisz też czytelną wersję HTML (tabele z filtrem
+i liczby), tabela wersji, tabela podatności, lista napraw, co nie zostało sprawdzone. Zapisz go jako
+`AUDYT_BEZP_<repo>_<RRRR-MM-DD>.md` w katalogu raportu z wywołania albo z odpowiedzi użytkownika (domyślnie
+`agent-context/` w katalogu roboczym). Brakujący katalog utwórz. Zapisz też czytelną wersję HTML (tabele z filtrem
 i sortowaniem, kolorowe oznaczenia ważności i priorytetów, jeden plik bez zasobów z sieci):
 `python "<runtime>/flowkit_exec.py" --role <rola> -- python "${CLAUDE_SKILL_DIR}/scripts/render_report.py" <raport.md> <raport.html>`.
-W odpowiedzi pokaż podsumowanie i ścieżki obu plików.
+Plik HTML ma tę samą nazwę i leży obok pliku Markdown. W odpowiedzi pokaż podsumowanie i ścieżki obu plików.
 
 ### Etap 6: Weryfikacja przed oddaniem
 Przejdź przez [checklistę audytu](./checklists/security-audit-checklist.md) punkt po punkcie. Raport sprawdź

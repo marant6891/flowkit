@@ -11,5 +11,7 @@
   wersji względem repozytorium są oznaczone osobno.
 - Skrypt `scripts/render_report.py`: czytelna wersja HTML raportu (jeden plik, tabele z filtrem i sortowaniem,
   kolorowe oznaczenia ważności i priorytetów).
+- Wywołanie `<ścieżka repozytorium> [katalog raportu]`: bez katalogu raportu skill pyta raz, gdzie go zapisać,
+  a potem pracuje bez pytań.
 - Podatności tylko z narzędzi uruchomionych w sesji (bez CVE z pamięci); brak narzędzia to `NOT_RUN`, bez
   instalowania. Tabela EOL ze stanem na dzień i zasady priorytetów w `references/`.

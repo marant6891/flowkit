@@ -376,6 +376,17 @@ $env:FLOWKIT_EXTRA_PATHS = "F:\Repo\sklep"
 `osv_check.py` i narzędzia audytu wysyłają do publicznych baz podatności nazwy i wersje pakietów (bez kodu
 źródłowego).
 
+**Wywołanie ze ścieżkami:** podaj repozytorium, a skill zapyta tylko, gdzie zapisać raport. Gdy podasz też
+katalog raportu, audyt przejdzie bez pytań:
+
+```text
+/flowkit:flowkit-devops-security-audit F:\Repo\sklep
+/flowkit:flowkit-devops-security-audit F:\Repo\sklep F:\Raporty
+```
+
+W VS Code to samo robi prompt `/flowkit-devops-security-audit F:\Repo\sklep`. Repozytorium i katalog raportu
+spoza katalogu roboczego dopisz przed sesją do `FLOWKIT_EXTRA_PATHS`.
+
 **Wypróbuj:** `Zrób szybki audyt repozytorium tests/fixtures/security-audit-repo.`
 
 ---

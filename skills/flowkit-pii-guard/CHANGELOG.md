@@ -1,5 +1,12 @@
 # Historia zmian skilla flowkit-pii-guard
 
+## 1.1 (16.12.2026)
+
+- Anonimizacja na żądanie: skill działa tylko, gdy użytkownik o nią prosi (`PII:`, „zanonimizuj”, „RODO”) albo
+  materiał leży w `dane-wrazliwe/`. Przy zwykłych zapytaniach SQL, sprawdzaniu danych i zestawieniach agent
+  pracuje na oryginale i nie prosi o przenoszenie plików do strefy. Nowa sekcja „Kiedy używać”.
+- Tryb na stałe w pliku zgód: klucz `"pii"` w `~/.flowkit/allow.json`.
+
 ## 1.0 (28.11.2026)
 
 - Pierwsza wersja: lokalna anonimizacja materiałów (`pii-anonymize`) z silnikiem Presidio (NER, polski model

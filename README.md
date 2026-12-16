@@ -120,13 +120,13 @@ Wszystkie skille mają prefiks `flowkit-`. Skill uruchamia się automatycznie, g
 
 | Skill | Wersja | Opis | Ścieżka |
 |---|---|---|---|
-| **flowkit-sql-data-assistant** | `1.5` | Zapytania, raporty analityczne i skrypty poprawy danych. Bazy: PostgreSQL, SQL Server, Oracle, MySQL i MariaDB. Tryby: `READ_ONLY`, `ANALYTICS_REPORT`, `DATA_INVESTIGATION` i `DATA_REPAIR`. Raporty: karta raportu z definicjami miar, funkcje okna, porównania okresów, rankingi, kohorty i kontrola spójności. Zmiany danych: transakcja, kontrola liczby rekordów, domyślne `ROLLBACK`, zachowanie poprzednich wartości i skrypt odtworzenia. Nigdy nie łączy się z bazą. | [`skills/flowkit-sql-data-assistant/`](skills/flowkit-sql-data-assistant/) |
+| **flowkit-sql-data-assistant** | `1.6` | Zapytania, raporty analityczne i skrypty poprawy danych. Bazy: PostgreSQL, SQL Server, Oracle, MySQL i MariaDB. Tryby: `READ_ONLY`, `ANALYTICS_REPORT`, `DATA_INVESTIGATION` i `DATA_REPAIR`. Raporty: karta raportu z definicjami miar, funkcje okna, porównania okresów, rankingi, kohorty i kontrola spójności. Zmiany danych: transakcja, kontrola liczby rekordów, domyślne `ROLLBACK`, zachowanie poprzednich wartości i skrypt odtworzenia. Nigdy nie łączy się z bazą. | [`skills/flowkit-sql-data-assistant/`](skills/flowkit-sql-data-assistant/) |
 
 ### Ochrona danych osobowych
 
 | Skill | Wersja | Opis | Ścieżka |
 |---|---|---|---|
-| **flowkit-pii-guard** | `1.0` | Praca na danych osobowych bez pokazywania ich modelowi. Lokalna anonimizacja (`pii-anonymize`): Presidio z polskim modelem spaCy oraz reguły z sumami kontrolnymi dla PESEL, NIP, REGON, dowodu, IBAN i kart, a także e-maile, telefony, adresy, kolumny CSV/XLSX i słownik użytkownika. Agent widzi tylko spójne pseudonimy `PII_TYP_NNN`. Prawdziwe wartości w gotowym SQL, mailu lub DOCX podstawia lokalnie `pii-restore`, a `pii-scan` pokazuje ryzyko resztkowe bez wartości. Tryb `FLOWKIT_PII=strict` (domyślny), `off` albo `disabled` (ochrona wyłączona). | [`skills/flowkit-pii-guard/`](skills/flowkit-pii-guard/) |
+| **flowkit-pii-guard** | `1.1` | Praca na danych osobowych bez pokazywania ich modelowi. Lokalna anonimizacja (`pii-anonymize`): Presidio z polskim modelem spaCy oraz reguły z sumami kontrolnymi dla PESEL, NIP, REGON, dowodu, IBAN i kart, a także e-maile, telefony, adresy, kolumny CSV/XLSX i słownik użytkownika. Agent widzi tylko spójne pseudonimy `PII_TYP_NNN`. Prawdziwe wartości w gotowym SQL, mailu lub DOCX podstawia lokalnie `pii-restore`, a `pii-scan` pokazuje ryzyko resztkowe bez wartości. Tryb `FLOWKIT_PII=strict` (domyślny), `off` albo `disabled` (ochrona wyłączona). | [`skills/flowkit-pii-guard/`](skills/flowkit-pii-guard/) |
 
 ### DevOps i SRE
 
@@ -236,6 +236,9 @@ dane-wrazliwe/ (surowe pliki) ──pii-anonymize──► dane-anon/ (pseudonim
         └───────────── dane-wrazliwe/_przywrocone/ (prawdziwe dane) ◄──pii-restore───────────────┘
                        sejf pseudonimów: ~/.flowkit/pii-vault/ (poza projektem)
 ```
+
+Anonimizacja jest na żądanie: włączasz ją prefiksem `PII:` albo kładąc pliki w `dane-wrazliwe/`. Zwykłe zapytania
+SQL, sprawdzanie danych i zestawienia agent robi na materiale, który mu dajesz, bez próśb o przeniesienie plików.
 
 1. Surowe pliki z danymi osobowymi kładziesz w `dane-wrazliwe/` (inny katalog: `FLOWKIT_PII_ZONE`).
 2. `pii-anonymize` lokalnie tworzy kopie w `dane-anon/`. Ta sama wartość ma zawsze ten sam pseudonim, np.

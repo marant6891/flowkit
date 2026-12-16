@@ -1,5 +1,10 @@
 # Historia zmian skilla flowkit-sql-data-assistant
 
+## 1.6 (16.12.2026)
+
+- Zasada 16: pseudonimy tylko na żądanie (`PII:`) albo dla materiału z `dane-anon/`. Zwykłe zapytania, sprawdzenia
+  danych i zestawienia powstają na materiale użytkownika, bez próśb o przeniesienie plików i anonimizację.
+
 ## 1.5 (28.11.2026)
 
 - Zasada 16: dane osobowe jako pseudonimy `PII_TYP_NNN` z `flowkit-pii-guard`; skrypt z prawdziwymi wartościami

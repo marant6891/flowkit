@@ -382,9 +382,13 @@ widoków ani tabel raportowych.
 
 ### Dane osobowe: anonimizacja i przywracanie: `flowkit-pii-guard`
 
-**Kiedy:** materiał zawiera dane klientów, pacjentów lub pracowników (eksport z bazy, zgłoszenie z PESEL,
-transkrypcja, korespondencja). Model widzi tylko pseudonimy `PII_TYP_NNN`, a prawdziwe dane wracają lokalnie
-do gotowego pliku.
+**Kiedy:** gdy chcesz, żeby model nie widział danych klientów, pacjentów lub pracowników (eksport z bazy,
+zgłoszenie z PESEL, transkrypcja, korespondencja). Model widzi wtedy tylko pseudonimy `PII_TYP_NNN`, a prawdziwe
+dane wracają lokalnie do gotowego pliku.
+
+**Anonimizacja jest na żądanie.** Agent używa jej tylko, gdy piszesz `PII:` (albo „zanonimizuj”, „RODO”) lub gdy
+materiał leży w `dane-wrazliwe/`. Zwykłe zapytania SQL, sprawdzanie danych i zestawienia robi na materiale, który
+mu dajesz: nie prosi o przeniesienie plików do strefy i nie proponuje anonimizacji.
 
 **Przygotowanie (raz):** surowe pliki połóż w `dane-wrazliwe/` w projekcie. Nazwy firm i osób, których silnik
 może nie rozpoznać, wpisz do `dane-wrazliwe/_slownik.txt` (wiersz `ORGANIZACJA: ACME`). Dla rozpoznawania

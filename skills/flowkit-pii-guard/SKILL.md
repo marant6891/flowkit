@@ -1,14 +1,15 @@
 ---
 name: flowkit-pii-guard
-version: "1.0"
+version: "1.1"
 tags: [pii, gdpr, rodo, anonymization, pseudonymization, presidio, privacy, data-protection]
 description: >
   Chroni dane osobowe (RODO) w pracy z agentem: przed analizą anonimizuje materiały lokalnie
   (Presidio i reguły dla PESEL, NIP, REGON, dowodu, IBAN, kart, e-maili, telefonów, adresów, kolumn CSV/XLSX),
   a agent pracuje tylko na pseudonimach PII_TYP_NNN. Na końcu lokalnie podstawia prawdziwe wartości
-  w gotowym SQL, mailu lub dokumencie (pii-restore), bez pokazywania ich modelowi. Użyj, gdy materiały
-  zawierają dane klientów, pacjentów lub pracowników, eksport z bazy, zgłoszenie z danymi, gdy użytkownik
-  pisze PII:, „dane wrażliwe”, „zanonimizuj”, „RODO”, albo prosi o SQL lub mail z prawdziwymi danymi.
+  w gotowym SQL, mailu lub dokumencie (pii-restore), bez pokazywania ich modelowi. Użyj tylko, gdy
+  użytkownik o to prosi (PII:, „zanonimizuj”, „dane wrażliwe”, „RODO”, „pseudonimy”) albo materiał leży
+  w strefie dane-wrazliwe/. Nie używaj przy zwykłych zapytaniach SQL, sprawdzaniu danych i zestawieniach
+  na materiale spoza strefy, nawet gdy zawiera dane osobowe: wtedy pracuj na nim bez anonimizacji.
 ---
 
 # Cel
@@ -29,6 +30,19 @@ już nie czyta. Ochrona działa w runtime FlowKit (executor i hook), a nie tylko
 | Tryb | `FLOWKIT_PII=strict` (domyślny), `off` albo `disabled` (ochrona wyłączona) albo na stałe klucz `"pii"` w `~/.flowkit/allow.json` (zmienna ma pierwszeństwo); zmienia go tylko użytkownik przed sesją | użytkownik |
 
 Typy danych, formaty plików i silniki: [typy i formaty](./references/entities-and-formats.md).
+
+# Kiedy używać
+
+Anonimizacja jest na żądanie, a nie domyślna:
+
+| Sytuacja | Co robisz |
+|---|---|
+| Użytkownik pisze `PII:`, „zanonimizuj”, „RODO”, „pseudonimy” albo prosi, by model nie widział danych | ten skill, od etapu 1 |
+| Materiał leży w `dane-wrazliwe/` | ten skill: strefa jest zablokowana, więc pracujesz na kopii |
+| Zapytanie SQL, sprawdzenie danych, zestawienie lub raport na schemacie, eksporcie albo zgłoszeniu spoza strefy | bez tego skilla: pracujesz na oryginale, nie prosisz o przeniesienie plików i nie proponujesz anonimizacji |
+
+W ostatnim przypadku przenoś do wyniku tylko dane potrzebne do celu (w raportach agregaty, gdy odpowiadają na
+pytanie). Użytkownik sam decyduje, czy włączyć anonimizację, np. prefiksem `PII:`.
 
 # Zasady nadrzędne (obowiązują zawsze)
 
@@ -54,7 +68,7 @@ Typy danych, formaty plików i silniki: [typy i formaty](./references/entities-a
 
 | Sytuacja | Tryb | Co robisz |
 |---|---|---|
-| Analiza, dokument, backlog, testy na danych z osobami | `strict` | anonimizacja → praca na `dane-anon/` |
+| Analiza, dokument, backlog, testy na danych z osobami, gdy użytkownik prosi o anonimizację | `strict` | anonimizacja → praca na `dane-anon/` |
 | SQL poprawy danych dla konkretnych rekordów | `strict` | SQL z pseudonimami → `pii-restore plik.sql` |
 | Mail lub pismo z danymi klienta | `strict` | treść z pseudonimami → `pii-restore plik.md` lub `.docx` |
 | Zadanie wymaga oceny samych wartości (literówki w nazwiskach, format adresów, duplikaty po pisowni) | `off` | zaproponuj użytkownikowi tryb `off` na jedną sesję; po pracy wraca `strict` |
@@ -90,8 +104,8 @@ i organizacje (`--add LOKALIZACJA,ORGANIZACJA`), czy wynik ma mieć prawdziwe da
 
 ### Etap 1: Sprawdź stan
 Uruchom `pii-status` przez executor. Zapisz w odpowiedzi: tryb, czy strefa istnieje, czy działa Presidio.
-Gdy materiał leży poza strefą, a zawiera dane osobowe, poproś użytkownika, aby przeniósł go do
-`dane-wrazliwe/` (sam tego nie rób). Gdy materiał trafił już do rozmowy w całości, napisz to wprost: te dane
+Gdy użytkownik prosi o anonimizację materiału spoza strefy, podaj jednym zdaniem, że ma go przenieść do
+`dane-wrazliwe/` (sam tego nie rób). Bez takiej prośby nie wysyłaj go do strefy. Gdy materiał trafił już do rozmowy w całości, napisz to wprost: te dane
 model już widział, anonimizacja chroni tylko dalszą pracę.
 
 ### Etap 2: Zanonimizuj

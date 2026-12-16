@@ -1,0 +1,4 @@
+ext {
+    minSdkVersion = 24
+    appCompatVersion = '1.7.1'
+}

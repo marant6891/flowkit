@@ -1,0 +1,7 @@
+[project]
+name = "api"
+requires-python = ">=3.9"
+dependencies = ["flask>=2.0"]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.0"

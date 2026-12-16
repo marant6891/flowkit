@@ -1,0 +1,9 @@
+services:
+  app:
+    build:
+      context: ./api
+    image: audit-app:latest
+  db:
+    image: postgres:${POSTGRES_TAG:-15-alpine}
+  cache:
+    image: redis:${REDIS_TAG}

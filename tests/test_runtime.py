@@ -752,8 +752,17 @@ class TestLocalOnlySolution(unittest.TestCase):
         pattern = re.compile(r"^\s*(?:import|from)\s+(socket|urllib|http|requests|httpx|aiohttp|ftplib|smtplib)\b", re.M)
         files = list((ROOT / "runtime").glob("*.py")) + list((ROOT / "skills").rglob("scripts/*.py"))
         self.assertGreater(len(files), 6)
+        # Jedyny wyjątek: osv_check.py wysyła do bazy OSV.dev nazwy i wersje pakietów (jak npm audit i osv-scanner),
+        # bez kodu źródłowego i bez danych logowania, wyłącznie na stały adres https://api.osv.dev.
+        network_allowed = {"osv_check.py": "https://api.osv.dev"}
         for path in files:
-            self.assertIsNone(pattern.search(path.read_text(encoding="utf-8")), path.name)
+            text = path.read_text(encoding="utf-8")
+            if path.name in network_allowed:
+                urls = set(re.findall(r"https?://[^\s\"'`)]+", text))
+                self.assertEqual({u.rstrip("/.") for u in urls if "osv.dev" in u or "http" in u},
+                                 {"https://api.osv.dev", "https://api.osv.dev/v1"}, path.name)
+                continue
+            self.assertIsNone(pattern.search(text), path.name)
 
     def test_claude_subagents_have_model_and_turn_limits(self):
         for path in (ROOT / "agents" / "adapters" / "claude-code").glob("flowkit-*.md"):

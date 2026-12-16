@@ -1,0 +1,13 @@
+name: ci
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    container: node:18-alpine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+      - uses: some-org/deploy-action@main
+      - uses: other/scan@0123456789abcdef0123456789abcdef01234567

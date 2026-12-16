@@ -59,6 +59,26 @@ VALIDATION = (
     "shellcheck", "kubeconform", "conftest test", "kyverno test", "osv-scanner", "gitleaks detect",
     "gitleaks dir", "check-json",
 )
+# Wersje zainstalowanych narzędzi (szybki audyt bezpieczeństwa): wyłącznie dokładnie te polecenia, bez argumentów.
+TOOL_VERSIONS = (
+    "python --version", "python3 --version", "py --version", "pip --version", "poetry --version", "uv --version",
+    "node --version", "npm --version", "pnpm --version", "yarn --version", "dotnet --version", "dotnet --list-sdks",
+    "dotnet --list-runtimes", "java -version", "java --version", "javac -version", "mvn -v", "mvn --version",
+    "gradle --version", "go version", "docker --version", "docker version", "ruby --version", "bundle --version",
+    "php --version", "composer --version", "terraform version", "terraform -version", "helm version",
+    "kubectl version --client", "git --version",
+)
+# Audyt zależności tylko do odczytu: bez napraw (fix), bez zapisu raportu do pliku i bez instalowania pakietów.
+# Narzędzia mogą wysłać nazwy i wersje pakietów do publicznych baz podatności (bez kodu źródłowego).
+DEPENDENCY_AUDIT = (
+    "npm audit", "npm outdated", "pnpm audit", "pnpm outdated", "yarn audit", "yarn npm audit", "pip-audit",
+    "pip list", "dotnet list package", "dotnet package list", "osv-scanner", "trivy fs", "trivy config",
+    "govulncheck", "composer audit", "cargo audit", "bundle-audit check", "bundler-audit check",
+)
+EXACT_VERSIONS = set(TOOL_VERSIONS) - set(DIAGNOSTICS)  # docker/terraform version zostają jak w diagnostyce
+AUDIT_FORBIDDEN = {"fix", "-o", "--output", "--output-dir", "--save", "--package-lock-only"}
+PIP_AUDIT_VALUE_FLAGS = {"-f", "--format", "-s", "--vulnerability-service", "--progress-spinner", "-i", "--index-url",
+                         "--ignore-vuln", "--cache-dir", "--timeout"}
 DELIVERY = ("git switch -c", "git add", "git commit -m", "git push -u origin", "gh pr create")
 HELP = ("help", "doctor")
 DOCUMENTS = ("read-document", "detect-docx-libs", "plain-check")
@@ -95,12 +115,15 @@ BUILTINS = {
 
 ROLE_COMMANDS = {
     # Orkiestrator uruchamia testy i kontrole statyczne w ścieżce szybkiej („make the change, run its check”).
-    "orchestrator": HELP + GIT_READ + SEARCH + STATIC + TESTS + DELIVERY + DOCUMENTS + DOCUMENT_WRITE + PII + ENV_SETUP,
-    "analyzer": HELP + GIT_READ + SEARCH + STATIC + SECURITY_STATIC + PII_READ,
+    # Szybki audyt bezpieczeństwa (skill flowkit-devops-security-audit): wersje narzędzi i audyt zależności.
+    "orchestrator": HELP + GIT_READ + SEARCH + STATIC + TESTS + DELIVERY + DOCUMENTS + DOCUMENT_WRITE + PII + ENV_SETUP
+                    + TOOL_VERSIONS + DEPENDENCY_AUDIT,
+    "analyzer": HELP + GIT_READ + SEARCH + STATIC + SECURITY_STATIC + TOOL_VERSIONS + DEPENDENCY_AUDIT + PII_READ,
     # Verifier czyta dokumenty i źródła w niezależnym audycie DOC-AUDIT (bez zapisu DOCX).
-    "verifier": HELP + GIT_READ + SEARCH + STATIC + SECURITY_STATIC + TESTS + DOCUMENTS + PII_READ,
+    "verifier": HELP + GIT_READ + SEARCH + STATIC + SECURITY_STATIC + TOOL_VERSIONS + DEPENDENCY_AUDIT + TESTS
+                + DOCUMENTS + PII_READ,
     "implementer": HELP + STATIC + TESTS + DOCUMENTS + DOCUMENT_WRITE + PII,
-    "diagnostics": HELP + GIT_READ + SEARCH + DIAGNOSTICS + DOCUMENTS + PII_READ,
+    "diagnostics": HELP + GIT_READ + SEARCH + DIAGNOSTICS + TOOL_VERSIONS + DOCUMENTS + PII_READ,
     "analyst": HELP + GIT_READ + SEARCH + DOCUMENTS + DOCUMENT_WRITE + PII,
     "validator": HELP + GIT_READ + SEARCH + VALIDATION + PII_READ,
 }
@@ -110,6 +133,8 @@ SKILL_SCRIPTS = {
     "flowkit-sql-data-assistant": {"check_sql.py"},
     "flowkit-client-message-editor": {"check_message.py"},
     "flowkit-client-solution-docs-writer": {"check_user_docs.py", "check_coverage.py", "make_client_version.py"},
+    # osv_check.py wysyła do api.osv.dev nazwy i wersje pakietów; render_report.py zapisuje raport HTML.
+    "flowkit-devops-security-audit": {"inventory_versions.py", "osv_check.py", "render_report.py"},
 }
 # Skrypty kontrolne, które tylko czytają pliki: Verifier uruchamia je w audycie, ale nie generuje ani nie wstawia diagramów.
 READONLY_SKILL_SCRIPTS = {
@@ -117,6 +142,7 @@ READONLY_SKILL_SCRIPTS = {
     "flowkit-sql-data-assistant": {"check_sql.py"},
     "flowkit-client-message-editor": {"check_message.py"},
     "flowkit-client-solution-docs-writer": {"check_user_docs.py", "check_coverage.py"},
+    "flowkit-devops-security-audit": {"inventory_versions.py"},
 }
 ROLE_SKILL_SCRIPTS = {"orchestrator": SKILL_SCRIPTS, "analyst": SKILL_SCRIPTS, "verifier": READONLY_SKILL_SCRIPTS}
 SKILL_SCRIPT_ROLES = set(ROLE_SKILL_SCRIPTS)
@@ -153,6 +179,8 @@ def normalized(argv: list[str]) -> list[str]:
 
 def matches(argv: list[str], prefix: str) -> bool:
     words = prefix.split()
+    if prefix == "dotnet list package" and argv[:2] == ["dotnet", "list"] and argv[3:4] == ["package"]:
+        return True  # dotnet list <projekt|rozwiązanie> package
     return argv[:len(words)] == words or (words[-1] == "-Dtest" and argv[:2] == ["mvn", "-q"]
                                           and len(argv) > 2 and argv[2].startswith("-Dtest="))
 
@@ -401,6 +429,10 @@ def check(role: str, raw_argv: list[str]) -> str | None:
         if user_rule is None:
             return (f"polecenie niedozwolone dla roli {role}: {' '.join(argv[:3])}{rejection_hint(role, argv)}."
                     f"{allow_hint(role, argv)}")
+    if user_rule is None:
+        problem = tool_version_problem(role, argv) or dependency_audit_problem(argv)
+        if problem:
+            return problem
     if argv[0] == "kubectl":
         if any("secret" in token.lower() for token in argv[1:]):
             return "odczyt obiektów Secret jest zabroniony"
@@ -420,6 +452,34 @@ def check(role: str, raw_argv: list[str]) -> str | None:
         return md_to_docx_problem(argv[1:])
     if argv[0] == "env-setup":
         return env_setup_problem(argv[1:])
+    return None
+
+
+def tool_version_problem(role: str, argv: list[str]) -> str | None:
+    """Polecenie wersji (python --version) działa tylko w dokładnej postaci: dodatkowy argument mógłby uruchomić kod."""
+    prefixes = [p for p in ROLE_COMMANDS[role] if matches(argv, p)]
+    if prefixes and all(p in EXACT_VERSIONS for p in prefixes) and not any(argv == p.split() for p in prefixes):
+        return f"polecenie wersji bez dodatkowych argumentów: {' / '.join(prefixes)}"
+    return None
+
+
+def dependency_audit_problem(argv: list[str]) -> str | None:
+    """Audyt zależności tylko czyta: bez napraw, zapisu raportu do pliku i instalowania pakietów."""
+    if not any(matches(argv, p) for p in DEPENDENCY_AUDIT):
+        return None
+    for token in argv[1:]:
+        if token in AUDIT_FORBIDDEN or token.split("=", 1)[0] in AUDIT_FORBIDDEN or re.match(r"^-o\S", token):
+            return f"audyt zależności tylko do odczytu: opcja {token} zmienia pliki albo zapisuje raport"
+    if argv[0] == "pip-audit" and "--disable-pip" not in argv:
+        for index, token in enumerate(argv[1:], 1):
+            installs = token in ("-r", "--requirement") or token.startswith(("--requirement=", "-r"))
+            positional = not token.startswith("-") and argv[index - 1] not in PIP_AUDIT_VALUE_FLAGS
+            if installs or positional:
+                return ("pip-audit dla pliku wymagań lub projektu tylko z --disable-pip (bez instalowania pakietów "
+                        "w środowisku tymczasowym); wymaga przypiętych wersji, inaczej użyj osv-scanner")
+    if argv[:2] == ["dotnet", "list"] or argv[:3] == ["dotnet", "package", "list"]:
+        if not any(t in ("--vulnerable", "--outdated", "--deprecated", "--include-transitive") for t in argv):
+            return "dotnet list package wymaga --vulnerable, --outdated, --deprecated lub --include-transitive"
     return None
 
 

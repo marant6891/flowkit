@@ -13,6 +13,7 @@ Spis treści:
 5. [Podsumowanie spotkania](#5-podsumowanie-spotkania-flowkit-client-meeting-recap)
 6. [Postmortem po incydencie](#6-postmortem-po-incydencie-flowkit-devops-incident-postmortem)
 7. [Przegląd SRE](#7-przegląd-sre-flowkit-devops-sre-review)
+   - [Szybki audyt bezpieczeństwa repozytorium](#szybki-audyt-bezpieczeństwa-repozytorium-flowkit-devops-security-audit)
 8. [SQL i poprawa danych](#8-sql-i-poprawa-danych-flowkit-sql-data-assistant)
    - [Dane osobowe: anonimizacja i przywracanie](#dane-osobowe-anonimizacja-i-przywracanie-flowkit-pii-guard)
 9. [Agenci i prefiksy](#9-agenci-i-prefiksy-orkiestratora)
@@ -325,6 +326,68 @@ oddzielone od faktów, rekomendacje monitoringu z sygnałem, progiem, oknem i uz
 nie dostaje `PASS`. Bez podanych wymagań SLA trafiają one do „Brak danych”.
 
 **Wypróbuj:** `Zrób przegląd SRE manifestu tests/fixtures/k8s/bad-deployment.yaml.`
+
+### Szybki audyt bezpieczeństwa repozytorium: `flowkit-devops-security-audit`
+
+**Kiedy:** chcesz w kilka minut wiedzieć, jakie wersje są w repozytorium, co jest bez wsparcia (EOL), jakie
+podatności zgłaszają narzędzia i co zaktualizować najpierw. Skill pracuje sam i pyta tylko wtedy, gdy nie ma
+dostępu do repozytorium. (Testy działającej aplikacji według OWASP: `QA:`; niezawodność: przegląd SRE.)
+
+**Minimalne polecenie:**
+
+```text
+Zrób szybki audyt repozytorium.
+```
+
+**Optymalne polecenie:**
+
+```text
+Zrób szybki audyt bezpieczeństwa repozytorium services/payments-api.
+Interesują mnie głównie zależności produkcyjne i obrazy Docker. Raport do agent-context/.
+```
+
+**Co się dzieje:**
+
+1. Skrypt `inventory_versions.py` (tylko odczyt, bez sieci) zbiera wersje z `package.json` i plików lock,
+   `requirements*.txt`, `pyproject.toml`, `poetry.lock`, `*.csproj`, `packages.lock.json`, `pom.xml`,
+   `build.gradle`, `go.mod`, `Gemfile.lock`, `composer.lock`, `Dockerfile`, workflow GitHub Actions, Terraform i Helm.
+2. Polecenia wersji (`node --version`, `dotnet --list-sdks`, `java -version`…) pokazują zainstalowane narzędzia.
+   Wsparcie ocenia tabela EOL w skillu, z datą stanu.
+3. Skrypt `osv_check.py` sprawdza w bazie OSV.dev biblioteki bezpośrednie i przechodnie: przypięte wersje
+   z manifestów, wszystkie pakiety z plików lock i pakiety zainstalowane w `.venv` lub `node_modules`. Nie
+   wymaga instalowania narzędzi. Podatności tylko z lokalnego środowiska i rozjazdy wersji względem
+   repozytorium są pokazane osobno.
+4. Gdy masz zainstalowane `npm audit`, `pip-audit`, `dotnet list package --vulnerable`, `osv-scanner` lub
+   `trivy fs`, skill uruchamia je dodatkowo. Brak narzędzia to `NOT_RUN`. Skill niczego nie instaluje i nie
+   wpisuje CVE z pamięci.
+5. Naprawy dostają priorytet `P1`/`P2`/`P3`, wersję docelową i ryzyko łamiących zmian.
+
+**Wynik:** raport Markdown (domyślnie `agent-context/AUDYT_BEZP_<repo>_<data>.md`) i jego czytelna wersja HTML
+obok (`render_report.py`): podsumowanie z liczbami, tabela wersji, tabela podatności, lista napraw i lista
+tego, czego nie sprawdzono. HTML to jeden plik bez zasobów z sieci, z filtrem i sortowaniem tabel.
+
+**Repozytorium spoza katalogu roboczego:** executor czyta tylko katalog roboczy. Uruchom sesję w audytowanym
+repozytorium albo dopisz jego ścieżkę do zmiennej `FLOWKIT_EXTRA_PATHS` przed startem sesji:
+
+```powershell
+$env:FLOWKIT_EXTRA_PATHS = "F:\Repo\sklep"
+```
+
+`osv_check.py` i narzędzia audytu wysyłają do publicznych baz podatności nazwy i wersje pakietów (bez kodu
+źródłowego).
+
+**Wywołanie ze ścieżkami:** podaj repozytorium, a skill zapyta tylko, gdzie zapisać raport. Gdy podasz też
+katalog raportu, audyt przejdzie bez pytań:
+
+```text
+/flowkit:flowkit-devops-security-audit F:\Repo\sklep
+/flowkit:flowkit-devops-security-audit F:\Repo\sklep F:\Raporty
+```
+
+W VS Code to samo robi prompt `/flowkit-devops-security-audit F:\Repo\sklep`. Repozytorium i katalog raportu
+spoza katalogu roboczego dopisz przed sesją do `FLOWKIT_EXTRA_PATHS`.
+
+**Wypróbuj:** `Zrób szybki audyt repozytorium tests/fixtures/security-audit-repo.`
 
 ---
 

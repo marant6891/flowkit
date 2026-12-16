@@ -133,6 +133,7 @@ Wszystkie skille mają prefiks `flowkit-`. Skill uruchamia się automatycznie, g
 | Skill | Wersja | Opis | Ścieżka |
 |---|---|---|---|
 | **flowkit-devops-sre-review** | `1.3` | Przegląd niezawodności usługi na podstawie plików: SLI/SLO i error budget, alerty, metryki RED/USE, sondy, requests i limits, HPA i PDB, backup i RPO/RTO, GitOps (Argo CD, Flux), koszt (FinOps). Ustalenia z dowodem `plik:linia`, rekomendacje z sygnałem, progiem i uzasadnieniem. | [`skills/flowkit-devops-sre-review/`](skills/flowkit-devops-sre-review/) |
+| **flowkit-devops-security-audit** | `1.0` | Szybki audyt bezpieczeństwa wskazanego repozytorium. Zestawienie wersji skryptem tylko do odczytu: środowiska, menedżery pakietów, zależności z plików lock, obrazy bazowe, GitHub Actions, Terraform i Helm. Zainstalowane narzędzia i koniec wsparcia (EOL). Podatności (CVE) bibliotek bezpośrednich i przechodnich według OSV.dev, bez instalowania narzędzi, oraz z lokalnych narzędzi (`npm audit`, `pip-audit`, `osv-scanner`, `trivy fs`). Naprawy `P1`/`P2`/`P3` z wersją docelową i ryzykiem łamiących zmian. Raport Markdown i czytelny HTML. Bez CVE z pamięci; brak narzędzia to `NOT_RUN`. | [`skills/flowkit-devops-security-audit/`](skills/flowkit-devops-security-audit/) |
 | **flowkit-devops-incident-postmortem** | `1.6` | Bezobwiniający raport postmortem: klasyfikacja SEV, oś czasu, łańcuch przyczyn (Trigger, Amplifier, Detection/Process Gap, 5 Whys), komunikacja i działania PREVENT/DETECT/MITIGATE. | [`skills/flowkit-devops-incident-postmortem/`](skills/flowkit-devops-incident-postmortem/) |
 
 Nowy skill zaczyna się od wzorca [`skills/_template/`](skills/_template/) - patrz [Rozwój i współtworzenie](#rozwój-i-współtworzenie).
@@ -332,7 +333,7 @@ Zmienne środowiskowe i plik zgód ustawia tylko użytkownik: hook odrzuca przyp
 - **Ochrona danych**: wyniki poleceń są skracane, sekrety ukrywane, pliki `.env`, klucze i obiekty `Secret` niedostępne; CI uruchamia lokalny skaner sekretów (`scripts/validate_secrets.py`).
 - **Narzędzia bezpieczeństwa offline**: `semgrep scan` w executorze działa wyłącznie na lokalnych regułach (blokada `--config auto`, zdalnych URL i `--autofix`), a wszystkie walidatory (`zizmor`, `conftest`, `kyverno`, `osv-scanner`, `gitleaks`) pracują bez modyfikacji plików.
 - **Ochrona gałęzi**: push tylko nowej gałęzi, nigdy do `main`/`master` ani z wymuszeniem; `main` i `develop` przyjmują zmiany wyłącznie przez PR z zaliczonym CI ([ruleset main](.github/rulesets/protect-main.json), [ruleset develop](.github/rulesets/protect-develop.json)).
-- **Bez sieci i MCP**: agenci mają jawne listy narzędzi bez narzędzi webowych.
+- **Bez sieci i MCP**: agenci mają jawne listy narzędzi bez narzędzi webowych. Jedyny skrypt FlowKit z dostępem do sieci to `osv_check.py` w skillu `flowkit-devops-security-audit`: wysyła do `https://api.osv.dev` tylko nazwy i wersje pakietów, bez kodu źródłowego (`--dry-run` pokazuje zakres bez połączenia).
 
 **Czego FlowKit nie zabezpiecza**
 

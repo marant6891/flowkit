@@ -104,6 +104,19 @@ skills:
       - Napisz Dockerfile dla aplikacji Go.
       - Podsumuj spotkanie zespołu SRE.
       - Przygotuj zapytanie SQL o liczbę zamówień.
+  flowkit-devops-security-audit:
+    should_trigger:
+      - Zrób szybki audyt repozytorium F:/Repo/sklep.
+      - Sprawdź zależności tego projektu pod kątem podatności i CVE.
+      - Które wersje Node i .NET w tym repo są już bez wsparcia (EOL)?
+      - Przygotuj zestawienie wersji bibliotek i obrazów Docker oraz listę rzeczy do zaktualizowania.
+      - Uruchom npm audit i osv-scanner na tym repo i powiedz, co naprawić najpierw.
+      - Szybki audyt bezpieczeństwa repozytorium payments-api.
+    should_not_trigger:
+      - Zrób przegląd SRE tej usługi na podstawie manifestów i reguł alertów.
+      - Przetestuj formularz logowania według checklisty OWASP.
+      - Napisz Dockerfile dla aplikacji Go.
+      - Przygotuj postmortem po wczorajszej awarii.
   flowkit-pii-guard:
     should_trigger:
       - Zanonimizuj ten eksport klientów, zanim go przeanalizujesz.

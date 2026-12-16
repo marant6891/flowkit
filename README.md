@@ -11,7 +11,7 @@ Zasady, na których opiera się całe rozwiązanie:
 - **Praca lokalna i kontrolowana.** Agenci nie korzystają z sieci ani MCP; polecenia uruchamiają tylko przez lokalny executor z listą dozwoloną dla roli.
 - **Decyzje ryzykowne należą do człowieka.** Wdrożenia, usuwanie, commit, push i publikacja zawsze czekają na zgodę.
 
-Wersja: **1.9.0** · Licencja: [MIT](LICENSE) · Historia zmian: [CHANGELOG.md](CHANGELOG.md)
+Wersja: **1.10.0** · Licencja: [MIT](LICENSE) · Historia zmian: [CHANGELOG.md](CHANGELOG.md)
 
 ---
 
@@ -26,10 +26,11 @@ Wersja: **1.9.0** · Licencja: [MIT](LICENSE) · Historia zmian: [CHANGELOG.md](
 7. [Bezpieczeństwo i ograniczenia](#bezpieczeństwo-i-ograniczenia)
 8. [Obsługiwane platformy](#obsługiwane-platformy)
 9. [Instalacja](#instalacja)
-10. [Aktualizacja z wersji 1.8](#aktualizacja-z-wersji-18)
-11. [Aktualizacja z wersji 1.7](#aktualizacja-z-wersji-17)
-12. [Rozwiązywanie problemów](#rozwiązywanie-problemów)
-13. [Rozwój i współtworzenie](#rozwój-i-współtworzenie)
+10. [Aktualizacja z wersji 1.9](#aktualizacja-z-wersji-19)
+11. [Aktualizacja z wersji 1.8](#aktualizacja-z-wersji-18)
+12. [Aktualizacja z wersji 1.7](#aktualizacja-z-wersji-17)
+13. [Rozwiązywanie problemów](#rozwiązywanie-problemów)
+14. [Rozwój i współtworzenie](#rozwój-i-współtworzenie)
 
 **Praktyczne użycie:** gotowe polecenia dla każdego skilla i agenta (jakie źródła wskazać, jak opisać oczekiwany wynik, co dostaniesz) - [docs/USAGE.md](docs/USAGE.md).
 
@@ -407,6 +408,19 @@ Prompty skilli dla Copilot Chat są w [`.github/prompts/`](.github/prompts/) (np
 
 ---
 
+## Aktualizacja z wersji 1.9
+
+1. Wtyczka: `claude plugin update flowkit@flowkit`. Instalacja przez instalator: zainstaluj ponownie agentów i runtime
+   (`-AgentName all` / `agent all`) oraz nowe i zmienione skille: `flowkit-pii-guard` i
+   `flowkit-devops-security-audit` (nowe), `flowkit-sql-data-assistant`, `flowkit-client-message-editor`
+   i `flowkit-client-meeting-recap`.
+2. Uruchom `doctor`. Wiersz „Agenci” musi pokazać wersję 1.10.0; inna wersja oznacza, że agenci i runtime pochodzą
+   z różnych instalacji. Nowa sekcja „Środowisko projektu” pokazuje brakujące biblioteki.
+3. Nowe możliwości: `DEV:` / `ZMIANA:`, `RESUME:` / `WZNÓW:`, `PII:`, pamięć projektu, `env-setup` i audyt
+   bezpieczeństwa repozytorium (patrz [docs/USAGE.md](docs/USAGE.md)). Biblioteki do anonimizacji instaluje
+   `env-setup --flowkit pii`. Tryb ochrony danych osobowych można zapisać na stałe kluczem `"pii"` w pliku zgód;
+   bez niego obowiązuje `strict`.
+
 ## Aktualizacja z wersji 1.8
 
 1. Wtyczka: `claude plugin update flowkit@flowkit`. Instalacja przez instalator: zainstaluj ponownie agentów i runtime
@@ -436,7 +450,7 @@ Prompty skilli dla Copilot Chat są w [`.github/prompts/`](.github/prompts/) (np
    | `agent-3x3-diagnostics` | `flowkit-diagnostics` |
    | `agent-3x3-validator` | `flowkit-validator` |
 
-   Polecenie startowe to teraz `claude --agent flowkit-orchestrator`. Do czasu usunięcia starzy agenci są nadal chronieni przez hook nowego runtime (zgodność wsteczna w wersjach 1.8 i 1.9).
+   Polecenie startowe to teraz `claude --agent flowkit-orchestrator`. Do czasu usunięcia starzy agenci są nadal chronieni przez hook nowego runtime (zgodność wsteczna w wersjach 1.8, 1.9 i 1.10).
 4. Agenci czytają teraz tylko pliki z katalogu projektu. Materiały z innych miejsc skopiuj do projektu albo ustaw `FLOWKIT_EXTRA_PATHS`.
 5. Polecenia, które agenci mają wykonywać sami (np. budowanie projektu), dopisz do pliku zgód.
 

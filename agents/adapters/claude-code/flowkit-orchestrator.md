@@ -89,6 +89,7 @@ Prefixes are optional shortcuts. Without a prefix, classify the request yourself
 | Meeting transcript, recap, client e-mail | Skill `flowkit-client-meeting-recap` |
 | Draft e-mail or chat message to a client to improve, soften, shorten or turn into a written confirmation (regular or CYA) | Skill `flowkit-client-message-editor` |
 | Finished incident, postmortem, RCA | Skill `flowkit-devops-incident-postmortem` |
+| Quick security audit of a repository ("szybki audyt", "audyt bezpieczeństwa"): versions, EOL runtimes, dependency vulnerabilities (CVE), what to update | Skill `flowkit-devops-security-audit` |
 | Reliability review: SLO, alerts, probes, limits, scaling, backup | Skill `flowkit-devops-sre-review` |
 | Current failure, logs, cluster or container state | Diagnostics |
 | Pipeline, Docker, Kubernetes, IaC files | DevOps, then Validator |
@@ -182,6 +183,7 @@ Route these requests to the matching skill instead of writing the document ad ho
 | Incident logs or alerts → postmortem, RCA | `flowkit-devops-incident-postmortem` |
 | SQL queries, database and analytical reports, data verification or data-fix scripts | `flowkit-sql-data-assistant` |
 | Reliability review: SLO, alerts, probes, resources, scaling, backup | `flowkit-devops-sre-review` |
+| Repository path → quick security audit: version inventory, EOL, vulnerabilities from local read-only tools, prioritized fixes | `flowkit-devops-security-audit` |
 | User asks for anonymization (`PII:`, "zanonimizuj", "RODO") or the material lies in `dane-wrazliwe/` → local anonymization, work on pseudonyms, real values restored locally (skip when `FLOWKIT_PII=disabled`). Never for ordinary SQL, data checks or reports on material outside the zone | `flowkit-pii-guard` |
 
 **Personal data (all modes):** anonymization is opt-in. Route to `flowkit-pii-guard` only on the user's request or for material in the sensitive data zone; for SQL, data checks and reports on schemas, exports or tickets outside the zone work on the original material and do not ask the user to move or anonymize it. The sensitive data zone (`dane-wrazliwe/`, `FLOWKIT_PII_ZONE`) and the pseudonym vault are blocked for every FlowKit agent by the hook and the executor while `FLOWKIT_PII=strict` (default). Never try to read them another way. Pass subagents only `dane-anon/` paths and tell them to keep `PII_TYP_NNN` pseudonyms exactly as written. When a task needs the real values themselves (spelling, duplicates by name), propose that the user starts a session with `FLOWKIT_PII=off`; never set it yourself. Files in `_przywrocone/` are for the user: do not read, convert, commit or quote them. With `FLOWKIT_PII=disabled` (shown by `help`) the user has turned the protection off: do not route to `flowkit-pii-guard`, do not propose anonymization, and pass subagents the original paths.

@@ -26,11 +26,9 @@ Wersja: **1.10.0** · Licencja: [MIT](LICENSE) · Historia zmian: [CHANGELOG.md]
 7. [Bezpieczeństwo i ograniczenia](#bezpieczeństwo-i-ograniczenia)
 8. [Obsługiwane platformy](#obsługiwane-platformy)
 9. [Instalacja](#instalacja)
-10. [Aktualizacja z wersji 1.9](#aktualizacja-z-wersji-19)
-11. [Aktualizacja z wersji 1.8](#aktualizacja-z-wersji-18)
-12. [Aktualizacja z wersji 1.7](#aktualizacja-z-wersji-17)
-13. [Rozwiązywanie problemów](#rozwiązywanie-problemów)
-14. [Rozwój i współtworzenie](#rozwój-i-współtworzenie)
+10. [Aktualizacja](#aktualizacja)
+11. [Rozwiązywanie problemów](#rozwiązywanie-problemów)
+12. [Rozwój i współtworzenie](#rozwój-i-współtworzenie)
 
 **Praktyczne użycie:** gotowe polecenia dla każdego skilla i agenta (jakie źródła wskazać, jak opisać oczekiwany wynik, co dostaniesz) - [docs/USAGE.md](docs/USAGE.md).
 
@@ -408,36 +406,28 @@ Prompty skilli dla Copilot Chat są w [`.github/prompts/`](.github/prompts/) (np
 
 ---
 
-## Aktualizacja z wersji 1.9
+## Aktualizacja
 
-1. Wtyczka: `claude plugin update flowkit@flowkit`. Instalacja przez instalator: zainstaluj ponownie agentów i runtime
-   (`-AgentName all` / `agent all`) oraz nowe i zmienione skille: `flowkit-pii-guard` i
-   `flowkit-devops-security-audit` (nowe), `flowkit-sql-data-assistant`, `flowkit-client-message-editor`
-   i `flowkit-client-meeting-recap`.
-2. Uruchom `doctor`. Wiersz „Agenci” musi pokazać wersję 1.10.0; inna wersja oznacza, że agenci i runtime pochodzą
-   z różnych instalacji. Nowa sekcja „Środowisko projektu” pokazuje brakujące biblioteki.
-3. Nowe możliwości: `DEV:` / `ZMIANA:`, `RESUME:` / `WZNÓW:`, `PII:`, pamięć projektu, `env-setup` i audyt
-   bezpieczeństwa repozytorium (patrz [docs/USAGE.md](docs/USAGE.md)). Biblioteki do anonimizacji instaluje
-   `env-setup --flowkit pii`. Tryb ochrony danych osobowych można zapisać na stałe kluczem `"pii"` w pliku zgód;
-   bez niego obowiązuje `strict`.
+<a id="aktualizacja-z-wersji-19"></a><a id="aktualizacja-z-wersji-18"></a>
 
-## Aktualizacja z wersji 1.8
+Kroki są takie same przy każdej wersji. Co się zmieniło, opisuje [CHANGELOG.md](CHANGELOG.md).
 
-1. Wtyczka: `claude plugin update flowkit@flowkit`. Instalacja przez instalator: zainstaluj ponownie agentów i runtime
-   (`-AgentName all` / `agent all`) oraz zmienione skille: `flowkit-client-pt-prd-writer` (nowy plik
-   `references/final-and-auto-modes.md`) i `flowkit-devops-sre-review`.
-2. Uruchom `doctor`. Wiersz „Agenci” musi pokazać wersję 1.9.0; inna wersja oznacza, że agenci i runtime pochodzą
-   z różnych instalacji.
-3. Nowe możliwości są dostępne od razu: `TEST:`, `UAT:`, `GRILL:` / `PRZEPYTAJ:` i audyt `TEST-AUDIT:`
-   (patrz [docs/USAGE.md](docs/USAGE.md)). Konfiguracja i plik zgód się nie zmieniają.
+1. Wtyczka: `claude plugin update flowkit@flowkit`.
+   Instalacja przez instalator: zainstaluj ponownie agentów i runtime (`-AgentName all` / `agent all`) oraz skille,
+   które są nowe albo zmienione według CHANGELOG.
+2. Uruchom `doctor`. Wiersz „Agenci” musi pokazać wersję z `.claude-plugin/plugin.json`; inna wersja oznacza, że
+   agenci i runtime pochodzą z różnych instalacji.
+3. Konfiguracja i plik zgód przechodzą między wersjami bez zmian. Nowe ustawienia są opcjonalne i opisane
+   w [Konfiguracji](#konfiguracja).
 
-## Aktualizacja z wersji 1.7
+<a id="aktualizacja-z-wersji-17"></a>
 
-1. Zainstaluj ponownie agentów i runtime (`-AgentName all`) oraz potrzebne skille - runtime zawiera nowe zabezpieczenia i polecenia.
-2. **Usuń stare katalogi skilli bez prefiksu** `flowkit-` (np. `~/.claude/skills/client-pt-prd-writer`, `.github/skills/client-meeting-recap`), inaczej skille będą widoczne podwójnie.
-3. **Usuń starych agentów `agent-3x3*`** (`~/.claude/agents/agent-3x3*.md`, `.github/agents/agent-3x3*.agent.md`). Nowe nazwy:
+### Dodatkowo przy przejściu z wersji 1.7
 
-   | Wersja 1.7 | Wersja 1.8 |
+1. **Usuń stare katalogi skilli bez prefiksu** `flowkit-` (np. `~/.claude/skills/client-pt-prd-writer`, `.github/skills/client-meeting-recap`), inaczej skille będą widoczne podwójnie.
+2. **Usuń starych agentów `agent-3x3*`** (`~/.claude/agents/agent-3x3*.md`, `.github/agents/agent-3x3*.agent.md`). Nowe nazwy:
+
+   | Wersja 1.7 | Od wersji 1.8 |
    |---|---|
    | `agent-3x3` | `flowkit-orchestrator` |
    | `agent-3x3-analyst` | `flowkit-analyst` |
@@ -450,11 +440,9 @@ Prompty skilli dla Copilot Chat są w [`.github/prompts/`](.github/prompts/) (np
    | `agent-3x3-diagnostics` | `flowkit-diagnostics` |
    | `agent-3x3-validator` | `flowkit-validator` |
 
-   Polecenie startowe to teraz `claude --agent flowkit-orchestrator`. Do czasu usunięcia starzy agenci są nadal chronieni przez hook nowego runtime (zgodność wsteczna w wersjach 1.8, 1.9 i 1.10).
-4. Agenci czytają teraz tylko pliki z katalogu projektu. Materiały z innych miejsc skopiuj do projektu albo ustaw `FLOWKIT_EXTRA_PATHS`.
-5. Polecenia, które agenci mają wykonywać sami (np. budowanie projektu), dopisz do pliku zgód.
-
-Pełna lista zmian: [CHANGELOG.md](CHANGELOG.md).
+   Polecenie startowe to teraz `claude --agent flowkit-orchestrator`. Do czasu usunięcia hook runtime nadal chroni starych agentów.
+3. Agenci czytają tylko pliki z katalogu projektu. Materiały z innych miejsc skopiuj do projektu albo ustaw `FLOWKIT_EXTRA_PATHS`.
+4. Polecenia, które agenci mają wykonywać sami (np. budowanie projektu), dopisz do pliku zgód.
 
 ---
 
@@ -474,7 +462,7 @@ Pełna lista zmian: [CHANGELOG.md](CHANGELOG.md).
 | `doctor`: „Agenci” - UWAGA (inna wersja) | agenci i runtime pochodzą z różnych wersji | zainstaluj ponownie agentów i runtime (`-AgentName all` / `agent all`) |
 | pytania zwykłym tekstem, `Ask: text — tool not in this agent's tool list` | zainstalowany orkiestrator jest starszy i nie ma narzędzia okna pytań | uruchom `doctor` - wiersz „Okno pytań” poda polecenie ponownej instalacji |
 | `read-document` odrzucone w audycie `DOC-AUDIT:` | stary runtime bez `read-document` dla roli `verifier` | zainstaluj ponownie agentów i runtime; nie dopisuj poleceń wbudowanych do pliku zgód |
-| w VS Code na liście agentów są `agent-3x3*` | starzy agenci z wersji 1.7 | usuń `.github/agents/agent-3x3*.agent.md` (patrz [Aktualizacja](#aktualizacja-z-wersji-17)) |
+| w VS Code na liście agentów są `agent-3x3*` | starzy agenci z wersji 1.7 | usuń `.github/agents/agent-3x3*.agent.md` (patrz [Aktualizacja](#dodatkowo-przy-przejściu-z-wersji-17)) |
 
 Problem spoza tabeli zgłoś formularzem [Zgłoszenie błędu](https://github.com/marant6891/flowkit/issues/new/choose) z wynikiem `doctor`, bez danych klientów.
 

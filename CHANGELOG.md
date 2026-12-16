@@ -96,6 +96,12 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Zmieniono
 
+- **Anonimizacja danych osobowych na żądanie**: agenci i skille (`flowkit-pii-guard` 1.1,
+  `flowkit-sql-data-assistant` 1.6) używają jej tylko, gdy użytkownik o nią prosi (`PII:`, „zanonimizuj”, „RODO”)
+  albo materiał leży w `dane-wrazliwe/`. Zapytania SQL, sprawdzanie danych i zestawienia powstają na materiale
+  użytkownika, bez próśb o przeniesienie plików do strefy i bez pseudonimów. Strefa i sejf są nadal blokowane
+  w trybie `strict`.
+
 - Cykl `DEV:` po teście na projekcie z rozszerzeniem przeglądarki: tekst zgłoszenia podany w czacie trafia
   dosłownie do sekcji `## Source` pliku zadania (P1), polecenie kontrolne, którego żadna rola nie uruchomi, jest
   rozstrzygane raz w P3 (zgoda w pliku zgód, ręczne uruchomienie albo `TEST-WAIVER-NNN`), a runda bramki bez `FAIL`

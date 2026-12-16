@@ -93,6 +93,6 @@ Replaces: <previous script filename, only for a new version>
 **Rules**
 - Never overwrite or delete an existing script. A changed version is a new file with a new timestamp and `Replaces:` in its header.
 - Record every script in the task's `AGENT_CONTEXT_*` entry (`Scripts:` line) when a context file exists, and name its path in the checkpoint report or the subagent output, so the user knows where it is.
-- No secrets, passwords or tokens in a script: read them from environment variables. With `FLOWKIT_PII=strict` a script uses `dane-anon/` paths and `PII_TYP_NNN` pseudonyms, never real personal data.
+- No secrets, passwords or tokens in a script: read them from environment variables. A script never reads the sensitive data zone; when the task works on anonymized copies, it uses `dane-anon/` paths and `PII_TYP_NNN` pseudonyms.
 - Run a script only through the executor: `python agent-context/scripts/<file>.py` or `node agent-context/scripts/<file>.js`. Only Orchestrator, Implementer and Analyst may run them; other roles hand the script back. The executor rejects scripts in subfolders, inline code, read-only mode (`FLOWKIT_READONLY`) and, unless personal data protection is disabled, any script whose text names the sensitive data zone or the pseudonym vault. A script that changes files, data or environments needs the same approval as the change itself.
 - Not auto-deleted and not proposed for deletion.

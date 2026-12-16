@@ -6,6 +6,10 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+---
+
+## [1.10.0] — 2026-12-16
+
 ### Dodano
 
 - **Skill `flowkit-devops-security-audit` 1.0 (szybki audyt bezpieczeństwa repozytorium)**: zestawienie wersji

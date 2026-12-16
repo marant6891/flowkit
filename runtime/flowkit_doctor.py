@@ -1,21 +1,22 @@
 """Diagnoza środowiska FlowKit i przygotowanie pliku zgód.
 
 Użycie:
-  python flowkit_doctor.py                 # przegląd instalacji, bezpieczeństwa, konfiguracji i narzędzi
+  python flowkit_doctor.py                 # przegląd instalacji, bezpieczeństwa, konfiguracji, bibliotek i narzędzi
   python flowkit_doctor.py --role analyst  # zgody liczone dla wskazanej roli (domyślnie wszystkie)
   python flowkit_doctor.py --json          # wynik w JSON
   python flowkit_doctor.py init            # tworzy ~/.flowkit i pusty allow.json (uruchamia tylko użytkownik)
 
-Przegląd tylko czyta pliki. `init` tworzy plik zgód wyłącznie, gdy go nie ma, i nigdy nie dopisuje zgód:
+Przegląd tylko czyta pliki: biblioteki projektu (requirements*.txt, pyproject.toml, package.json) porównuje
+z metadanymi pakietów w środowisku projektu, bez uruchamiania pip ani npm. `init` tworzy plik zgód wyłącznie, gdy go nie ma, i nigdy nie dopisuje zgód:
 polecenia dopisuje sam użytkownik. Kody wyjścia: 0 = bez błędów (mogą być uwagi), 1 = są błędy, 2 = złe użycie.
 """
 from __future__ import annotations
 
 import argparse
 import difflib
-import importlib.util
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -34,6 +35,8 @@ RUNTIME_FILES = ("flowkit_exec.py", "plain_language.py", "guard_bash.py", "log_t
                  "checkpoint_report.py", "flowkit_doctor.py", "pii_guard.py", "procedures")
 AGENT_MARKER = re.compile(r"<!-- FlowKit (\d+\.\d+\.\d+)")
 ROLE_KEYS = ("*", *fx.ROLE_COMMANDS)
+SECTIONS = ("Instalacja", "Bezpieczeństwo", "Konfiguracja", "Środowisko projektu", "Narzędzia")
+ENV_SETUP_HINT = "flowkit_exec.py --role orchestrator -- env-setup"
 
 OK, INFO, WARN, ERROR = "OK", "INFO", "UWAGA", "BŁĄD"
 
@@ -409,30 +412,368 @@ def check_configuration() -> list[Check]:
     return checks
 
 
+# --- Biblioteki --------------------------------------------------------------------------
+# Doctor porównuje wymagania z zainstalowanymi pakietami bez uruchamiania pip i bez sieci: czyta metadane pakietów
+# (dist-info) środowiska projektu i Pythona FlowKit. Wersje porównuje uproszczonym PEP 440; czego nie umie ocenić
+# (znaczniki z `extra`, nietypowe wersje), tego nie zgłasza jako problemu.
+REQUIREMENT = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(.*)$")
+VERSION_OP = re.compile(r"(===|==|!=|~=|>=|<=|>|<)\s*([^\s,;]+)")
+MARKER_CLAUSE = re.compile(r"^\s*(\w+|'[^']*'|\"[^\"]*\")\s*(===|==|!=|~=|>=|<=|>|<|not in|in)\s*(\w+|'[^']*'|\"[^\"]*\")\s*$")
+NODE_DEP_KEYS = ("dependencies", "devDependencies")
+MAX_LISTED = 8
+FLOWKIT_LIBRARIES = {"python-docx": "zapis DOCX", "pyyaml": "diagramy skilla PT/PRD", "pypdf": "odczyt PDF"}
+OPTIONAL_ENGINES = (("playwright", "SVG do PNG"), ("cairosvg", "SVG do PNG"), ("pypandoc", "Pandoc z Pythona"))
+
+
+@dataclass
+class Requirement:
+    name: str
+    spec: str
+    source: str
+    marker: str = ""
+
+
+def normalize(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def parse_requirement(text: str, source: str) -> Requirement | None:
+    """Jedna linia wymagań (requirements.txt albo PEP 508). Opcje pip, ścieżki i adresy pomija."""
+    line = re.sub(r"(^|\s)#.*$", "", text).strip()
+    if not line or line.startswith(("-", ".", "/", "\\")) or re.match(r"^\w+\+?\w*://", line):
+        return None
+    requirement, _, marker = line.partition(";")
+    match = REQUIREMENT.match(requirement.strip())
+    if not match:
+        return None
+    spec = match.group(2).strip()
+    if spec.startswith("@"):  # pakiet z adresu: sprawdzamy tylko obecność
+        spec = ""
+    return Requirement(match.group(1), spec.strip("()").strip(), source, marker.strip())
+
+
+def read_requirements_file(path: Path, base: Path, seen: set[Path]) -> list[Requirement]:
+    """Plik requirements z dołączonymi plikami `-r`/`-c` (tylko w katalogu projektu)."""
+    path = path.resolve()
+    if path in seen or not path.is_file() or not pii_guard._inside(path, base.resolve()):
+        return []
+    seen.add(path)
+    result: list[Requirement] = []
+    source = path.relative_to(base).as_posix()
+    for raw in path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+        include = re.match(r"^\s*(?:-r|--requirement)\s*=?\s*(\S+)", raw)
+        if include:
+            result += read_requirements_file(path.parent / include.group(1), base, seen)
+            continue
+        requirement = parse_requirement(raw, source)
+        if requirement:
+            result.append(requirement)
+    return result
+
+
+def project_requirements(base: Path) -> tuple[list[Requirement], str]:
+    """To samo, co instaluje `env-setup --project`: pliki requirements*.txt, a bez nich pyproject.toml."""
+    files = [name for name in fx.PROJECT_REQUIREMENTS if (base / name).is_file()]
+    if files:
+        seen: set[Path] = set()
+        return [r for name in files for r in read_requirements_file(base / name, base, seen)], ", ".join(files)
+    pyproject = base / "pyproject.toml"
+    if not pyproject.is_file():
+        return [], ""
+    try:
+        import tomllib
+        data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    except (ImportError, ValueError, OSError):
+        return [], ""
+    project = data.get("project") or {}
+    lines = [(line, "pyproject.toml") for line in project.get("dependencies") or []]
+    for extra in fx.PROJECT_EXTRAS:
+        lines += [(line, f"pyproject.toml [{extra}]") for line in (project.get("optional-dependencies") or {}).get(extra, [])]
+    poetry = ((data.get("tool") or {}).get("poetry") or {}).get("dependencies") or {}
+    lines += [(name, "pyproject.toml [tool.poetry]") for name in poetry if name.lower() != "python"]
+    requirements = [parse_requirement(line, source) for line, source in lines if isinstance(line, str)]
+    return [r for r in requirements if r], "pyproject.toml" if lines else ""
+
+
+def release(version: str) -> tuple[list[int], int] | None:
+    """Numer wersji do porównań: część liczbowa i znacznik wydania wstępnego (a, b, rc, dev = przed wydaniem)."""
+    match = re.match(r"^\s*v?(\d+(?:\.\d+)*)(.*)$", version)
+    if not match:
+        return None
+    rest = match.group(2).lower().lstrip("-_.")
+    pre = -1 if re.match(r"^(a|b|c|rc|alpha|beta|pre|preview|dev)\d*", rest) else 0
+    return [int(part) for part in match.group(1).split(".")], pre
+
+
+def compare(left: str, right: str) -> int | None:
+    a, b = release(left), release(right)
+    if a is None or b is None:
+        return None
+    width = max(len(a[0]), len(b[0]))
+    key_a = (a[0] + [0] * (width - len(a[0])), a[1])
+    key_b = (b[0] + [0] * (width - len(b[0])), b[1])
+    return (key_a > key_b) - (key_a < key_b)
+
+
+def satisfies(installed: str, spec: str) -> bool | None:
+    """Czy wersja spełnia wymaganie (np. ">=1.2,<2"); None, gdy nie da się tego ocenić."""
+    for op, target in VERSION_OP.findall(spec):
+        if op == "===":
+            ok = installed == target
+        elif op in ("==", "!=") and target.endswith(".*"):
+            prefix = target[:-2]
+            ok = (compare(installed, prefix) == 0 or installed.startswith(prefix + ".")) == (op == "==")
+        elif op == "~=":
+            parts = release(target)
+            if parts is None or len(parts[0]) < 2:
+                return None
+            upper = ".".join(map(str, parts[0][:-2] + [parts[0][-2] + 1]))
+            low, high = compare(installed, target), compare(installed, upper)
+            if low is None or high is None:
+                return None
+            ok = low >= 0 and high < 0
+        else:
+            result = compare(installed, target)
+            if result is None:
+                return None
+            ok = {"==": result == 0, "!=": result != 0, ">=": result >= 0, "<=": result <= 0,
+                  ">": result > 0, "<": result < 0}[op]
+        if not ok:
+            return False
+    return True
+
+
+def marker_applies(marker: str, python_version: str) -> bool | None:
+    """Prosty znacznik środowiska (python_version, sys_platform, platform_system, os_name) z and/or."""
+    if not marker:
+        return True
+    values = {"python_version": python_version, "python_full_version": python_version, "sys_platform": sys.platform,
+              "platform_system": platform.system(), "os_name": os.name, "platform_machine": platform.machine(),
+              "implementation_name": sys.implementation.name}
+
+    def value(token: str) -> str | None:
+        return token[1:-1] if token[:1] in "'\"" else values.get(token)
+
+    def clause(text: str) -> bool | None:
+        match = MARKER_CLAUSE.match(text.strip("() "))
+        if not match:
+            return None
+        left, op, right = value(match.group(1)), match.group(2), value(match.group(3))
+        if left is None or right is None:
+            return None
+        if op in ("in", "not in"):
+            return (left in right) == (op == "in")
+        if "version" in match.group(1) or "version" in match.group(3):
+            return satisfies(left, op + right)
+        return {"==": left == right, "!=": left != right}.get(op)
+
+    results = []
+    for alternative in re.split(r"\s+or\s+", marker):
+        parts = [clause(part) for part in re.split(r"\s+and\s+", alternative)]
+        if None in parts:
+            return None
+        results.append(all(parts))
+    return any(results)
+
+
+def site_packages(root: Path) -> list[Path]:
+    return [path for path in [root / "Lib" / "site-packages", *sorted(root.glob("lib/python*/site-packages"))]
+            if path.is_dir()]
+
+
+def installed_packages(env: fx.PythonEnv | None) -> dict[str, str] | None:
+    """Pakiety środowiska projektu z metadanych dist-info; bez środowiska — pakiety Pythona FlowKit."""
+    import importlib.metadata as metadata
+
+    if env is None:
+        distributions = metadata.distributions()
+    else:
+        paths = site_packages(env.root)
+        if not paths:
+            return None
+        distributions = metadata.distributions(path=[str(path) for path in paths])
+    packages: dict[str, str] = {}
+    for distribution in distributions:
+        name = distribution.metadata["Name"] if distribution.metadata else None
+        if name:
+            packages.setdefault(normalize(name), distribution.version)
+    return packages
+
+
+def env_python_version(env: fx.PythonEnv | None) -> str:
+    if env is not None:
+        config = env.root / "pyvenv.cfg"
+        if config.is_file():
+            match = re.search(r"^\s*version(?:_info)?\s*=\s*(\d+\.\d+)", config.read_text(encoding="utf-8",
+                                                                                         errors="replace"), re.M)
+            if match:
+                return match.group(1)
+    return "%d.%d" % sys.version_info[:2]
+
+
+def listed(items: list[str]) -> str:
+    return ", ".join(items[:MAX_LISTED]) + (f" i {len(items) - MAX_LISTED} innych" if len(items) > MAX_LISTED else "")
+
+
+def check_project_python(base: Path) -> list[Check]:
+    section = "Środowisko projektu"
+    requirements, source = project_requirements(base)
+    if not requirements:
+        return []
+    env = fx.project_python_env(base)
+    where = str(env.root) if env else f"Python FlowKit {sys.executable} (brak środowiska wirtualnego projektu)"
+    fix = f"{ENV_SETUP_HINT} --project (plan; instalacja po zgodzie użytkownika)"
+    installed = installed_packages(env)
+    if installed is None:
+        return [Check(section, WARN, "Biblioteki Pythona", f"{where}: nie znaleziono katalogu site-packages", fix)]
+    python_version = env_python_version(env)
+    missing: list[str] = []
+    wrong: list[str] = []
+    skipped = 0
+    checked: set[str] = set()
+    for requirement in requirements:
+        applies = marker_applies(requirement.marker, python_version)
+        if applies is None:
+            skipped += 1
+        if not applies:
+            continue
+        key = normalize(requirement.name)
+        checked.add(key)
+        version = installed.get(key)
+        if version is None:
+            if requirement.name not in missing:
+                missing.append(requirement.name)
+        elif requirement.spec and satisfies(version, requirement.spec) is False:
+            wrong.append(f"{requirement.name} {version} (wymagane {requirement.spec}, {requirement.source})")
+    checks = []
+    if missing:
+        checks.append(Check(section, WARN, "Biblioteki Pythona", f"{where}: brak {len(missing)} z {len(checked)} "
+                            f"wymaganych ({source}): {listed(missing)}", fix))
+    if wrong:
+        checks.append(Check(section, WARN, "Wersje bibliotek Pythona", f"{where}: {len(wrong)} niezgodnych z "
+                            f"wymaganiami: {listed(wrong)}", fix))
+    if not missing and not wrong:
+        checks.append(Check(section, OK, "Biblioteki Pythona", f"{where}: wszystkie {len(checked)} wymaganych "
+                            f"({source}) są zainstalowane w zgodnych wersjach"))
+    if skipped:
+        checks.append(Check(section, INFO, "Biblioteki Pythona z warunkiem", f"pominięto {skipped} z warunkiem, którego doctor "
+                            "nie ocenia (np. extra)"))
+    return checks
+
+
+def node_satisfies(installed: str, spec: str) -> bool | None:
+    """Wersja dokładna, ^ i ~; inne zakresy npm (||, x, tagi, adresy) nie są oceniane."""
+    match = re.match(r"^\s*([\^~=]?)v?(\d+)\.(\d+)\.(\d+)\s*$", spec)
+    found = re.match(r"^(\d+)\.(\d+)\.(\d+)", installed)
+    if not match or not found:
+        return None
+    want = tuple(int(x) for x in match.group(2, 3, 4))
+    have = tuple(int(x) for x in found.groups())
+    if match.group(1) in ("", "="):
+        return have == want
+    if have < want:
+        return False
+    if match.group(1) == "~":
+        return have[:2] == want[:2]
+    significant = 0 if want[0] else 1 if want[1] else 2  # ^0.2.3 trzyma 0.2.x, ^0.0.3 trzyma 0.0.3
+    return have[:significant + 1] == want[:significant + 1]
+
+
+def check_project_node(base: Path) -> list[Check]:
+    section = "Środowisko projektu"
+    manifest = base / "package.json"
+    if not manifest.is_file():
+        return []
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as error:
+        return [Check(section, WARN, "Biblioteki Node.js", f"{manifest}: nie można odczytać ({error})")]
+    deps = {name: str(spec) for key in NODE_DEP_KEYS for name, spec in (data.get(key) or {}).items()}
+    if not deps:
+        return []
+    lock = (base / "package-lock.json").is_file()
+    fix = "npm ci (z package-lock.json; uruchamia użytkownik)" if lock else "npm install (uruchamia użytkownik)"
+    modules = base / "node_modules"
+    if not modules.is_dir():
+        return [Check(section, WARN, "Biblioteki Node.js", f"{len(deps)} zależności w package.json, brak katalogu "
+                      "node_modules", fix)]
+    missing, wrong = [], []
+    for name, spec in deps.items():
+        package = modules / name / "package.json"
+        if not package.is_file():
+            missing.append(name)
+            continue
+        try:
+            version = str(json.loads(package.read_text(encoding="utf-8-sig")).get("version", ""))
+        except (OSError, ValueError):
+            continue
+        if node_satisfies(version, spec) is False:
+            wrong.append(f"{name} {version} (wymagane {spec})")
+    checks = []
+    if missing:
+        checks.append(Check(section, WARN, "Biblioteki Node.js", f"brak {len(missing)} z {len(deps)} w node_modules: "
+                            f"{listed(missing)}", fix))
+    if wrong:
+        checks.append(Check(section, WARN, "Wersje bibliotek Node.js", f"{len(wrong)} niezgodnych z package.json: "
+                            f"{listed(wrong)}", fix))
+    if not missing and not wrong:
+        checks.append(Check(section, OK, "Biblioteki Node.js", f"wszystkie {len(deps)} zależności z package.json są "
+                            "w node_modules"))
+    return checks
+
+
+def check_project_environment(base: Path | None = None) -> list[Check]:
+    base = (base or Path.cwd()).resolve()
+    checks = check_project_python(base) + check_project_node(base)
+    return checks or [Check("Środowisko projektu", INFO, "Biblioteki projektu", f"{base}: brak requirements*.txt, "
+                            "pyproject.toml i package.json (nie ma czego sprawdzać)")]
+
+
+def flowkit_library(name: str) -> str | None:
+    import importlib.metadata as metadata
+
+    try:
+        return metadata.version(name)
+    except metadata.PackageNotFoundError:
+        return None
+
+
 def check_tools() -> list[Check]:
+    """Biblioteki FlowKit z runtime/requirements/docs.txt w Pythonie, którym działa FlowKit."""
     section = "Narzędzia"
-    has = {name: importlib.util.find_spec(module) is not None
-           for name, module in (("python-docx", "docx"), ("pyyaml", "yaml"), ("pypdf", "pypdf"))}
+    fix = f"{ENV_SETUP_HINT} --flowkit docs"
     pandoc = shutil.which("pandoc") is not None
-    checks = [Check(section, OK if has["python-docx"] or pandoc else WARN, "Zapis DOCX",
-                    "python-docx" if has["python-docx"] else "Pandoc" if pandoc else "brak silnika DOCX",
-                    "" if has["python-docx"] or pandoc else "flowkit_exec.py --role orchestrator -- env-setup --flowkit docs")]
-    for name, purpose, fix in (("pyyaml", "diagramy skilla PT/PRD", "flowkit_exec.py --role orchestrator -- env-setup --flowkit docs"),
-                               ("pypdf", "odczyt PDF", "flowkit_exec.py --role orchestrator -- env-setup --flowkit docs")):
-        checks.append(Check(section, OK if has[name] else WARN, name, purpose if has[name] else f"brak — {purpose}",
-                            "" if has[name] else fix))
+    wanted = [r.name for r in read_requirements_file(fx.REQUIREMENTS_DIR / "docs.txt", fx.REQUIREMENTS_DIR, set())]
+    checks: list[Check] = []
+    for name in wanted:
+        version = flowkit_library(name)
+        purpose = FLOWKIT_LIBRARIES.get(normalize(name), "biblioteka FlowKit")
+        if version:
+            checks.append(Check(section, OK, name, f"{version} — {purpose}"))
+        elif normalize(name) == "python-docx" and pandoc:
+            checks.append(Check(section, INFO, name, f"brak — {purpose} działa przez Pandoc"))
+        else:
+            checks.append(Check(section, WARN, name, f"brak — {purpose}", fix))
+    checks.insert(0, Check(section, OK if all(c.status != WARN for c in checks) else WARN, "Biblioteki FlowKit",
+                           f"Python FlowKit {sys.executable}: " + ("komplet z runtime/requirements/docs.txt"
+                           if all(c.status != WARN for c in checks) else "brakuje części bibliotek (szczegóły niżej)"),
+                           "" if all(c.status != WARN for c in checks) else fix))
     if not pii_guard.disabled():
         available, detail = pii_guard.presidio_available()
         checks.append(Check(section, OK if available else INFO, "Presidio (PII)",
                             f"model spaCy {detail}" if available else f"{detail}; anonimizacja działa na regułach (bez NER)",
-                            "" if available else "flowkit_exec.py --role orchestrator -- env-setup --flowkit pii"))
-    optional = [tool for tool in ("mmdc", "rsvg-convert", "terraform", "helm", "kubectl", "docker") if shutil.which(tool)]
+                            "" if available else f"{ENV_SETUP_HINT} --flowkit pii"))
+    engines = [f"{name} ({purpose})" for name, purpose in OPTIONAL_ENGINES if flowkit_library(name)]
+    checks.append(Check(section, INFO, "Silniki opcjonalne", ", ".join(engines) or "brak (SVG do PNG przez "
+                        "rsvg-convert albo bez obrazów)"))
+    optional = [tool for tool in ("pandoc", "mmdc", "rsvg-convert", "terraform", "helm", "kubectl", "docker")
+                if shutil.which(tool)]
     checks.append(Check(section, INFO, "Narzędzia opcjonalne", ", ".join(optional) or "brak (sprawdzenia dostaną NOT_RUN)"))
     return checks
 
 
 def collect() -> list[Check]:
-    return check_installation() + check_security() + check_configuration() + check_tools()
+    return check_installation() + check_security() + check_configuration() + check_project_environment() + check_tools()
 
 
 # --- Wynik -----------------------------------------------------------------------------
@@ -474,7 +815,7 @@ def main(argv: list[str] | None = None) -> int:
     checks = collect()
     if args.role:
         checks += role_view(args.role)
-    checks.sort(key=lambda c: ["Instalacja", "Bezpieczeństwo", "Konfiguracja", "Narzędzia"].index(c.section))
+    checks.sort(key=lambda c: SECTIONS.index(c.section))
     if args.json:
         print(json.dumps({"version": fx.VERSION, "checks": [asdict(c) for c in checks]}, ensure_ascii=False, indent=2))
     else:

@@ -305,6 +305,8 @@ Agent wykonuje te polecenia sam, zamiast odsyłać je do czatu. Wpisy otwierają
 - Python używany przez hooki (w Windows wykrywa alias Microsoft Store);
 - plik zgód: składnię z numerem linii, nieznane nazwy ról z podpowiedzią, pominięte wpisy z powodem i uprawnienia pliku;
 - zapis dziennika audytu, katalogi z `FLOWKIT_EXTRA_PATHS` i silnik DOCX;
+- biblioteki FlowKit z `runtime/requirements/docs.txt` w Pythonie, którym działa FlowKit;
+- biblioteki projektu w katalogu, z którego uruchamiasz `doctor`. Porównuje `requirements*.txt` albo `pyproject.toml` ze środowiskiem projektu (`.venv`, `venv`, `env`, `FLOWKIT_PYTHON`), a `package.json` z `node_modules`. Pokazuje brakujące pakiety i wersje niezgodne z wymaganiami. Nie uruchamia pip ani npm i nie łączy się z siecią. Naprawę planuje `env-setup --project`, a instalacja rusza dopiero po zgodzie użytkownika;
 - ochronę danych osobowych: tryb `FLOWKIT_PII`, strefę (plik `.ignore`, wykluczenie z gita), uprawnienia sejfu i Presidio.
 
 Każdy problem ma podpowiedź „→”. Kod wyjścia 1 oznacza błędy, a `--json` daje wynik do skryptów, `--role <rola>` pokazuje zgody aktywne dla roli. Lista poleceń roli: `flowkit_exec.py --role <rola> -- help`.

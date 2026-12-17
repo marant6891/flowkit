@@ -6,6 +6,8 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [1.11.0] — 2026-12-17
+
 ### Dodano
 
 - **PT/PRD: zrzut i grafiki do makiety na starcie (`flowkit-client-pt-prd-writer` 3.13)**: przy zmianie ekranu

@@ -134,7 +134,8 @@ SKILL_SCRIPTS = {
     "flowkit-client-message-editor": {"check_message.py"},
     "flowkit-client-solution-docs-writer": {"check_user_docs.py", "check_coverage.py", "make_client_version.py"},
     # osv_check.py wysyła do api.osv.dev nazwy i wersje pakietów; render_report.py zapisuje raport HTML.
-    "flowkit-devops-security-audit": {"inventory_versions.py", "osv_check.py", "render_report.py"},
+    "flowkit-devops-security-audit": {"inventory_versions.py", "osv_check.py", "render_report.py",
+                                      "agent_config_check.py"},
 }
 # Skrypty kontrolne, które tylko czytają pliki: Verifier uruchamia je w audycie, ale nie generuje ani nie wstawia diagramów.
 READONLY_SKILL_SCRIPTS = {
@@ -143,7 +144,7 @@ READONLY_SKILL_SCRIPTS = {
     "flowkit-sql-data-assistant": {"check_sql.py"},
     "flowkit-client-message-editor": {"check_message.py"},
     "flowkit-client-solution-docs-writer": {"check_user_docs.py", "check_coverage.py"},
-    "flowkit-devops-security-audit": {"inventory_versions.py"},
+    "flowkit-devops-security-audit": {"inventory_versions.py", "agent_config_check.py"},
 }
 ROLE_SKILL_SCRIPTS = {"orchestrator": SKILL_SCRIPTS, "analyst": SKILL_SCRIPTS, "verifier": READONLY_SKILL_SCRIPTS}
 SKILL_SCRIPT_ROLES = set(ROLE_SKILL_SCRIPTS)

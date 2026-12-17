@@ -385,11 +385,15 @@ Interesują mnie głównie zależności produkcyjne i obrazy Docker. Raport do a
 4. Gdy masz zainstalowane `npm audit`, `pip-audit`, `dotnet list package --vulnerable`, `osv-scanner` lub
    `trivy fs`, skill uruchamia je dodatkowo. Brak narzędzia to `NOT_RUN`. Skill niczego nie instaluje i nie
    wpisuje CVE z pamięci.
-5. Naprawy dostają priorytet `P1`/`P2`/`P3`, wersję docelową i ryzyko łamiących zmian.
+5. Skrypt `agent_config_check.py` (tylko odczyt, bez sieci) sprawdza konfigurację agentów AI w repozytorium:
+   `.claude/settings*.json`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md`, agentów i polecenia z `.claude/`. Zgłasza
+   zgody na dowolne polecenia, tryb `bypassPermissions`, serwery MCP bez przypiętej wersji, hooki wysyłające dane,
+   sekrety wpisane wprost i ukryte znaki Unicode. Sekret podaje jako plik i linię, bez wartości.
+6. Naprawy dostają priorytet `P1`/`P2`/`P3`, wersję docelową i ryzyko łamiących zmian.
 
 **Wynik:** raport Markdown (domyślnie `agent-context/AUDYT_BEZP_<repo>_<data>.md`) i jego czytelna wersja HTML
-obok (`render_report.py`): podsumowanie z liczbami, tabela wersji, tabela podatności, lista napraw i lista
-tego, czego nie sprawdzono. HTML to jeden plik bez zasobów z sieci, z filtrem i sortowaniem tabel.
+obok (`render_report.py`): podsumowanie z liczbami, tabela wersji, tabela podatności, konfiguracja agentów AI,
+lista napraw i lista tego, czego nie sprawdzono. HTML to jeden plik bez zasobów z sieci, z filtrem i sortowaniem tabel.
 
 **Repozytorium spoza katalogu roboczego:** executor czyta tylko katalog roboczy. Uruchom sesję w audytowanym
 repozytorium albo dopisz jego ścieżkę do zmiennej `FLOWKIT_EXTRA_PATHS` przed startem sesji:

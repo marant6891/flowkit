@@ -6,6 +6,11 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Naprawiono
+
+- **`plain-check` nie zgłasza znaczników luk**: `DO POTWIERDZENIA` i `DO UZUPEŁNIENIA`, których wymagają skille, nie są
+  już ostrzeżeniem o wielkich literach (NS-4) ani o skrócie bez rozwinięcia (PL-S4).
+
 ## [1.11.0] — 2026-12-17
 
 ### Dodano

@@ -132,6 +132,12 @@ komponent). Szkic pokazuje układ i grafiki aplikacji, ale nie wygląd ekranu: k
   ukrywa podpis grafiki (np. logo). Bez pliku kontrolka jest ramką z nazwą.
 - Sekcja, której nazwy nie ma na ekranie, ma pusty `label`: nie wymyślaj nazw sekcji. Sekcja tylko z przycisków
   i grafik (np. pasek flag) może mieć do 6 kolumn.
+- **Aplikacja mobilna** (Android, iOS, widok mobilny): `screen.device: mobile` rysuje ekran w obudowie telefonu,
+  w pionie. Kolory z kodu (tło, przycisk główny, pola) podaj w `screen.style` (`page`, `primary`, `field`).
+  Pole z podpowiedzią w środku (Android `android:hint`) ma `hint: true`, a ikona przy polu: `icon` (PNG)
+  i `icon_fill` (kolor tła ikony z kodu). Przycisk na całą szerokość: `stretch: true`, w kolorze głównym:
+  `variant: primary`.
+- Kilka elementów jednej sekcji z tą samą zmianą (np. pasek flag) dostaje wspólną plakietkę pod sekcją.
 - Zasady elementów nowych i zmienionych (`status`, `requirement`, `placement`) są takie same jak na zrzucie.
 - Gdy zrzut się pojawi, zastąp szkic makietą na zrzucie.
 

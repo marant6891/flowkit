@@ -48,6 +48,8 @@ SCREEN_BASES = {"screenshot", "code"}
 CODE_SKETCH_TEXT = "Szkic na podstawie kodu ekranu"
 # Sekcja złożona wyłącznie z przycisków i grafik (np. pasek flag) może mieć do 6 kolumn.
 COMPACT_TYPES = {"button", "image"}
+# Urządzenie makiety bez zrzutu: okno (desktop) albo telefon (mobile).
+SCREEN_DEVICES = {"desktop", "mobile"}
 REQUIREMENT_RE = re.compile(r"^[A-Z]{1,6}-\d{1,4}$")
 MOCKUP_BADGES = {"new": "Nowe", "changed": "Zmiana"}
 
@@ -126,6 +128,18 @@ def screen_image(model: dict) -> Path | None:
 def screen_basis(model: dict) -> str:
     screen = model.get("screen") if isinstance(model.get("screen"), dict) else {}
     return str(screen.get("basis") or "screenshot")
+
+
+def screen_device(model: dict) -> str:
+    screen = model.get("screen") if isinstance(model.get("screen"), dict) else {}
+    return str(screen.get("device") or "desktop")
+
+
+def control_icon(model: dict, node: dict) -> Path | None:
+    """Ikona w polu z podpowiedzią (np. ikona użytkownika przy polu logowania) albo None."""
+    if not node.get("icon"):
+        return None
+    return Path(model.get("_dir") or ".") / str(node["icon"])
 
 
 def node_image(model: dict, node: dict) -> Path | None:
@@ -383,7 +397,19 @@ def _validate_mockup(model: dict, errors: list[str]) -> None:
             errors.append("szkic z kodu wymaga 'screen.code' (pliki widoku, z których odczytano ekran)")
         if CODE_SKETCH_TEXT.casefold() not in str(model.get("caption") or "").casefold():
             errors.append(f"szkic z kodu: podpis ('caption') musi zawierać „{CODE_SKETCH_TEXT}”")
+    if screen_device(model) not in SCREEN_DEVICES:
+        errors.append("makieta: 'screen.device' musi mieć wartość desktop albo mobile")
     for node in model.get("nodes") or []:
+        icon = control_icon(model, node)
+        if icon is not None:
+            if image is not None or not node.get("hint"):
+                errors.append(f"element '{node.get('id')}': 'icon' tylko w polu z 'hint: true' w makiecie bez zrzutu")
+            try:
+                image_size(icon)
+            except (OSError, ValueError) as exc:
+                errors.append(f"element '{node.get('id')}': ikona '{node['icon']}': {exc}")
+        if node.get("icon_fill") and not re.match(r"^#[0-9A-Fa-f]{6}$", str(node["icon_fill"])):
+            errors.append(f"element '{node.get('id')}': 'icon_fill' musi być kolorem #RRGGBB")
         if node.get("type") == "image":
             if image is not None:
                 errors.append(f"element '{node.get('id')}': 'image' tylko w makiecie bez zrzutu (grafika jest na zrzucie)")

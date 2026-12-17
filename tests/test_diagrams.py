@@ -403,6 +403,36 @@ class TestScreenMockupFromCode(unittest.TestCase):
         model["groups"][0]["label"] = ""
         self.assertIn("brak 'label'", " ".join(core.validate_model(model)))
 
+    def test_mobile_sketch_has_phone_frame_hint_fields_and_one_shared_badge(self):
+        model = self.model()
+        model["screen"].update({"device": "mobile", "style": {"page": "#FFFFFF", "primary": "#033789"}})
+        tiny_png(self.tmp / "ikona.png", width=48, height=48)
+        for node in model["nodes"]:
+            if node.get("group") == "flagi":
+                node["requirement"] = "FR-009"
+        model["nodes"].append({"id": "en", "label": "EN", "type": "image", "file": "lg_pl.png", "group": "flagi",
+                               "status": "changed", "requirement": "FR-009", "source": "SRC-001"})
+        field = next(n for n in model["nodes"] if n.get("type") == "text-field" and n.get("status", "existing") == "existing")
+        field.update({"hint": True, "icon": "ikona.png", "icon_fill": "#034694"})
+        model["nodes"].append({"id": "ok", "label": "Zaloguj", "type": "button", "variant": "primary", "stretch": True,
+                               "group": "flagi", "source": "SRC-001"})
+        self.assertEqual(core.validate_model(model), [])
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        svg = canvas.to_svg(model)
+        self.assertIn('rx="26"', svg)  # obudowa telefonu
+        self.assertGreaterEqual(canvas.height, 1.7 * gen.MOBILE_W)
+        self.assertEqual(svg.count("Zmiana · FR-009"), 1)  # dwie flagi, jedna wspólna plakietka
+        self.assertIn("#033789", svg)
+
+    def test_device_and_icon_rules(self):
+        model = self.model()
+        model["screen"]["device"] = "zegarek"
+        self.assertIn("desktop albo mobile", " ".join(core.validate_model(model)))
+        model = self.model()
+        model["nodes"][0]["icon"] = "lg_pl.png"
+        self.assertIn("'hint: true'", " ".join(core.validate_model(model)))
+
     def test_six_columns_only_for_buttons_and_graphics(self):
         model = self.model()
         model["groups"][0]["columns"] = 6

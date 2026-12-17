@@ -1,0 +1,68 @@
+diagram:
+  model_version: '1.0'
+  id: D-08
+  title: Edycja faktury po zmianie
+  type: screen-mockup
+  purpose: Miejsce pola Numer zamówienia na ekranie edycji faktury
+  caption: Ekran edycji faktury z nowym polem Numer zamówienia
+  explanation: fragment ekranu edycji faktury z nowym polem Numer zamówienia
+  alt: Sekcja Dane kontrahenta z polami Kontrahent, NIP i nowym polem Numer zamówienia; sekcja Pozycje faktury z tabelą pozycji i przyciskiem Dodaj pozycję.
+  source:
+    section: 8. Ekran edycji faktury
+  screen:
+    label: Faktura sprzedaży – edycja
+    source: SRC-005
+  groups:
+  - id: kontrahent
+    label: Dane kontrahenta
+    columns: 2
+    source: SRC-005
+  - id: pozycje
+    label: Pozycje faktury
+    columns: 2
+    source: SRC-005
+  nodes:
+  - id: kontrahent-pole
+    label: Kontrahent
+    type: select
+    group: kontrahent
+    source: SRC-005
+  - id: nip
+    label: NIP
+    type: text-field
+    group: kontrahent
+    source: SRC-005
+  - id: data
+    label: Data wystawienia
+    type: date
+    group: kontrahent
+    source: SRC-005
+  - id: numer-zamowienia
+    label: Numer zamówienia
+    type: text-field
+    group: kontrahent
+    status: new
+    requirement: FR-007
+    placement: marked
+    placement_source: SRC-005
+    source: SRC-006
+  - id: split
+    label: Mechanizm podzielonej płatności
+    type: checkbox
+    group: kontrahent
+    status: changed
+    requirement: FR-008
+    source: SRC-006
+  - id: tabela
+    label: Pozycje
+    type: table
+    group: pozycje
+    attributes: [Nazwa, Ilość, Cena netto, VAT]
+    source: SRC-005
+  - id: dodaj
+    label: Dodaj pozycję
+    type: button
+    group: pozycje
+    source: SRC-005
+  connections: []
+  remarks: []

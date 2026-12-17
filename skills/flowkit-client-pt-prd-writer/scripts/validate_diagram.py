@@ -17,7 +17,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diagram_core import (  # noqa: E402
-    ModelError, UNKNOWN, contrast, build_theme, load_model, sources_of, validate_model, visible_texts,
+    MOCKUP_TYPES, ModelError, UNKNOWN, contrast, build_theme, load_model, marked_elements, mockup_badge, screen_image,
+    sources_of, validate_model,
+    visible_texts,
 )
 from docx_support import open_document  # noqa: E402
 from export_diagram import open_browser  # noqa: E402
@@ -96,18 +98,29 @@ def check_against_document(model: dict, text: str, mode: str) -> list[str]:
     haystack = normalize(text)
     folded = " ".join(words(text))
     document_words = set(folded.split())
+    mockup = model.get("type") in MOCKUP_TYPES
+    if mockup:
+        # Elementy istniejące i sekcje pochodzą ze zrzutu ekranu (SRC); w tekście dokumentu muszą być
+        # elementy nowe i zmienione oraz ich wymagania.
+        for node in model.get("nodes") or []:
+            if node.get("status", "existing") != "existing" and str(node.get("requirement")) not in text:
+                errors.append(f"wymaganie {node.get('requirement')} elementu '{node.get('label')}' "
+                              "nie występuje w dokumencie")
     for node in model.get("nodes") or []:
+        if mockup and node.get("status", "existing") == "existing":
+            continue
         label = str(node.get("label", ""))
         pattern = r"(?<![^\W_])" + r"\s+".join(re.escape(w) for w in words(label)) + r"(?![^\W_])"
         if UNKNOWN not in label and not re.search(pattern, folded):
             errors.append(f"węzeł '{label}' nie występuje w tekście dokumentu")
     details = [("połączenie", c.get("label")) for c in model.get("connections") or []]
-    details += [("grupa", g.get("label")) for g in model.get("groups") or []]
+    details += [("grupa", g.get("label")) for g in model.get("groups") or [] if not mockup]
     details += [("rola", l.get("label")) for l in model.get("lanes") or []]
     details += [("adnotacja", a.get("text")) for a in model.get("annotations") or []]
     for node in model.get("nodes") or []:
         details += [("opis węzła", node.get("sublabel")), ("data", node.get("date"))]
-        details += [("atrybut", a) for a in node.get("attributes") or []]
+        if not (mockup and node.get("status", "existing") == "existing"):
+            details += [("atrybut", a) for a in node.get("attributes") or []]
     for kind, value in details:
         for word in missing_words(str(value or ""), document_words):
             errors.append(f"{kind} '{value}': słowo '{word}' nie występuje w dokumencie")
@@ -116,7 +129,11 @@ def check_against_document(model: dict, text: str, mode: str) -> list[str]:
         errors.append(f"sekcja źródłowa '{section}' nie istnieje w dokumencie")
     if mode == "working":
         elements = list(model.get("nodes") or []) + list(model.get("connections") or []) + list(model.get("remarks") or [])
-        for ref in sorted({r for e in elements for r in sources_of(e)}):
+        refs = {r for e in elements for r in sources_of(e)}
+        refs |= {str(n["placement_source"]) for n in model.get("nodes") or [] if n.get("placement_source")}
+        if isinstance(model.get("screen"), dict):
+            refs |= set(sources_of(model["screen"]))
+        for ref in sorted(refs):
             if ref not in text:
                 errors.append(f"oznaczenie {ref} nie występuje w dokumencie")
     return errors
@@ -148,6 +165,14 @@ def validate_one(path: Path, text: str | None, mode: str) -> tuple[dict | None, 
     nodes, conns = len(model.get("nodes") or []), len(model.get("connections") or [])
     if nodes > 12 or conns > 16:
         warnings.append(f"duża gęstość ({nodes} elementów, {conns} połączeń): rozważ podział na przegląd i szczegóły")
+    if model.get("type") in MOCKUP_TYPES:
+        # Szkic: elementy jednej sekcji z tą samą zmianą (wspólna plakietka) to jedna zmiana.
+        sketch = screen_image(model) is None
+        changed = len({(n.get("group"), mockup_badge(n)) if sketch else n.get("id") for n in marked_elements(model)})
+        if nodes > 16:
+            warnings.append(f"makieta ma {nodes} elementów: pokaż tylko fragment ekranu wokół zmiany")
+        if changed > 3:
+            warnings.append(f"makieta wyróżnia {changed} elementy: rozważ osobne makiety dla każdej zmiany")
     if sum(1 for n in model.get("nodes") or [] if n.get("focus")) > 2:
         errors.append("więcej niż 2 elementy wyróżnione akcentem: diagram traci punkt skupienia")
     if not visible_texts(model):

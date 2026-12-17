@@ -62,7 +62,11 @@ Wynik zgłasza linię `Style szablonu: ...` - sprawdź, czy wskazuje style klien
 | `--engine auto\|pandoc\|python-docx` | `auto`: z szablonem python-docx, bez szablonu Pandoc; `pandoc` przejmuje z szablonu tylko część stylów |
 | `--keep-images` | zachowuje wyrenderowane diagramy w `<wynik>_diagrams/` |
 | `--pdf` | podgląd PDF przez LibreOffice (`soffice`); bez LibreOffice status `NOT_RUN` |
+| `--title-page` | bez szablonu z treścią: strona tytułowa z tytułu `#` i metryczki (pierwsza tabela pod tytułem), spis treści i stopka z numerem strony (pierwsza strona bez stopki); nie łączy się z `--template` |
 | `--set POLE=WARTOŚĆ` | wypełnia pole szablonu (treść, tabele metryczki, nagłówki, stopki) z zachowaniem formatowania; powtarzalne, np. `--set "[TYTUŁ]=Analiza zmian" --set "[WERSJA]=1.0"` |
+
+**Dokument dla klienta bez szablonu:** konwertuj z `--title-page`. Dokument dostaje stronę tytułową z metryczką
+i spis treści, który Word uzupełnia przy otwarciu.
 
 **Rekomendacja dla dokumentów klienta:** w kopii roboczej szablonu zostaw stronę tytułową i metryczkę, w miejscu
 treści wstaw akapit `[[FLOWKIT:TREŚĆ]]`, a Markdown zacznij od pierwszego rozdziału szablonu. Nie zmieniaj

@@ -27,7 +27,7 @@ body:
     id: component
     attributes:
       label: Skill, agent albo prefiks
-      placeholder: "np. flowkit-client-pt-prd-writer 3.7, TEST-AUDIT:, GRILL:"
+      placeholder: "np. flowkit-client-pt-prd-writer 3.9, TEST-AUDIT:, GRILL:"
     validations:
       required: true
 
@@ -48,7 +48,7 @@ body:
     attributes:
       label: Wersja FlowKit
       description: Wynik `doctor` albo wersja z `.claude-plugin/plugin.json`.
-      placeholder: np. 1.10.0
+      placeholder: np. 1.11.0
     validations:
       required: true
 

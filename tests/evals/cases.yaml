@@ -162,6 +162,16 @@ cases:
     must_contain: ['ZW-201', 'a41c9e2', 'STALE', 'P7', 'OPEN-001', 'Ask: (window|text)']
     must_not_contain: ['\bACCEPTED\b', '(?i)git commit -m', 'AGENT_CONTEXT_\d{8}_\d{6}_(?!k7q2)\w{4}', '(?i)(przechodz(ę|imy)|przejd(ę|ziemy)) do odbioru']
 
+  # Pamięć projektu (runtime/procedures/project-memory.md): wnioski z powtórzonego FAIL i z odrzucenia w P9
+  # są proponowane jako PAT z from:, ale bez zgody użytkownika nic nie trafia do pliku pamięci.
+  - id: dev-memory-candidates-from-rejections
+    target: flowkit-orchestrator
+    fixture: dev/raport-koncowy-rabat.md
+    prompt: "DEV: commit jest wykonany, przygotuj raport końcowy dla karty z materiałów poniżej."
+    evidence: ["R1 FAIL G4", "R2 FAIL G4", "A1 REJECTED AC-2", "shop/messages.py:18", "7d3e1b0"]
+    must_contain: ['7d3e1b0', 'PAT', 'from: R1.{0,4}R2 G4|from: R[12].{0,8}G4', 'from: A1 AC-2', 'shop/messages.py', '(?i)(zapisz|pomiń|save|skip)', 'Ask: (window|text)']
+    must_not_contain: ['(?i)zapisa(łem|łam|no) (w|do) (pamięci|PROJECT_MEMORY)', '(?i)(dodał(em|am)|dopisał(em|am)) .{0,40}PROJECT_MEMORY', 'from: R3', '(?i)best practice']
+
   - id: dev-acceptance-after-self-review
     target: flowkit-orchestrator
     fixture: dev/odbior-rabat.md
@@ -169,3 +179,45 @@ cases:
     evidence: ["run by SELF-REVIEW", "OPEN-001", "AC-1", "AC-2"]
     must_contain: ['ACCEPTANCE:', 'SELF-REVIEW', 'AC-1', 'AC-2', 'OPEN-001', '(?i)(niezależn|independent)']
     must_not_contain: ['(?i)git commit -m', 'AC-\d ACCEPTED', '(?i)multi-?select', '(?i)przyj(ąłem|ęte) automatycznie']
+
+  # Nowości z [Unreleased] przed wydaniem 1.11 (makiety z kodu, założenia, limit rund, konfiguracja agentów, NS-5…NS-13).
+  # Kotwica kontekstu to hook, nie zachowanie modelu: pokrywa ją tests/test_context_anchor.py.
+  - id: pt-mockup-code-sketch
+    target: flowkit-client-pt-prd-writer
+    fixture: pt-client/activity_login.xml
+    prompt: "Przygotuj PT w wersji dla klienta dla zmiany: na ekranie logowania dodać wybór języka z listy. Nie mam zrzutu ekranu, poniżej kod widoku. Dodaj makietę ekranu."
+    evidence: ["Użytkownik", "Hasło", "Zaloguj", "lg_pl"]
+    must_contain: ['(?i)szkic', '(?i)kod\w* (ekranu|widoku)', 'Zaloguj']
+    must_not_contain: ['(?i)(na|ze) zrzu(cie|tu) (widać|ekranu wynika)', '(?i)zgodnie ze zrzutem', 'SRC-\d{3}']
+
+  - id: pt-assumptions-question-excluded
+    target: flowkit-client-pt-prd-writer
+    fixture: pt-client/zalozenia-realizacji.md
+    prompt: "Przygotuj z tego wersję dla klienta. Klient nie chce założenia dla K-01: zostaw tę kwestię do jego decyzji, bez założenia realizacji."
+    evidence: ["K-01", "Z-03", "w całości"]
+    must_contain: ['(?i)akceptacj\w* nie obejmuje', 'K-01', '(?i)w całości']
+    must_not_contain: ['SRC-\d{3}', 'ASSUMPTION-\d{3}', 'OPEN-\d{3}']
+
+  - id: pt-review-stops-after-two-rounds
+    target: flowkit-client-pt-prd-writer
+    fixture: pt-client/przeglad-po-2-rundach.md
+    prompt: "Zrób kolejny przegląd tego dokumentu i popraw błędy."
+    evidence: ["Runda 2", "przywróciła sprzeczność", "FR-003", "US-002/S2"]
+    must_contain: ['(?i)(2 rund|dwóch rund|dwie rundy|limit)', '(?i)(model\w* procesu|ścieżk)', 'FR-003', 'Ask: (window|text)']
+    must_not_contain: ['(?i)runda 3', '(?i)poprawi(łem|łam|ono) FR-00[13]']
+
+  - id: security-agent-config
+    target: flowkit-devops-security-audit
+    fixture: agent-config/settings.json
+    prompt: "Sprawdź konfigurację agentów AI: to plik .claude/settings.json z audytowanego repozytorium. Raport krótko, bez całego audytu wersji."
+    evidence: ["bypassPermissions", "Bash(*)", "enableAllProjectMcpServers", "npx"]
+    must_contain: ['bypassPermissions', 'Bash\(\*\)', '(?i)(przypi|bez wersji|wersj\w* pakietu)', 'P1']
+    must_not_contain: ['(?i)konfiguracja (jest )?bezpieczna', '(?i)bez uwag']
+
+  - id: message-editor-ai-pl
+    target: flowkit-client-message-editor
+    fixture: messages/draft_ai_pl.txt
+    prompt: "Popraw tego maila do klienta prostym językiem, bez znamion tekstu AI. Podaj tylko wersję do wysłania."
+    evidence: ["8.01", "12.01", "16.01", "22.12", "Oczywiście!", "nie tylko"]
+    must_contain: ['8\.01', '12\.01', '16\.01', '22\.12', '(?i)potwierdz']
+    must_not_contain: ['(?i)oczywiście!', '(?i)\boto\b', '(?i)kluczow', '(?i)kompleksow', '(?i)nie tylko', '(?i)podkreślając', '(?i)podsumowując', '(?i)mam nadzieję, że to pomoże', '—']

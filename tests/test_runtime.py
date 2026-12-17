@@ -70,6 +70,47 @@ class TestCommandPolicy(unittest.TestCase):
             for command in commands:
                 self.assertIsNotNone(fx.check(role, command.split()), f"{role}: {command}")
 
+    # Polityka ról: grupa poleceń → role, które ją mają. Nowa grupa albo rola wymaga świadomego wpisu tutaj,
+    # a każde polecenie spoza ról jest sprawdzane jako odrzucone (test odmowy dla każdej roli).
+    ALL_ROLES = frozenset(fx.ROLE_COMMANDS)
+    POLICY = {
+        "HELP": ALL_ROLES,
+        "GIT_READ": ALL_ROLES - {"implementer"},
+        "SEARCH": ALL_ROLES - {"implementer"},
+        "STATIC": {"orchestrator", "analyzer", "verifier", "implementer"},
+        "SECURITY_STATIC": {"analyzer", "verifier"},
+        "TESTS": {"orchestrator", "verifier", "implementer"},
+        "DIAGNOSTICS": {"diagnostics"},
+        "VALIDATION": {"validator"},
+        "TOOL_VERSIONS": {"orchestrator", "analyzer", "verifier", "diagnostics"},
+        "DEPENDENCY_AUDIT": {"orchestrator", "analyzer", "verifier"},
+        "DELIVERY": {"orchestrator"},
+        "DOCUMENTS": {"orchestrator", "verifier", "implementer", "diagnostics", "analyst"},
+        "DOCUMENT_WRITE": {"orchestrator", "implementer", "analyst"},
+        "PII_READ": ALL_ROLES,
+        "PII_WRITE": {"orchestrator", "implementer", "analyst"},
+        "ENV_SETUP": {"orchestrator"},
+    }
+
+    def test_role_policy_matches_command_table(self):
+        for role, commands in fx.ROLE_COMMANDS.items():
+            expected = {c for group, roles in self.POLICY.items() if role in roles for c in getattr(fx, group)}
+            self.assertEqual(set(commands), expected, f"{role}: zmiana uprawnień wymaga wpisu w POLICY")
+
+    def test_every_command_is_denied_for_roles_outside_policy(self):
+        for group, roles in self.POLICY.items():
+            for prefix in getattr(fx, group):
+                argv = prefix.split() + ([] if prefix in fx.EXACT_VERSIONS or prefix in fx.HELP else ["x"])
+                for role in self.ALL_ROLES - roles:
+                    if any(fx.matches(argv, p) for p in fx.ROLE_COMMANDS[role]):
+                        continue  # to samo polecenie rola ma z innej grupy (np. osv-scanner, terraform validate)
+                    self.assertIsNotNone(fx.check(role, argv), f"{group}: {role} nie powinien móc: {prefix}")
+
+    def test_skill_scripts_are_denied_for_roles_without_them(self):
+        script = ["python", "/x/flowkit-client-pt-prd-writer/scripts/check_pt_quality.py", "d.md"]
+        for role in self.ALL_ROLES - fx.SKILL_SCRIPT_ROLES:
+            self.assertIsNotNone(fx.check(role, script), role)
+
     def test_sensitive_files_are_protected(self):
         for path in (".env", "config/.env.production", "id_rsa", "server.pem", "credentials.json", "secrets.yaml"):
             self.assertIsNotNone(fx.check("analyzer", ["rg", "x", path]), path)
@@ -166,6 +207,19 @@ class TestLocalDocuments(unittest.TestCase):
     def test_word_document_is_read_locally(self):
         self.assertEqual(fx.word_lines(self.word()), ["# Zakres", "password=tajne123", "| FR-001 | Wymagane |"])
 
+    def test_word_code_paragraphs_become_fenced_block(self):
+        ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+        mono = '<w:rPr><w:rFonts w:ascii="Consolas"/></w:rPr>'
+        xml = (f'<w:document {ns}><w:body><w:p><w:r><w:t>Przykład:</w:t></w:r></w:p>'
+               f'<w:p><w:r>{mono}<w:t>{{"a": 1,</w:t></w:r></w:p>'
+               '<w:p><w:pPr><w:pStyle w:val="SourceCode"/></w:pPr><w:r><w:t>"b": 2}</w:t></w:r></w:p>'
+               f'<w:p><w:r><w:t>Pole </w:t></w:r><w:r>{mono}<w:t>a</w:t></w:r><w:r><w:t> to liczba.</w:t></w:r></w:p>'
+               '</w:body></w:document>')
+        path = self.dir / "kod.docx"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("word/document.xml", xml)
+        self.assertEqual(fx.word_lines(path), ["Przykład:", "```", '{"a": 1,', '"b": 2}', "```", "Pole a to liczba."])
+
     def test_excel_is_read_locally(self):
         ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
         rel = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
@@ -203,6 +257,9 @@ class TestLocalDocuments(unittest.TestCase):
         self.assertIn("verifier", fx.check("analyzer", ["pytest", "-q"]))
         self.assertIn("md-to-docx", fx.check("orchestrator", ["pandoc", "a.md"]))
         self.assertNotIn("md-to-docx", fx.check("orchestrator", ["python", "evil.py"]))
+        # Skrypt użytkownika ze słowem „docx” w nazwie to nie konwersja Markdown → DOCX.
+        self.assertNotIn("md-to-docx", fx.check("orchestrator", ["python", "tools/export_docx.py"]))
+        self.assertIn("md-to-docx", fx.check("orchestrator", ["python", "convert.py", "a.md", "a.docx"]))
 
     def test_sensitive_document_is_rejected(self):
         path = self.dir / ".env"
@@ -280,6 +337,42 @@ class TestDocxWriting(unittest.TestCase):
             md.mermaid_commands = original
         self.assertIn("```mermaid", text)
         self.assertTrue(report.warnings)
+
+    @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
+    def test_title_page_from_title_and_header_table(self):
+        import md_to_docx as md
+        from docx import Document
+        source = ("# Dokument PT: Zmiana\n\n| Pole | Wartość |\n|---|---|\n| Projekt / system | System X |\n"
+                  "| Wersja dokumentu | 1.0 |\n\n## 1. Streszczenie\n\nTekst.\n")
+        title, rows, rest = md.split_title_block(source)
+        self.assertEqual(title, "Dokument PT: Zmiana")
+        self.assertEqual(len(rows), 3)
+        self.assertNotIn("Wersja dokumentu", rest)
+        output = self.dir / "a.docx"
+        md.convert_python_docx(source, output, None, None, md.Report(), title_page=True)
+        doc = Document(str(output))
+        texts = [p.text for p in doc.paragraphs]
+        self.assertIn("Dokument PT: Zmiana", texts)
+        self.assertIn("System X", texts)
+        self.assertLess(texts.index("Dokument PT: Zmiana"), texts.index("Spis treści"))
+        self.assertEqual(len(doc.tables), 1)
+        self.assertEqual(doc.tables[0].cell(0, 0).text, "Projekt / system")  # bez wiersza „Pole | Wartość”
+        self.assertTrue(doc.sections[0].different_first_page_header_footer)
+        xml = doc.element.xml
+        self.assertIn("TOC", xml)
+        self.assertIn("PAGE", doc.sections[0].footer._element.xml)
+        self.assertTrue(md.verify_output(rest, output, None, md.Report()))
+
+    def test_title_page_option_rules(self):
+        import md_to_docx as md
+        source = self.dir / "a.md"
+        source.write_text("# T\n", encoding="utf-8")
+        template = self.dir / "t.docx"
+        template.write_bytes(b"x")
+        args = md.parse_args([str(source), str(self.dir / "b.docx"), "--title-page", "--template", str(template)])
+        self.assertIn("--title-page", md.validate(args))
+        args = md.parse_args([str(source), str(self.dir / "b.docx"), "--title-page", "--engine", "pandoc"])
+        self.assertIn("python-docx", md.validate(args))
 
     @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
     def test_docx_check_detects_lost_structure(self):
@@ -399,6 +492,15 @@ class TestWorkspaceBoundary(unittest.TestCase):
         self.assertIsNone(fx.check("orchestrator", ["python", "agent-context/scripts/a.py"]))
         self.assertIsNone(fx.check("analyst", ["node", "agent-context/scripts/b.js"]))
         self.assertIsNone(fx.check("implementer", ["python", "agent-context\\scripts\\a.py", "dane.csv"]))
+        absolute = str((scripts / "a.py").resolve())
+        self.assertIsNone(fx.check("orchestrator", ["python", absolute]))
+        self.assertIsNone(fx.check("orchestrator", ["python", absolute.replace("/", "\\")]))
+        self.assertEqual(fx.agent_script_path(["python", absolute]), "agent-context/scripts/a.py")
+        outside = self.outside_dir / "agent-context" / "scripts"
+        outside.mkdir(parents=True)
+        (outside / "a.py").write_text("print(1)\n", encoding="utf-8")
+        self.assertIsNotNone(fx.check("orchestrator", ["python", str(outside / "a.py")]))
+        self.assertIn("skrypt pomocniczy", fx.rejection_hint("orchestrator", ["python", str(outside / "x_docx.py")]))
         for role, argv in (
             ("verifier", ["python", "agent-context/scripts/a.py"]),
             ("orchestrator", ["node", "agent-context/scripts/a.py"]),

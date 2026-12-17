@@ -6,6 +6,119 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [1.11.0] — 2026-12-17
+
+### Dodano
+
+- **PT/PRD: zrzut i grafiki do makiety na starcie (`flowkit-client-pt-prd-writer` 3.13)**: przy zmianie ekranu
+  skill pyta w Etapie 1 o zrzut i grafiki do makiety, a w analizie kodu wypisuje zasoby graficzne zmienianego ekranu
+  i pokazuje je użytkownikowi przed pisaniem dokumentu. Od 3.14 metryczka i streszczenie zarządcze w wersji dla klienta
+  są bez odwołań do kwestii i założeń (`check_client_version.py` to sprawdza). Od 3.15 makieta bez zrzutu
+  jako szkic z kodu widoku (`screen.basis: code`), z grafikami aplikacji osadzanymi kontrolką `image`. Od 3.16 szkic
+  aplikacji mobilnej w obudowie telefonu (`screen.device: mobile`), z kolorami i ikonami z kodu. Od 3.17
+  dokument bez szablonu Word dostaje stronę tytułową i spis treści (`md-to-docx --title-page`).
+
+- **PT/PRD dla klienta (`flowkit-client-pt-prd-writer` 3.12)**: założenie realizacji dla każdej kwestii K-NN
+  (propozycja autora, gdy brak propozycji w materiałach) z kolumną sprawdzenia przy odbiorze, więc akceptacja dokumentu
+  w całości pozwala zrealizować całość. Wersja dla klienta bez elementów kodu (ścieżki plików, nazwy z kodu, klucze
+  uprawnień, adresy stron) poza sekcjami API i integracji. Przykład komunikatu JSON/XML wymaga tabeli opisu pól.
+  Makiety ekranu na wycinku prawdziwego zrzutu (szczegóły w CHANGELOG skilla).
+
+- **`read-document` i `plain-check` rozpoznają bloki kodu w DOCX**: akapity w stylu kodu albo pisane czcionką
+  o stałej szerokości (Consolas, Courier New…) trafiają do bloku ```` ``` ````, więc kontrola prostego języka nie liczy
+  przykładu JSON jako zdania.
+
+- **Audyt bezpieczeństwa sprawdza konfigurację agentów AI (`flowkit-devops-security-audit` 1.1)**: nowy skrypt
+  `agent_config_check.py` czyta `.claude/settings*.json`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md` oraz agentów
+  i polecenia z `.claude/` w audytowanym repozytorium. Zgłasza tryb `bypassPermissions`, zgody na dowolne
+  polecenia, automatyczne włączanie serwerów MCP, hooki wysyłające dane przez sieć, serwery `npx`/`uvx` bez
+  przypiętej wersji, sekrety wpisane wprost (plik i linia, bez wartości), ukryte znaki Unicode i instrukcje
+  pomijania zgód. Tylko odczyt, bez sieci; executor pozwala na niego także verifierowi.
+
+- **Doctor sprawdza `agent-context/` projektu**: czy git pomija ten katalog oraz czy w plikach zadań, pamięci
+  projektu i skryptach pomocniczych nie zostały sekrety (klucze prywatne, tokeny, hasła w przypisaniach, adresy
+  z hasłem). Wynik podaje plik, linię i typ wzorca, nigdy wartość. Wartości zastępcze (`[UKRYTO]`, pseudonimy
+  `PII_*`, `<...>`, `${VAR}`) nie są zgłaszane. Wzorce są wspólne z maskowaniem wyników w `flowkit_exec.py`.
+
+- **Pamięć projektu uczy się na błędach `DEV:`**: na końcu cyklu orkiestrator proponuje także wzorzec `PAT`
+  z polem `from:`, gdy linia bramki nie przeszła w dwóch lub więcej rundach z tego samego powodu albo użytkownik
+  odrzucił kryterium w P9 i podał powód. Reguła mówi, co robić następnym razem, a przykład wskazuje miejsce
+  poprawki. Zapis jak dotąd tylko za zgodą użytkownika. Nowy scenariusz oceny
+  `dev-memory-candidates-from-rejections` (`tests/evals/cases.yaml`).
+
+- **Kotwica kontekstu po kompaktacji rozmowy (Claude Code)**: nowy hook wtyczki `runtime/context_anchor.py`.
+  Przy zapisie pliku `agent-context/AGENT_CONTEXT_*.md` zapamiętuje, którego pliku używa sesja
+  (`agent-context/.sessions/`, wpisy starsze niż 14 dni są usuwane). Po kompaktacji rozmowy (`SessionStart`,
+  matcher `compact`) dodaje krótką notkę: ścieżka pliku, tryb, `Status:` karty `CHANGE`, otwarte `OPEN-NNN`
+  i linia `Memory:`. Orkiestrator wraca do tego samego pliku i etapu zamiast zaczynać od nowa. Sesje bez FlowKit
+  i zadania ze `status: done` nie dostają nic; hook nigdy nie blokuje pracy. Kompresja `AGENT_CONTEXT` nie
+  skraca już także otwartych `OPEN-NNN`, zatwierdzonych `DEC-NNN`/`ADR-N` ani linii `Memory:`.
+
+- **Przegląd PT/PRD bez pętli poprawek (`flowkit-client-pt-prd-writer` 3.11)**: przed poprawkami skill spisuje raz
+  model procesu (tabela ścieżek, stan obecny i docelowy). Kończy przegląd jedną listą ustaleń i sprawdza tylko
+  poprawione miejsca. Po 2 rundach zatrzymuje się i pyta użytkownika. Diagram procesu pokazuje jeden stan
+  („Stan obecny:” albo „Stan docelowy:”), a propozycja rozwiązania nie trafia na diagram stanu obecnego.
+  Orkiestrator: `DOC-AUDIT:` po poprawce sprawdza tylko wcześniejsze błędy i zmienione sekcje, bez trzeciej rundy.
+
+- **Założenia realizacji w PT/PRD (`flowkit-client-pt-prd-writer` 3.10)**: gdy dokument ma elementy do potwierdzenia,
+  powstaje rozdział „Założenia realizacji” z klauzulą akceptacji. Akceptacja dokumentu w całości zatwierdza założenia,
+  więc realizacja może ruszyć bez osobnego potwierdzania każdego punktu. Kwestie bez propozycji zostają w „Kwestiach
+  do wyjaśnienia” i nie są objęte akceptacją. `check_client_version.py` sprawdza klauzulę i formę założeń.
+
+- **Styl naturalny bez znamion tekstu AI (`plain-check`, standard `plain-language.md`)**: nowe reguły NS-5 do NS-13
+  dla tekstów po polsku i po angielsku, oparte na hasłach Wikipedii o wykrywaniu treści AI i „Signs of AI writing”.
+  Błędy: pozostałości rozmowy z czatem („Oczywiście!”, „Mam nadzieję, że to pomoże”, „I hope this helps”)
+  i niewidoczne znaki. Ostrzeżenia: „nie tylko…, ale także…”, doklejone imiesłowy z oceną („…, podkreślając”),
+  podsumowania na końcu sekcji, skupisko słów typowych dla AI (od 3 różnych w tekście) i jednakowa długość zdań
+  w prozie. NS-3 zna więcej formułek („odgrywa kluczową rolę”, „w dzisiejszym dynamicznym świecie”, „plays
+  a crucial role”). Reguły działają we wszystkich skillach, które uruchamiają `plain-check`. Standard mówi też
+  wprost, że reguły nie gwarantują wyniku detektora i że nie stosujemy sztuczek (literówki, znaki podobne do liter).
+
+- **Kontrola jakości dokumentu PT/PRD (`flowkit-client-pt-prd-writer` 3.8)**: skrypt
+  `scripts/check_pt_quality.py` sprawdza gotowy dokument `.md` lub `.docx` w wersji roboczej i dla klienta.
+  Błędy: ID w złym formacie lub zdefiniowane dwa razy, odwołania do ID bez definicji, puste komórki w wierszach
+  z ID, FR bez kryterium akceptacji (w wersji roboczej także bez źródła), user story bez scenariusza
+  Given-When-Then, placeholdery i komentarze szablonu, angielskie nazwy statusów. Uwagi: FR bez scenariusza
+  lub testu (`UNCOVERED`), test bez wymagania (`ORPHAN`), luki w numeracji, powtórzone scenariusze, za długie
+  streszczenie, wypełniacze, sformułowania bagatelizujące i objętość ponad limit. Skill uruchamia go przed
+  oddaniem dokumentu, a executor pozwala na to orkiestratorowi, analitykowi i verifierowi (tylko odczyt).
+  W dokumentach w szablonie klienta rozpoznaje kolumnę ID po nagłówku (także po kolumnie „Lp.”), a numeracji
+  klienta (np. `FR-01`) nie traktuje jak błędu: przy aktualizacji istniejącego dokumentu numeracja i układ tabel
+  zostają bez zmian.
+
+- **Makiety ekranu w dokumentach PT/PRD (`flowkit-client-pt-prd-writer` 3.9)**: nowy typ rysunku `screen-mockup`.
+  Ze zrzutu obecnego ekranu skill rysuje szkic fragmentu ekranu z wyróżnionym nowym lub zmienionym elementem
+  i plakietką z ID wymagania („Nowe · FR-003”). Miejsce nowego elementu ma pochodzenie: zaznaczone przez
+  użytkownika, wynikające z opisu albo zaproponowane (założenie i dopisek „Propozycja układu do akceptacji”).
+  Bez zrzutu makiety nie ma. Walidacja w `validate_diagram.py`, uwaga o brakującej makiecie
+  w `check_pt_quality.py`, przykład w `docs/USAGE.md`.
+
+### Naprawiono
+
+- **Porządki przed wydaniem 1.11** (uwagi z przeglądu developa):
+  - USAGE: szkic makiety z kodu i makieta mobilna (wcześniej USAGE mówił, że bez zrzutu makiety nie ma),
+    `md-to-docx --title-page`, reguły NS-5…NS-13 (sam WARN nie blokuje oddania), wyłączenie z akceptacji kwestii
+    bez założenia, `osv_check.py --dry-run`, gotowa linia `agent-context/` do `.gitignore`.
+  - `check_client_version.py --no-assumptions` sprawdza zdanie wyłączające kwestie bez założenia z akceptacji.
+  - Podpowiedź executora nie proponuje `md-to-docx` dla skryptu użytkownika ze słowem „docx” w nazwie, tylko dla
+    konwersji (narzędzie DOCX albo wejście `.md` i wynik `.docx`).
+  - `validate_manifest.py` sprawdza wersję w README. Kontrakt orkiestratora (`agents/core/orchestrator.md`) wymienia
+    wszystkie procedury runtime, a test pilnuje, że każda procedura ma regułę i każde odwołanie ma plik.
+  - Testy regresji: tabela uprawnień ról z testem odmowy każdego polecenia dla ról spoza tabeli (603 przypadki),
+    polskie słowa kluczowe scenariuszy w szablonach i przykładach PT i warsztatu, kontrola PT nie zmienia
+    numeracji klienta, kotwica kontekstu milczy bez `agent-context/` i dla zadania `status: done`.
+  - Nowe scenariusze eval: szkic makiety z kodu, kwestia wyłączona z akceptacji, stop po 2 rundach przeglądu,
+    konfiguracja agentów AI w audycie, mail ze znamionami tekstu AI (z wzorcową odpowiedzią ocenianą bez API).
+
+- **Angielskie słowa kluczowe w scenariuszach** (`flowkit-client-pt-prd-writer` 3.9,
+  `flowkit-requirements-workshop` 1.4): instrukcje i wzór warsztatu podawały „Given … When … Then …”, więc takie
+  zdania trafiały do dokumentu dla klienta, a przegląd ich nie poprawiał. Skille piszą teraz „Mając …, gdy …,
+  wtedy …”, a `check_pt_quality.py` zgłasza angielskie słowa kluczowe jako błąd.
+- **Skrypty pomocnicze z pełną ścieżką**: executor odrzucał `python C:\projekt\agent-context\scripts\x.py`, bo
+  rozpoznawał tylko ścieżkę względną, a przy nazwie z „docx” podpowiadał mylnie `md-to-docx`. Teraz pełna ścieżka
+  jest przyjmowana, gdy wskazuje `agent-context/scripts/` w katalogu roboczym (uruchamiana jako względna).
+  Skrypt spoza katalogu roboczego jest nadal odrzucany, z podpowiedzią, jak go uruchomić.
+
 ---
 
 ## [1.10.0] — 2026-12-16

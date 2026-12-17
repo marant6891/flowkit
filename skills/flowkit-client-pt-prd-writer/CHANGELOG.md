@@ -1,5 +1,68 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.17 (17.12.2026)
+
+- **Strona tytułowa bez szablonu:** dokument dla klienta bez szablonu Word konwertujesz z `md-to-docx --title-page`. Strona tytułowa powstaje z tytułu i metryczki, dalej jest spis treści (pole Worda, uzupełniane przy otwarciu) i stopka z numerem strony, bez stopki na stronie tytułowej.
+- Powód: dokument bez szablonu klienta zaczynał się od razu od metryczki i wyglądał jak notatka, a nie dokument do akceptacji.
+- `check_client_version.py --no-assumptions` wymaga zdania „Akceptacja nie obejmuje kwestii…”, gdy kwestia K-NN nie ma założenia: akceptacja dokumentu nie może objąć nierozstrzygniętej kwestii po cichu.
+
+## 3.16 (17.12.2026)
+
+- **Szkic aplikacji mobilnej:** `screen.device: mobile` rysuje ekran w pionowej obudowie telefonu (pasek z kamerą, wskaźnik u dołu, proporcja co najmniej 1,7). Kolory z kodu aplikacji w `screen.style` (`page`, `primary`, `field`). Pole z podpowiedzią w środku (`hint: true`, jak `android:hint`) z ikoną z zasobów (`icon`, `icon_fill`), przycisk na całą szerokość (`stretch`) w kolorze głównym (`variant: primary`).
+- Grafika w szkicu może być wyśrodkowana (`align: center`, np. logo na ekranie logowania).
+- Kilka elementów jednej sekcji z tą samą zmianą dostaje jedną wspólną plakietkę pod sekcją, a uwaga walidatora o liczbie wyróżnień liczy takie elementy jako jedną zmianę.
+- Powód: szkic ekranu logowania aplikacji Android wyglądał jak okno aplikacji desktopowej, z etykietami nad polami zamiast podpowiedzi w polach i sześcioma powtórzonymi plakietkami.
+
+## 3.15 (17.12.2026)
+
+- **Szkic z kodu (makieta bez zrzutu):** `screen.basis: code` i `screen.code` z plikami widoku. Na prośbę użytkownika, gdy zrzutu nie ma, makieta powstaje z kodu ekranu (layout XML, szablon, komponent). Podpis i rysunek zawierają „Szkic na podstawie kodu ekranu”. Etykiety pochodzą z tekstów aplikacji, a nie z identyfikatorów. Sekcja bez nazwy na ekranie ma pusty `label`, a sekcja z samych przycisków i grafik może mieć do 6 kolumn.
+- **Kontrolka `image`:** osadza w makiecie bez zrzutu grafikę z zasobów aplikacji (PNG z `file`, `height`, `show_label: false` bez podpisu), np. logo i flagi. Kopia modelu w katalogu wyjściowym ma przeliczone ścieżki grafik.
+- Plakietka „Zmiana · FR-NNN” w wąskiej komórce łamie się na dwa wiersze; tekst plakietki przesunięty o 1 px, bo pogrubione „Z” wychodziło poza element w kontroli po wyrenderowaniu.
+- Powód: test prośby o makietę ekranu logowania bez zrzutu. Zasada „tylko ze zrzutu” była wyłącznie w instrukcji, a silnik przyjmował szkic oparty na kodzie bez żadnego oznaczenia.
+
+## 3.14 (17.12.2026)
+
+- **Czysta metryczka i streszczenie zarządcze w wersji dla klienta:** bez odwołań K-NN i Z-NN, bez „Do ustalenia” i bez zdania „Kwestie wymagające decyzji opisano w rozdziale …” (wcześniej dozwolonego). Nieznane pole metryczki to „Do wskazania”. Streszczenie opisuje rozwiązanie, a kwestie zaczynają się dopiero w treści dokumentu. `check_client_version.py` zgłasza takie odwołania od początku dokumentu do końca streszczenia. Powód: czytelnik zarządczy zaczynał lekturę od listy niewiadomych.
+
+## 3.13 (17.12.2026)
+
+- **Zrzut i grafiki do makiety na starcie pracy:** w Etapie 1 nowe pytanie Q-005 (gdy zmiana dotyczy ekranu): zrzut obecnego ekranu, grafiki do wykorzystania i miejsce zasobów graficznych. W Etapie 3 skill wypisuje zasoby graficzne zmienianego ekranu (Android `res/drawable*`, `mipmap*`, `assets/`; web `public/`, `assets/`; iOS `*.xcassets`) i pokazuje je użytkownikowi w Etapie 4. Grafika z repozytorium potwierdza istnienie zasobu, nie układ ekranu: makieta nadal wymaga zrzutu. Zasady w `references/diagram-selection.md`, punkty w checkliście discovery. Powód: test na zmianie ekranu logowania aplikacji Android pokazał, że skill nie pytał o grafiki, a gotowe flagi języków w repozytorium znalazły się tylko dzięki ręcznej analizie layoutu.
+
+## 3.12 (17.12.2026)
+
+- **Założenia realizacji dla każdej kwestii:** rozdział „Założenia realizacji” (3.10) obejmuje teraz domyślnie każdą kwestię K-NN: gdy nie ma propozycji z materiałów, autor proponuje założenie (zgodne z aplikacją, najwęższe działające, bezpieczne, konkretne) albo wpisuje „Nie wpływa na realizację”. Tabela ma kolumnę „Jak sprawdzimy przy odbiorze”. Faktów klienta (termin, budżet, osoby) się nie zakłada. Akceptacja dokumentu w całości pozwala więc zrealizować całość bez poprawek. `check_client_version.py` w trybie `client` wymaga rozdziału, założenia dla każdej kwestii i wypełnionych komórek; rezygnacja: `--no-assumptions`.
+- `check_pt_quality.py`: rozdziały końcowe (założenia realizacji i kwestie) nie wliczają się do objętości dokumentu; podsumowanie podaje jej liczbę słów osobno.
+- **Opis pól przykładu komunikatu:** pod każdym przykładem JSON lub XML jest tabela `Pole | Typ | Wymagane | Opis` z każdym polem, także zagnieżdżonym (`items[].label`) i atrybutami XML. `check_pt_quality.py` zgłasza FAIL przy przykładzie bez tabeli pól albo z polem bez opisu (Markdown i DOCX, gdzie blok kodu to akapity w stylu kodu lub czcionce o stałej szerokości). Szablon pełny ma wzór tabeli. Powód: przykład odpowiedzi API w dokumencie nie wyjaśniał znaczenia pól.
+- **Bez kodu w wersji dla klienta:** `check_client_version.py` zgłasza ścieżki plików, nazwy z kodu (identyfikatory z podkreśleniem, wywołania funkcji), klucze uprawnień i konfiguracji oraz adresy stron poza sekcjami API, integracji, kontraktów i modelu danych oraz poza przykładami komunikatów. SKILL.md (tryb dla klienta, pkt 1a, i profil zrównoważony) każe zastąpić je nazwami biznesowymi, a szczegóły zapisać w rejestrze pochodzenia. Powód: test na dokumencie dla klienta pokazał ścieżki plików i nazwy funkcji w tabeli analizy wpływu.
+- **Makieta na zrzucie ekranu:** makieta może pokazywać wycinek prawdziwego zrzutu (`screen.image`, `crop`) z dorysowanymi nowymi elementami w stylu aplikacji (`screen.style`, `box` w pikselach), z kartami (`card`, schemat wykresu bez danych) i oknami (`modal`) na przyciemnionym ekranie (`dim`). Element w nowym oknie lub karcie nie dostaje osobnej obwódki, a uwaga o liczbie wyróżnień liczy tylko widoczne oznaczenia. Kopia modelu w katalogu wyjściowym ma przeliczoną ścieżkę zrzutu. Wcześniejszy szkic (sekcje i pola) zostaje dla zrzutów w innym formacie. Powód: szkic nie przypominał ekranu ze zrzutu i był nieczytelny dla klienta.
+- **Makieta z założeń do realizacji:** nowy element makiety z `placement: proposed` może mieć źródło `ASSUMPTION-NNN`, a nowa sekcja ekranu - gdy zawiera tylko takie elementy. Wcześniej silnik odrzucał każdy element bez `SRC-NNN`, więc przy dokumencie opartym na założeniach nie dało się narysować ani nowego przycisku, ani okna ustawień. Elementy istniejące nadal tylko ze zrzutu, `OPEN-NNN` nigdy na obrazie. Zasady nowego okna (`screen.source` = zrzut ekranu, z którego się otwiera) w `references/diagram-selection.md`.
+
+## 3.11 (17.12.2026)
+
+- **Przegląd dokumentu bez pętli poprawek:** nowy rozdział w `SKILL.md`. Przed poprawkami skill spisuje raz model procesu (tabela ścieżek, stan obecny i docelowy), kończy przegląd jedną listą ustaleń, poprawia ją jedną partią i sprawdza tylko poprawione miejsca. Po 2 rundach albo gdy poprawka cofa wcześniejszą, zatrzymuje się i pyta użytkownika, także w `AUTO` i `FAST`.
+- **Diagram procesu: jeden stan i wszystkie ścieżki** (`references/diagram-selection.md`, checklista diagramów): podpis „Stan obecny:” albo „Stan docelowy:”, propozycja rozwiązania nigdy na diagramie stanu obecnego, tabela ścieżek z `plik:linia` przed rysowaniem, krok wspólny dla kilku gałęzi rysowany w każdej z nich, różnie obsługiwane ścieżki nie łączone bez analizy.
+
+## 3.10 (17.12.2026)
+
+- **Rozdział „Założenia realizacji” z klauzulą akceptacji:** gdy dokument ma elementy do potwierdzenia, przed „Kwestiami do wyjaśnienia” jest rozdział z założeniami Z-NN. Pod nagłówkiem stoi klauzula: akceptacja dokumentu w całości zatwierdza założenia, więc można rozpocząć realizację bez osobnego potwierdzania każdego punktu. Założeniem zostaje tylko element z propozycją z materiałów albo od użytkownika; reszta to kwestie K-NN, których akceptacja nie obejmuje. Klauzula jest też w szablonie zapasowym i skróconym; w trybie końcowym rozdział powstaje, gdy szablon go przewiduje albo użytkownik się zgodzi.
+- `check_client_version.py`: gdy dokument ma założenia Z-NN, wymaga klauzuli akceptacji, zgłasza założenie zapisane jako pytanie i odwołanie Z-NN bez punktu.
+
+## 3.9.1 (17.12.2026)
+
+- `check_pt_quality.py`: w dokumencie DOCX sąsiednie komórki o tej samej treści (np. „Wysoki” | „Wysoki” w tabeli ryzyk) nie są już traktowane jak scalone. Wcześniej skrypt usuwał drugą komórkę, przesuwał kolumny i zgłaszał fałszywy `FAIL` „pusta kolumna”. Scalenie rozpoznaje teraz po tym samym elemencie komórki (`w:tc`), nie po treści.
+
+## 3.9 (17.12.2026)
+
+- **Makieta ekranu (`screen-mockup`):** nowy typ rysunku w silniku diagramów. Szkic fragmentu ekranu ze zrzutu dostarczonego przez użytkownika: sekcje i pola z etykietami jak na ekranie, kontrolki `text-field`, `select`, `date`, `checkbox`, `button`, `table`, `label`, bez danych przykładowych. Element nowy lub zmieniony ma kolor akcentu i plakietkę z ID wymagania („Nowe · FR-003”, „Zmiana · FR-004”). Miejsce nowego elementu ma pochodzenie: `marked` (zaznaczone na zrzucie), `described` (wynika z opisu) albo `proposed` (propozycja autora: `ASSUMPTION-NNN` i dopisek „Propozycja układu do akceptacji”). Wzór `templates/screen-mockup-model.yaml`, zasady w `references/diagram-selection.md`, Etap 5a w `SKILL.md` i checklista diagramów.
+- `validate_diagram.py`: w makiecie elementy istniejące pochodzą ze zrzutu, a w tekście dokumentu muszą być elementy nowe i zmienione oraz ich wymagania; uwagi przy więcej niż 16 elementach i więcej niż 3 zmianach.
+- `check_pt_quality.py`: uwaga, gdy wymaganie dotyczy ekranu, źródła mają zrzut ekranu, a dokument nie ma makiety.
+- **Scenariusze po polsku:** zasada 11 i styl user stories w `SKILL.md` oraz checklista wymagają słów kluczowych „Mając …, gdy …, wtedy …”. Wcześniej instrukcja „jedna linia na krok Given/When/Then” prowadziła do angielskich słów w treści, a przegląd ich nie wykrywał. `check_pt_quality.py` zgłasza teraz `FAIL` dla „Given”, „When”, „Then”, „And” na początku zdania, punktu lub komórki (nagłówek „Mając (Given)” jest dozwolony).
+
+## 3.8 (17.12.2026)
+
+- **Automatyczna kontrola kompletności i spójności:** nowy skrypt `scripts/check_pt_quality.py` sprawdza sekcje C, D i E2 checklisty końcowej: format i unikalność ID, odwołania bez definicji, puste komórki, kryteria akceptacji i źródła FR, scenariusze Given-When-Then, pokrycie FR scenariuszami i testami (`UNCOVERED` / `ORPHAN`), placeholdery szablonu, nazwy statusów, długość streszczenia, wypełniacze i objętość. `SKILL.md` (Etap 6) i checklista wymagają wyniku bez `FAIL`; każde `WARN` trzeba poprawić albo uzasadnić.
+- **Dokumenty w szablonie klienta:** kolumnę z ID skrypt rozpoznaje po nagłówku (ID, Identyfikator, Nr, Numer, Kod), także gdy nie jest pierwsza (np. po kolumnie „Lp.”). Numer o innej długości (np. `FR-01`) to uwaga, nie błąd, a tabela testów bez ID liczy się do pokrycia. Przy aktualizacji istniejącego dokumentu kontrola nie jest powodem do zmiany numeracji ani układu tabel klienta.
+
 ## 3.7 (28.11.2026)
 
 - **Krótszy `SKILL.md` (progressive disclosure):** szczegóły trybów „Dokument końcowy bez dopisków” i AUTO przeniesiono do `references/final-and-auto-modes.md`. W `SKILL.md` zostały krótkie streszczenia i odnośniki, więc przy zwykłym uruchomieniu skill zużywa mniej kontekstu. Zachowanie trybów się nie zmienia.

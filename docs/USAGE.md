@@ -54,7 +54,10 @@ python ~/.claude/flowkit/runtime/flowkit_doctor.py
 
 Doctor pokazuje instalację i wersje, plik zgód, dziennik audytu i biblioteki FlowKit. Sprawdza też, czy środowisko
 projektu (`.venv` i `node_modules` w bieżącym katalogu) ma wszystkie biblioteki z `requirements*.txt`,
-`pyproject.toml` i `package.json` w zgodnych wersjach. Każdy problem ma podpowiedź „→”. Pusty plik zgód (`~/.flowkit/allow.json`) utworzysz poleceniem
+`pyproject.toml` i `package.json` w zgodnych wersjach. W katalogu `agent-context/` projektu sprawdza, czy git go
+pomija i czy w plikach zadań, pamięci projektu i skryptach pomocniczych nie zostały sekrety (tokeny, hasła,
+klucze). Podaje plik, linię i typ, nigdy samą wartość. Gdy git nie pomija `agent-context/`, dopisz linię
+`agent-context/` do `.gitignore` projektu albo, tylko u siebie, do `.git/info/exclude`. Każdy problem ma podpowiedź „→”. Pusty plik zgód (`~/.flowkit/allow.json`) utworzysz poleceniem
 `python ~/.claude/flowkit/runtime/flowkit_doctor.py init`; polecenia, które agenci mają wykonywać sami, dopisujesz
 do niego ręcznie.
 
@@ -177,8 +180,46 @@ Wariant pełny, z diagramem przepływu i sekwencji integracji.
 4. Pod wynikiem: lista luk pokrycia (wymagania bez testów), przyjęte założenia i - po orkiestratorze - wynik
    niezależnego audytu `DOC-AUDIT:` (źródła, sprzeczności `CONTRADICTION-NNN`, styl).
 
+**Założenia realizacji:** gdy coś wymaga potwierdzenia, a masz propozycję (np. „tylko rozliczenia miesięczne”),
+skill pyta, czy przyjąć ją jako założenie. Założenia trafiają do rozdziału „Założenia realizacji” z klauzulą:
+akceptacja dokumentu w całości je zatwierdza. Klient akceptuje wtedy jeden dokument, a realizacja może ruszyć.
+Każda kwestia z „Kwestii do wyjaśnienia” ma założenie. Bez Twojej propozycji skill dobiera wariant zgodny
+z aplikacją, najwęższy działający i sprawdzalny przy odbiorze. Faktów
+klienta (termin, budżet, osoby) nie zakłada. Rezygnacja z tej zasady: `check_client_version.py --no-assumptions`.
+Wtedy dokument mówi wprost, że akceptacja nie obejmuje kwestii bez założenia, i skrypt sprawdza to zdanie.
+Elementy, których dotyczą takie kwestie, czekają na Twoją decyzję przed realizacją.
+
+**Przegląd gotowego dokumentu:** skill najpierw spisuje model procesu (ścieżki, stan obecny i docelowy),
+potem oddaje jedną listę ustaleń i poprawia ją w jednej partii. Po 2 rundach zatrzymuje się i pyta Cię
+o decyzję, zamiast poprawiać bez końca. Na diagramie procesu podpis mówi, czy to stan obecny, czy docelowy.
+
 **Wariant bez pytań:** `AUTO: Przygotuj PT ...` - skill przyjmuje rekomendacje i oddaje na końcu rejestr decyzji AUTO
 do potwierdzenia.
+
+**Makieta ekranu przy zmianie w interfejsie** (np. nowe pole): dołącz zrzut obecnego ekranu i, jeśli wiesz,
+zaznacz na nim miejsce zmiany.
+
+```text
+Przygotuj PT dla zmiany „Numer zamówienia na fakturze”. Źródła: materialy/zgloszenie-ZM-210.md
+i zrzut materialy/faktura-edycja.png (czerwona ramka: miejsce nowego pola). Dodaj makietę ekranu.
+```
+
+Skill rysuje szkic fragmentu ekranu: etykiety ze zrzutu, nowe pole wyróżnione i podpisane numerem wymagania
+(„Nowe · FR-003”). Gdy miejsca nie zaznaczysz ani nie opiszesz („pod polem Kontrahent”), skill może je
+zaproponować: rysunek ma wtedy dopisek „Propozycja układu do akceptacji”, a w wersji dla klienta pojawia się
+prośba o potwierdzenie.
+
+**Bez zrzutu** skill pyta, czy narysować szkic z kodu widoku (np. layout Android, komponent strony). Szkic ma
+na rysunku i w podpisie dopisek „Szkic na podstawie kodu ekranu”, bo nie pokazuje rzeczywistego wyglądu. Grafiki
+aplikacji (logo, ikony, flagi) skill bierze z repozytorium. Gdy nie ma ani zrzutu, ani kodu widoku, makiety nie ma,
+a brak trafia do kwestii otwartych. Na starcie pracy skill pyta, jakie zrzuty i grafiki możesz dać.
+
+**Aplikacja mobilna:** szkic z kodu rysuje ekran w obudowie telefonu, z kolorami, ikonami i podpowiedziami w polach
+z kodu aplikacji (`screen.device: mobile`).
+
+**Dokument Word bez szablonu:** dostaje stronę tytułową z metryczki, spis treści i numery stron
+(`md-to-docx --title-page`). Word przy otwarciu zapyta o aktualizację pól: zgódź się, żeby spis miał numery stron.
+Z szablonem klienta strona tytułowa pochodzi z szablonu.
 
 ---
 
@@ -361,11 +402,15 @@ Interesują mnie głównie zależności produkcyjne i obrazy Docker. Raport do a
 4. Gdy masz zainstalowane `npm audit`, `pip-audit`, `dotnet list package --vulnerable`, `osv-scanner` lub
    `trivy fs`, skill uruchamia je dodatkowo. Brak narzędzia to `NOT_RUN`. Skill niczego nie instaluje i nie
    wpisuje CVE z pamięci.
-5. Naprawy dostają priorytet `P1`/`P2`/`P3`, wersję docelową i ryzyko łamiących zmian.
+5. Skrypt `agent_config_check.py` (tylko odczyt, bez sieci) sprawdza konfigurację agentów AI w repozytorium:
+   `.claude/settings*.json`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md`, agentów i polecenia z `.claude/`. Zgłasza
+   zgody na dowolne polecenia, tryb `bypassPermissions`, serwery MCP bez przypiętej wersji, hooki wysyłające dane,
+   sekrety wpisane wprost i ukryte znaki Unicode. Sekret podaje jako plik i linię, bez wartości.
+6. Naprawy dostają priorytet `P1`/`P2`/`P3`, wersję docelową i ryzyko łamiących zmian.
 
 **Wynik:** raport Markdown (domyślnie `agent-context/AUDYT_BEZP_<repo>_<data>.md`) i jego czytelna wersja HTML
-obok (`render_report.py`): podsumowanie z liczbami, tabela wersji, tabela podatności, lista napraw i lista
-tego, czego nie sprawdzono. HTML to jeden plik bez zasobów z sieci, z filtrem i sortowaniem tabel.
+obok (`render_report.py`): podsumowanie z liczbami, tabela wersji, tabela podatności, konfiguracja agentów AI,
+lista napraw i lista tego, czego nie sprawdzono. HTML to jeden plik bez zasobów z sieci, z filtrem i sortowaniem tabel.
 
 **Repozytorium spoza katalogu roboczego:** executor czyta tylko katalog roboczy. Uruchom sesję w audytowanym
 repozytorium albo dopisz jego ścieżkę do zmiennej `FLOWKIT_EXTRA_PATHS` przed startem sesji:
@@ -375,7 +420,8 @@ $env:FLOWKIT_EXTRA_PATHS = "F:\Repo\sklep"
 ```
 
 `osv_check.py` i narzędzia audytu wysyłają do publicznych baz podatności nazwy i wersje pakietów (bez kodu
-źródłowego).
+źródłowego). Pozostałe kroki audytu działają bez sieci. Listę pakietów, które `osv_check.py` by wysłał, zobaczysz
+bez wysyłania: `osv_check.py --dry-run`.
 
 **Wywołanie ze ścieżkami:** podaj repozytorium, a skill zapyta tylko, gdzie zapisać raport. Gdy podasz też
 katalog raportu, audyt przejdzie bez pytań:
@@ -715,6 +761,11 @@ WZNÓW: ZW-201
 
 Warsztat wymagań wznawiasz po staremu, przez `WARSZTAT: wznów warsztat <nazwa>`.
 
+Długa sesja bez przerwy też jest chroniona. Gdy Claude Code skompaktuje rozmowę, wtyczka FlowKit dopisuje do niej
+krótką notkę z plikiem zadania, etapem, otwartymi `OPEN-NNN` i linią `Memory:`, więc orkiestrator kontynuuje
+w tym samym pliku i nie powtarza zrobionych kroków. Działa w Claude Code z zainstalowaną wtyczką. W VS Code
+i przy instalacji bez wtyczki po kompaktacji wpisz `WZNÓW:`.
+
 ### Pamięć projektu: `agent-context/PROJECT_MEMORY.md`
 
 Plik zadania żyje tylko z jednym zadaniem. To, co ma zostać na dłużej, trafia do pamięci projektu:
@@ -724,6 +775,7 @@ Plik zadania żyje tylko z jednym zadaniem. To, co ma zostać na dłużej, trafi
 | `PDEC-NNN` decyzja | rabaty liczymy w groszach, zaokrąglenie w dół; zdecydował zespół płatności |
 | `POPEN-NNN` otwarta kwestia | czy rabat obejmuje koszt dostawy; zna odpowiedź dział sprzedaży |
 | `PAT-NNN` sprawdzony wzorzec | walidacja wejścia w warstwie routes, przykład `returns/routes.py:42` |
+| `PAT-NNN` wniosek z błędu (`from:`) | komunikaty dla klienta po polsku w `shop/messages.py`, `from: A1 AC-2` |
 
 Stałe zasady (terminy, standardy, polecenia, preferencje klienta) zostają w `flowkit-project.md`.
 
@@ -732,6 +784,10 @@ Stałe zasady (terminy, standardy, polecenia, preferencje klienta) zostają w `f
   Nieaktualny oznacza jako `STALE:`, a sprzeczny z Twoim poleceniem pokazuje jako `CONFLICT:` do decyzji.
 - **Zapis:** na końcu zadania dostajesz kandydatów do zapisu w oknie pytań: zapisz, pomiń albo popraw treść.
   Bez Twojej zgody nic nie trafia do pamięci, także w `AUTO:`.
+- **Wnioski z błędów:** po `DEV:` kandydatem jest też to, co poszło źle. Pierwszy przypadek to linia bramki, która
+  nie przeszła w dwóch lub więcej rundach z tego samego powodu (np. dwa razy G4 przez `ruff format`). Drugi to
+  kryterium odrzucone przy odbiorze z podanym powodem. Wpis `PAT` dostaje pole `from:` (np. `from: R1-R2 G4`, `from: A1 AC-2`) i przykład
+  miejsca poprawki. Jednorazowy błąd i odrzucenie bez powodu nie są kandydatami.
 - **Zmiany:** wpisów się nie usuwa. Zmieniona decyzja dostaje nowy wpis, a stara status `superseded by`.
   Plik możesz poprawiać ręcznie, agent przyjmie Twoją wersję.
 - **Czego tam nie ma:** sekretów, prawdziwych danych osobowych i kopii logów czy kodu. Plik jest lokalny i poza gitem.
@@ -849,6 +905,7 @@ Orkiestrator: PM (`US-N`/`AC-N`) → Planner → Implementer → Verifier, itera
 | Dokument za długi | „Wariant skrócony” albo „Zmieść się w 3 stronach” |
 | `[INJECTION?]` pod wynikiem | materiał zawierał polecenia dla asystenta - sprawdź wskazany fragment; agent ich nie wykonał |
 | Tekst brzmi sztucznie, ma korpomowę lub kalki | „Popraw prostym językiem” albo uruchom `plain-check wynik.md` i poproś o poprawę zgłoszonych miejsc |
+| `plain-check` zgłasza NS-5…NS-13 (np. „nie tylko…, ale także…”, „Podsumowując”) | to cechy tekstu pisanego przez model. FAIL popraw. WARN popraw albo zostaw z uzasadnieniem: sam WARN nie blokuje oddania. Nie obchodź reguł literówkami ani podobnymi znakami |
 | `plain-check` zgłasza skrót lub termin projektu | dopisz go do `flowkit-project.md` (sekcja `Słownik` albo `termin = znaczenie`) |
 | Pytania raz w oknie, raz zwykłym tekstem | zobacz „Diagnoza okna pytań” poniżej |
 

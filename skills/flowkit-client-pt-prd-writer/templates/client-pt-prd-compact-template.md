@@ -52,7 +52,10 @@ Given-When-Then: „Mając [stan], gdy [akcja], wtedy [wynik].”]
 ## 6. Tematy do wyjaśnienia
 
 - **OPEN-001** [Czego brakuje] - wpływa na [FR/obszar]. Decyduje: [rola lub DO POTWIERDZENIA].
-- **ASSUMPTION-001** [Założenie] - do potwierdzenia przez [rola].
+
+**Założenia realizacji.** Akceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu. Zmiana założenia po akceptacji wymaga aktualizacji dokumentu i może wpłynąć na zakres lub termin realizacji.
+
+- **ASSUMPTION-001** (OPEN-001) [Konkretne rozstrzygnięcie, zdanie oznajmujące]. Odbiór: [sprawdzalny wynik].
 
 [Brak tematów: „Brak otwartych tematów.”]
 

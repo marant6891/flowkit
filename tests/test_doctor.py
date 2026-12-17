@@ -112,6 +112,56 @@ class TestAllowFile(TempHome):
         self.assertIn(doctor.ERROR, [c.status for c in doctor.inspect_allow_file(self.allow)])
 
 
+class TestAgentContext(TempHome):
+    TOKEN = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4"
+
+    def make(self, name: str, text: str) -> Path:
+        path = self.dir / "agent-context" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_missing_directory_is_info(self):
+        (check,) = doctor.check_agent_context(self.dir)
+        self.assertEqual(check.status, doctor.INFO)
+
+    def test_secret_reported_by_file_and_line_without_value(self):
+        self.make("AGENT_CONTEXT_20261217_101500_a93f.md", f"# Zadanie\nlog: token {self.TOKEN}\n")
+        self.make("scripts/check.py", 'API_KEY = "abc123def456"\nprint(1)\n')
+        self.make("PROJECT_MEMORY.md", "- PAT-001 · konfiguracja w env, password: [UKRYTO]\n")
+        checks = doctor.check_agent_context(self.dir)
+        (secret,) = [c for c in checks if c.name == "Sekrety w agent-context"]
+        self.assertEqual(secret.status, doctor.WARN)
+        self.assertIn("agent-context/AGENT_CONTEXT_20261217_101500_a93f.md: linie 2 (token GitHub/OpenAI/Slack)",
+                      secret.detail)
+        self.assertIn("agent-context/scripts/check.py: linie 1 (hasło lub klucz w przypisaniu)", secret.detail)
+        self.assertNotIn("PROJECT_MEMORY", secret.detail)
+        rendered = json.dumps([doctor.asdict(c) for c in checks])
+        self.assertNotIn(self.TOKEN, rendered)
+        self.assertNotIn("abc123def456", rendered)
+
+    def test_placeholders_and_session_files_are_not_secrets(self):
+        self.make("notes.md", "password: <hasło>\ntoken=${API_TOKEN}\nsecret: ***\napi_key: PII_KLUCZ_001\n")
+        self.make(".sessions/sess-1.json", f'{{"context": "{self.TOKEN}"}}')
+        (check,) = [c for c in doctor.check_agent_context(self.dir) if c.name == "Sekrety w agent-context"]
+        self.assertEqual(check.status, doctor.OK)
+        self.assertIn("sprawdzono 1 plików", check.detail)
+
+    def test_git_exclusion_is_checked(self):
+        self.make("notes.md", "ok\n")
+        subprocess.run(["git", "init", "-q", str(self.dir)], check=True)
+        checks = doctor.check_agent_context(self.dir)
+        (warning,) = [c for c in checks if c.status == doctor.WARN and "nie jest wykluczony" in c.detail]
+        self.assertIn("„agent-context/”", warning.fix)  # gotowa linia do wklejenia
+        self.assertIn(".gitignore", warning.fix)
+        (self.dir / ".git" / "info" / "exclude").write_text("agent-context/\n", encoding="utf-8")
+        checks = doctor.check_agent_context(self.dir)
+        self.assertFalse(any("nie jest wykluczony" in c.detail for c in checks))
+
+    def test_labels_match_secret_patterns(self):
+        self.assertEqual(len(doctor.SECRET_LABELS), len(fx.SECRET_PATTERNS))
+
+
 class TestInit(TempHome):
 
     def test_init_creates_empty_file_with_every_role_and_never_overwrites(self):

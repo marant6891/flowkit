@@ -11,6 +11,8 @@ Opcje:
   --engine auto|pandoc|python-docx   domyślnie auto: Pandoc, a gdy go brak – python-docx
   --keep-images          zachowaj wyrenderowane diagramy obok wyniku (<wynik>_diagrams/)
   --set POLE=WARTOŚĆ     wypełnia pole szablonu (powtarzalne)
+  --title-page           strona tytułowa z tytułu (# …) i metryczki (pierwsza tabela pod tytułem), spis treści
+                         i stopka z numerem strony; dla dokumentu bez szablonu z treścią. Wymusza python-docx.
   --pdf                  podgląd PDF przez LibreOffice (soffice); bez niego status NOT_RUN
 
 Po zapisie wynik jest ponownie otwierany i porównywany ze źródłem (nagłówki, tabele, obrazy,
@@ -502,6 +504,108 @@ def fill_placeholders(doc, values: dict[str, str]) -> int:
     return total
 
 
+# --- Strona tytułowa (dokument bez szablonu z treścią) ---------------------------------
+
+TITLE_FIELDS = ("Projekt / system", "Projekt", "System")
+TITLE_SUMMARY = ("Klient", "Wersja dokumentu", "Data", "Status", "Autor")
+
+
+def split_title_block(text: str) -> tuple[str | None, list[list[str]], str]:
+    """Tytuł (pierwszy nagłówek #), metryczka (tabela tuż pod nim) i reszta dokumentu."""
+    lines = text.replace("\r\n", "\n").split("\n")
+    start = next((i for i, line in enumerate(lines) if re.match(r"^#\s+\S", line)), None)
+    if start is None:
+        return None, [], text
+    title = lines[start][1:].strip()
+    i = start + 1
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    rows: list[list[str]] = []
+    while i < len(lines) and lines[i].lstrip().startswith("|"):
+        if not TABLE_RULE.match(lines[i]):
+            rows.append(split_row(lines[i]))
+        i += 1
+    return title, rows, "\n".join(lines[:start] + lines[i:])
+
+
+def add_field(paragraph, instruction: str, placeholder: str = "") -> None:
+    """Pole Worda (np. TOC, PAGE); Word przelicza je przy otwarciu dokumentu."""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    def run_with(child):
+        run = OxmlElement("w:r")
+        run.append(child)
+        paragraph._p.append(run)
+
+    begin = OxmlElement("w:fldChar")
+    begin.set(qn("w:fldCharType"), "begin")
+    run_with(begin)
+    instr = OxmlElement("w:instrText")
+    instr.set(qn("xml:space"), "preserve")
+    instr.text = f" {instruction} "
+    run_with(instr)
+    separate = OxmlElement("w:fldChar")
+    separate.set(qn("w:fldCharType"), "separate")
+    run_with(separate)
+    if placeholder:
+        text = OxmlElement("w:t")
+        text.text = placeholder
+        run_with(text)
+    end = OxmlElement("w:fldChar")
+    end.set(qn("w:fldCharType"), "end")
+    run_with(end)
+
+
+def add_title_page(doc, title: str, rows: list[list[str]], table_style=None) -> None:
+    """Strona tytułowa, spis treści i stopka z numerem strony (pierwsza strona bez stopki)."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Pt
+
+    values = {row[0]: row[1] for row in rows[1:] if len(row) >= 2}
+    for _ in range(6):
+        doc.add_paragraph()
+    heading = doc.add_paragraph(title, style=style_or_none(doc, "Title"))
+    heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    subtitle = next((values[k] for k in TITLE_FIELDS if values.get(k)), "")
+    if subtitle:
+        para = doc.add_paragraph(subtitle, style=style_or_none(doc, "Subtitle"))
+        para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    for _ in range(4):
+        doc.add_paragraph()
+    fields = rows[1:] if rows and [c.casefold() for c in rows[0][:2]] == ["pole", "wartość"] else rows
+    if fields:
+        # Metryczka na stronie tytułowej: bez wiersza nagłówka, nazwy pól pogrubione.
+        add_table(doc, fields, table_style)
+        table = doc.tables[-1]
+        for r, row in enumerate(table.rows):
+            for c, cell in enumerate(row.cells):
+                for run in cell.paragraphs[0].runs:
+                    run.bold = c == 0
+    doc.add_page_break()
+    toc = doc.add_paragraph("Spis treści", style=style_or_none(doc, "TOC Heading"))
+    if toc.style is None or toc.style.name != "TOC Heading":
+        for run in toc.runs:
+            run.bold, run.font.size = True, Pt(16)
+    add_field(doc.add_paragraph(), 'TOC \\o "1-3" \\h \\z \\u',
+              "Spis treści uzupełni się po otwarciu dokumentu (Word: F9).")
+    doc.add_page_break()
+    section = doc.sections[0]
+    section.different_first_page_header_footer = True
+    footer = section.footer.paragraphs[0]
+    footer.text = f"{title} · strona "
+    footer.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    add_field(footer, "PAGE", "1")
+    # Word pyta przy otwarciu o aktualizację pól, więc spis treści i numery stron są od razu aktualne.
+    settings = doc.settings.element
+    if settings.find(qn("w:updateFields")) is None:
+        update = OxmlElement("w:updateFields")
+        update.set(qn("w:val"), "true")
+        settings.append(update)
+
+
 def clear_body(doc) -> None:
     body = doc.element.body
     for child in list(body):
@@ -510,7 +614,7 @@ def clear_body(doc) -> None:
 
 
 def convert_python_docx(source_text: str, output: Path, reference: Path | None, template: Path | None,
-                        report: Report, values: dict[str, str] | None = None) -> None:
+                        report: Report, values: dict[str, str] | None = None, title_page: bool = False) -> None:
     from docx import Document
 
     def fill(doc) -> None:
@@ -538,6 +642,13 @@ def convert_python_docx(source_text: str, output: Path, reference: Path | None, 
         if reference is not None:
             clear_body(doc)
         fill(doc)  # nagłówki i stopki szablonu
+        if title_page:
+            title, rows, source_text = split_title_block(source_text)
+            if title is None:
+                report.warn("--title-page: brak tytułu (# …) w dokumencie, strona tytułowa pominięta")
+            else:
+                add_title_page(doc, title, rows, table_style)
+                report.note(f"Strona tytułowa: „{title}”, metryczka {max(len(rows) - 1, 0)} pól, spis treści.")
         render_markdown(doc, source_text, report, table_style)
     if template is not None or reference is not None:
         headings = [s.name for s in (style_or_none(doc, f"Heading {n}") for n in (1, 2, 3)) if s is not None]
@@ -558,6 +669,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--engine", choices=("auto", "pandoc", "python-docx"), default="auto")
     parser.add_argument("--keep-images", action="store_true")
     parser.add_argument("--pdf", action="store_true", help="podgląd PDF przez LibreOffice, gdy jest dostępny")
+    parser.add_argument("--title-page", action="store_true",
+                        help="strona tytułowa z tytułu i metryczki, spis treści i numery stron (bez --template)")
     parser.add_argument("--set", action="append", default=[], metavar="POLE=WARTOŚĆ",
                         help="wypełnia pole szablonu, np. --set \"[TYTUŁ]=Analiza zmian\" (powtarzalne)")
     return parser.parse_args(argv)
@@ -590,6 +703,10 @@ def validate(args: argparse.Namespace) -> str | None:
             return "plik wynikowy nie może nadpisać szablonu"
     if args.template is not None and args.reference_doc is not None:
         return "użyj --template albo --reference-doc, nie obu naraz"
+    if args.title_page and args.template is not None:
+        return "--title-page jest dla dokumentu bez szablonu z treścią: strona tytułowa pochodzi z --template"
+    if args.title_page and args.engine == "pandoc":
+        return "--title-page wymaga silnika python-docx"
     if (args.template is not None or args.set) and args.engine == "pandoc":
         return "--template i --set wymagają silnika python-docx"
     try:
@@ -604,7 +721,7 @@ def validate(args: argparse.Namespace) -> str | None:
 def choose_engine(args: argparse.Namespace) -> tuple[str | None, str | None]:
     has_docx = importlib.util.find_spec("docx") is not None
     pandoc = pandoc_path()
-    if args.template is not None or args.set or args.engine == "python-docx":
+    if args.template is not None or args.set or args.title_page or args.engine == "python-docx":
         return ("python-docx", None) if has_docx else (None, None)
     if args.engine == "pandoc":
         return ("pandoc", pandoc) if pandoc else (None, None)
@@ -735,12 +852,15 @@ def main(argv: list[str]) -> int:
             rendered.write_text(text, encoding="utf-8")
             convert_pandoc(pandoc, rendered, output, reference, [source_dir, images_dir])
         else:
-            convert_python_docx(text, output, reference, template, report, placeholder_values(args.set))
+            convert_python_docx(text, output, reference, template, report, placeholder_values(args.set),
+                                args.title_page)
         if args.keep_images and any(images_dir.iterdir()):
             keep = output.with_name(output.stem + "_diagrams")
             shutil.copytree(images_dir, keep, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.mmd"))
             report.note(f"Diagramy zachowane w: {keep}")
-        verified = verify_output(text, output, template, report)
+        # Tytuł z --title-page jest w stylu „Title”, nie nagłówka: kontrola liczy nagłówki bez niego.
+        checked = split_title_block(text)[2] if args.title_page and template is None else text
+        verified = verify_output(checked, output, template, report)
         if args.pdf:
             export_pdf(output, report)
     except Exception as error:  # każdy błąd konwersji kończy się czytelnym komunikatem, bez śladu stosu

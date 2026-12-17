@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 
 # Wersja runtime: musi być równa wersji w .claude-plugin/plugin.json (sprawdza validate_manifest.py).
-VERSION = "1.10.0"
+VERSION = "1.11.0"
 MAX_LINES = 200
 HEAD_LINES = 40
 MAX_LINE_CHARS = 400
@@ -129,20 +129,22 @@ ROLE_COMMANDS = {
 }
 SKILL_SCRIPTS = {
     "flowkit-client-pt-prd-writer": {"generate_diagram.py", "export_diagram.py", "validate_diagram.py", "insert_diagrams.py",
-                             "check_status_labels.py", "check_client_version.py"},
+                             "check_status_labels.py", "check_client_version.py", "check_pt_quality.py"},
     "flowkit-sql-data-assistant": {"check_sql.py"},
     "flowkit-client-message-editor": {"check_message.py"},
     "flowkit-client-solution-docs-writer": {"check_user_docs.py", "check_coverage.py", "make_client_version.py"},
     # osv_check.py wysyła do api.osv.dev nazwy i wersje pakietów; render_report.py zapisuje raport HTML.
-    "flowkit-devops-security-audit": {"inventory_versions.py", "osv_check.py", "render_report.py"},
+    "flowkit-devops-security-audit": {"inventory_versions.py", "osv_check.py", "render_report.py",
+                                      "agent_config_check.py"},
 }
 # Skrypty kontrolne, które tylko czytają pliki: Verifier uruchamia je w audycie, ale nie generuje ani nie wstawia diagramów.
 READONLY_SKILL_SCRIPTS = {
-    "flowkit-client-pt-prd-writer": {"validate_diagram.py", "check_status_labels.py", "check_client_version.py"},
+    "flowkit-client-pt-prd-writer": {"validate_diagram.py", "check_status_labels.py", "check_client_version.py",
+                                     "check_pt_quality.py"},
     "flowkit-sql-data-assistant": {"check_sql.py"},
     "flowkit-client-message-editor": {"check_message.py"},
     "flowkit-client-solution-docs-writer": {"check_user_docs.py", "check_coverage.py"},
-    "flowkit-devops-security-audit": {"inventory_versions.py"},
+    "flowkit-devops-security-audit": {"inventory_versions.py", "agent_config_check.py"},
 }
 ROLE_SKILL_SCRIPTS = {"orchestrator": SKILL_SCRIPTS, "analyst": SKILL_SCRIPTS, "verifier": READONLY_SKILL_SCRIPTS}
 SKILL_SCRIPT_ROLES = set(ROLE_SKILL_SCRIPTS)
@@ -203,14 +205,30 @@ AGENT_SCRIPT_ROLES = {"orchestrator", "analyst", "implementer"}
 AGENT_SCRIPT_TYPES = {"python": (".py",), "python3": (".py",), "py": (".py",), "node": (".js", ".mjs", ".cjs")}
 
 
-def is_agent_script(argv: list[str]) -> bool:
+def agent_script_path(argv: list[str]) -> str | None:
+    """Ścieżka agent-context/scripts/<plik> względem katalogu roboczego albo None.
+
+    Pełna ścieżka (np. C:\\projekt\\agent-context\\scripts\\x.py) jest przyjmowana tylko wtedy, gdy wskazuje ten
+    katalog w bieżącym katalogu roboczym."""
     if len(argv) < 2 or argv[0] not in AGENT_SCRIPT_TYPES:
-        return False
-    parts = argv[1].replace("\\", "/").split("/")
+        return None
+    raw = argv[1].replace("\\", "/")
+    if Path(raw).is_absolute() or re.match(r"^[A-Za-z]:/", raw):
+        try:
+            raw = Path(raw).resolve().relative_to(Path.cwd().resolve()).as_posix()
+        except (ValueError, OSError):
+            return None
+    parts = raw.split("/")
     if parts[:1] == ["."]:
         parts = parts[1:]
-    return (len(parts) == 3 and tuple(parts[:2]) == AGENT_SCRIPTS_DIR and parts[2] not in ("", ".", "..")
-            and parts[2].lower().endswith(AGENT_SCRIPT_TYPES[argv[0]]))
+    if (len(parts) == 3 and tuple(parts[:2]) == AGENT_SCRIPTS_DIR and parts[2] not in ("", ".", "..")
+            and parts[2].lower().endswith(AGENT_SCRIPT_TYPES[argv[0]])):
+        return "/".join(parts)
+    return None
+
+
+def is_agent_script(argv: list[str]) -> bool:
+    return agent_script_path(argv) is not None
 
 
 def agent_script_problem(role: str, argv: list[str]) -> str | None:
@@ -384,7 +402,13 @@ DOCX_TOOLS = ("pandoc", "pypandoc", "mmdc", "rsvg-convert")
 def rejection_hint(role: str, argv: list[str]) -> str:
     """Podpowiedź dopasowana do odrzuconego polecenia."""
     joined = " ".join(argv).lower()
-    if "md-to-docx" in ROLE_COMMANDS[role] and (argv[0] in DOCX_TOOLS or "docx" in joined or "pandoc" in joined):
+    if argv and argv[0] in AGENT_SCRIPT_TYPES and "agent-context" in joined.replace("\\", "/"):
+        return (" (skrypt pomocniczy: uruchom go z katalogu roboczego projektu poleceniem "
+                "python agent-context/scripts/<plik>.py albo node agent-context/scripts/<plik>.js)")
+    # Podpowiedź md-to-docx tylko dla konwersji (narzędzie DOCX albo wejście .md i wynik .docx),
+    # nie dla każdego polecenia ze słowem „docx”, np. skryptu użytkownika export_docx.py.
+    converts = any(a.lower().endswith(".md") for a in argv) and any(a.lower().endswith(".docx") for a in argv)
+    if "md-to-docx" in ROLE_COMMANDS[role] and (argv[0] in DOCX_TOOLS or "pandoc" in joined or converts):
         return " (zapis DOCX: md-to-docx <wejście.md> <wynik.docx> [--template szablon])"
     others = [r for r, prefixes in ROLE_COMMANDS.items() if r != role and any(matches(argv, p) for p in prefixes)]
     if others:
@@ -568,24 +592,49 @@ def open_archive(path: Path) -> zipfile.ZipFile:
     return archive
 
 
+MONOSPACE_FONTS = {"consolas", "courier new", "courier", "cascadia code", "cascadia mono", "lucida console",
+                   "menlo", "monaco", "source code pro", "jetbrains mono"}
+
+
 def word_lines(path: Path) -> list[str]:
     def text_of(element: ET.Element) -> str:
         return "".join(node.text or "" for node in element.iter(f"{W}t"))
 
     with open_archive(path) as archive:
         body = safe_xml(archive, "word/document.xml").find(f"{W}body")
+    def is_code(block: ET.Element, style: str) -> bool:
+        """Akapit kodu: styl kodu albo wszystkie fragmenty z tekstem pisane czcionką o stałej szerokości."""
+        if re.search(r"source\s*code|^kod|code|preformat|wstępnie", style):
+            return True
+        fonts = []
+        for run in block.iter(f"{W}r"):
+            if text_of(run).strip():
+                font = run.find(f"{W}rPr/{W}rFonts")
+                fonts.append((font.get(f"{W}ascii", "") if font is not None else "").casefold())
+        return bool(fonts) and all(name in MONOSPACE_FONTS for name in fonts)
+
     lines: list[str] = []
+    in_code = False
     for block in list(body) if body is not None else []:
         if block.tag == f"{W}p":
             text = text_of(block)
             style = block.find(f"{W}pPr/{W}pStyle")
             value = (style.get(f"{W}val", "") if style is not None else "").casefold()
             level = re.search(r"(?:heading|nag\w*)\D*(\d)", value)
+            code = not level and is_code(block, value)
+            if code != in_code and (text.strip() or not code):
+                lines.append("```")  # blok kodu jak w Markdown: kontrole tekstu go pomijają
+                in_code = code
             if text.strip():
                 lines.append(f"{'#' * int(level.group(1))} {text}" if level else text)
         elif block.tag == f"{W}tbl":
+            if in_code:
+                lines.append("```")
+                in_code = False
             for row in block.iter(f"{W}tr"):
                 lines.append("| " + " | ".join(text_of(cell).strip() for cell in row.findall(f"{W}tc")) + " |")
+    if in_code:
+        lines.append("```")
     return lines
 
 
@@ -1094,7 +1143,7 @@ def run(argv: list[str], role: str = "orchestrator") -> int:
         return env_setup(argv[1:])
     argv = with_limits(argv)
     if is_agent_script(name):
-        argv = [argv[0], argv[1].replace("\\", "/"), *argv[2:]]
+        argv = [argv[0], agent_script_path(name), *argv[2:]]
     skill_script = role in ROLE_SKILL_SCRIPTS and is_skill_script(name, ROLE_SKILL_SCRIPTS[role])
     env = None if skill_script else project_python_env()  # skrypty skilli działają w Pythonie FlowKit
     executable = resolve_executable(argv, name, env)

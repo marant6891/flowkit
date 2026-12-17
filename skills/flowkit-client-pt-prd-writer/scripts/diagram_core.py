@@ -5,6 +5,7 @@ Moduł nie ma zależności poza PyYAML. Nie renderuje grafiki: patrz generate_di
 from __future__ import annotations
 
 import re
+import struct
 from pathlib import Path
 
 import yaml
@@ -21,7 +22,8 @@ LAYERED_TYPES = {
 SEQUENCE_TYPES = {"sequence"}
 TIMELINE_TYPES = {"timeline", "user-journey"}
 MATRIX_TYPES = {"requirement-traceability", "security-matrix"}
-DIAGRAM_TYPES = LAYERED_TYPES | SEQUENCE_TYPES | TIMELINE_TYPES | MATRIX_TYPES
+MOCKUP_TYPES = {"screen-mockup"}
+DIAGRAM_TYPES = LAYERED_TYPES | SEQUENCE_TYPES | TIMELINE_TYPES | MATRIX_TYPES | MOCKUP_TYPES
 
 TYPE_LABELS = {
     "architecture": "Architektura", "component": "Komponenty", "flowchart": "Proces",
@@ -29,8 +31,27 @@ TYPE_LABELS = {
     "swimlane": "Proces i role", "deployment": "Wdrożenie", "dependency": "Zależności",
     "integration": "Integracje", "sequence": "Sekwencja", "timeline": "Oś czasu",
     "user-journey": "Ścieżka użytkownika", "requirement-traceability": "Śledzenie wymagań",
-    "security-matrix": "Macierz uprawnień",
+    "security-matrix": "Macierz uprawnień", "screen-mockup": "Makieta ekranu",
 }
+
+# Makieta ekranu: kontrolki, status elementu i pochodzenie miejsca nowego elementu.
+CONTROL_TYPES = {"text-field", "select", "date", "checkbox", "button", "table", "label", "image"}
+# Tylko w makiecie na zrzucie (screen.image): karta z wykresem lub listą i okno modalne.
+IMAGE_CONTROL_TYPES = {"card", "modal"}
+CHART_PLACEHOLDERS = {"bar", "hbar", "doughnut", "none"}
+BUTTON_VARIANTS = {"primary", "secondary"}
+ELEMENT_STATUSES = {"existing", "new", "changed"}
+PLACEMENTS = {"marked": "SRC", "described": "SRC", "proposed": "ASSUMPTION"}
+PROPOSAL_TEXT = "Propozycja układu do akceptacji"
+# Podstawa makiety: zrzut ekranu (domyślnie) albo kod widoku, gdy zrzutu nie ma (szkic z kodu).
+SCREEN_BASES = {"screenshot", "code"}
+CODE_SKETCH_TEXT = "Szkic na podstawie kodu ekranu"
+# Sekcja złożona wyłącznie z przycisków i grafik (np. pasek flag) może mieć do 6 kolumn.
+COMPACT_TYPES = {"button", "image"}
+# Urządzenie makiety bez zrzutu: okno (desktop) albo telefon (mobile).
+SCREEN_DEVICES = {"desktop", "mobile"}
+REQUIREMENT_RE = re.compile(r"^[A-Z]{1,6}-\d{1,4}$")
+MOCKUP_BADGES = {"new": "Nowe", "changed": "Zmiana"}
 
 NODE_TYPES = {
     "application", "service", "database", "external", "actor", "queue", "process",
@@ -91,7 +112,59 @@ def load_model(path: str | Path) -> dict:
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(data.get("diagram"), dict):
         raise ModelError([f"{path}: plik musi zawierać główny klucz 'diagram'"])
+    # Katalog modelu: względem niego szukamy zrzutu ekranu makiety (screen.image).
+    data["diagram"]["_dir"] = str(Path(path).resolve().parent)
     return data["diagram"]
+
+
+def screen_image(model: dict) -> Path | None:
+    """Ścieżka zrzutu ekranu makiety albo None (makieta szkicowa)."""
+    screen = model.get("screen") if isinstance(model.get("screen"), dict) else {}
+    if not screen.get("image"):
+        return None
+    return Path(model.get("_dir") or ".") / str(screen["image"])
+
+
+def screen_basis(model: dict) -> str:
+    screen = model.get("screen") if isinstance(model.get("screen"), dict) else {}
+    return str(screen.get("basis") or "screenshot")
+
+
+def screen_device(model: dict) -> str:
+    screen = model.get("screen") if isinstance(model.get("screen"), dict) else {}
+    return str(screen.get("device") or "desktop")
+
+
+def control_icon(model: dict, node: dict) -> Path | None:
+    """Ikona w polu z podpowiedzią (np. ikona użytkownika przy polu logowania) albo None."""
+    if not node.get("icon"):
+        return None
+    return Path(model.get("_dir") or ".") / str(node["icon"])
+
+
+def node_image(model: dict, node: dict) -> Path | None:
+    """Plik grafiki kontrolki 'image' (PNG z zasobów aplikacji) albo None."""
+    if node.get("type") != "image" or not node.get("file"):
+        return None
+    return Path(model.get("_dir") or ".") / str(node["file"])
+
+
+def image_size(path: Path) -> tuple[int, int]:
+    with path.open("rb") as handle:
+        header = handle.read(24)
+    if header[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"{path.name} nie jest plikiem PNG")
+    return struct.unpack(">II", header[16:24])
+
+
+def screen_frame(model: dict) -> tuple[list[int], int]:
+    """Wycinek zrzutu [x, y, szerokość, wysokość] i dopisany obszar pod nim (px)."""
+    screen = model["screen"]
+    crop = screen.get("crop")
+    if not crop:
+        width, height = image_size(screen_image(model))
+        crop = [0, 0, width, height]
+    return [int(v) for v in crop], int(screen.get("extend") or 0)
 
 
 def _check_source(element: dict, where: str, errors: list[str], known_only: bool = True) -> None:
@@ -149,9 +222,12 @@ def validate_model(model: dict, mode: str = "working") -> list[str]:
         seen.add(nid)
         if not str(node.get("label") or "").strip():
             errors.append(f"{where}: brak 'label'")
-        if node.get("type", "service") not in NODE_TYPES:
-            errors.append(f"{where}: nieznany typ '{node.get('type')}'")
-        _check_source(node, where, errors)
+        allowed = (CONTROL_TYPES | IMAGE_CONTROL_TYPES if dtype in MOCKUP_TYPES and screen_image(model)
+               else CONTROL_TYPES if dtype in MOCKUP_TYPES else NODE_TYPES)
+        if node.get("type", "service") not in allowed:
+            errors.append(f"{where}: nieznany typ '{node.get('type')}'"
+                          + (f" (makieta: {', '.join(sorted(CONTROL_TYPES))})" if dtype in MOCKUP_TYPES else ""))
+        _check_source(node, where, errors, known_only=not _is_proposed_element(model, node))
         for field in ("label", "sublabel", "date"):
             _check_text(node.get(field), where, errors)
 
@@ -159,7 +235,8 @@ def validate_model(model: dict, mode: str = "working") -> list[str]:
     for key in ("groups", "lanes"):
         for item in model.get(key) or []:
             containers[item.get("id")] = key
-            _check_source(item, f"{key} '{item.get('id')}'", errors)
+            _check_source(item, f"{key} '{item.get('id')}'", errors,
+                          known_only=not (key == "groups" and _is_proposed_group(model, item)))
             _check_text(item.get("label"), f"{key} '{item.get('id')}'", errors)
     for node in nodes:
         for field, key in (("group", "groups"), ("lane", "lanes")):
@@ -175,6 +252,9 @@ def validate_model(model: dict, mode: str = "working") -> list[str]:
         for node in nodes:
             if node.get("axis") not in ("row", "column"):
                 errors.append(f"węzeł '{node.get('id')}': macierz wymaga 'axis: row' lub 'axis: column'")
+
+    if dtype in MOCKUP_TYPES:
+        _validate_mockup(model, errors)
 
     for i, conn in enumerate(conns):
         where = f"połączenie {conn.get('from')}→{conn.get('to')}"
@@ -212,9 +292,199 @@ def validate_model(model: dict, mode: str = "working") -> list[str]:
     return errors
 
 
+def _box(value) -> list[float] | None:
+    if isinstance(value, (list, tuple)) and len(value) == 4 and all(isinstance(v, (int, float)) for v in value):
+        return [float(v) for v in value]
+    return None
+
+
+def _validate_screen_image(model: dict, image: Path, errors: list[str]) -> None:
+    """Makieta na zrzucie: plik PNG, wycinek, położenie elementów w pikselach wycinka."""
+    screen = model["screen"]
+    if not image.is_file():
+        errors.append(f"makieta: brak pliku zrzutu '{screen['image']}' (ścieżka względem modelu)")
+        return
+    try:
+        width, height = image_size(image)
+    except ValueError as error:
+        errors.append(f"makieta: {error}")
+        return
+    crop = screen.get("crop")
+    if crop is not None:
+        box = _box(crop)
+        if box is None or box[2] <= 0 or box[3] <= 0 or box[0] < 0 or box[1] < 0 \
+                or box[0] + box[2] > width or box[1] + box[3] > height:
+            errors.append(f"makieta: 'crop' musi mieć postać [x, y, szerokość, wysokość] w granicach zrzutu "
+                          f"{width}x{height}")
+            return
+    extend = screen.get("extend", 0)
+    if not isinstance(extend, int) or extend < 0:
+        errors.append("makieta: 'extend' musi być liczbą całkowitą >= 0 (piksele dopisane pod zrzutem)")
+        return
+    (_x, _y, frame_w, frame_h), extend = screen_frame(model)
+    for node in model.get("nodes") or []:
+        where = f"element '{node.get('id')}'"
+        box = _box(node.get("box"))
+        if box is None:
+            errors.append(f"{where}: makieta na zrzucie wymaga 'box: [x, y, szerokość, wysokość]' w pikselach wycinka")
+            continue
+        if box[0] < 0 or box[1] < 0 or box[0] + box[2] > frame_w or box[1] + box[3] > frame_h + extend:
+            errors.append(f"{where}: 'box' wychodzi poza obraz {frame_w}x{frame_h + extend}")
+        if node.get("status", "existing") == "existing" and box[1] < frame_h:
+            errors.append(f"{where}: element istniejący jest już na zrzucie; dorysuj go tylko pod zrzutem "
+                          "(obszar 'extend'), gdy zrzut go nie obejmuje")
+        if node.get("chart") is not None and node.get("chart") not in CHART_PLACEHOLDERS:
+            errors.append(f"{where}: 'chart' musi mieć wartość {', '.join(sorted(CHART_PLACEHOLDERS))}")
+        if node.get("variant") is not None and node.get("variant") not in BUTTON_VARIANTS:
+            errors.append(f"{where}: 'variant' musi mieć wartość primary albo secondary")
+
+
+def marked_elements(model: dict) -> list[dict]:
+    """Elementy nowe i zmienione, które dostają na rysunku obwódkę i plakietkę.
+
+    W makiecie na zrzucie element leżący w nowym oknie lub nowej karcie nie dostaje własnego
+    oznaczenia: oznaczenie kontenera wystarcza.
+    """
+    changed = [n for n in model.get("nodes") or [] if n.get("status", "existing") != "existing"]
+    if screen_image(model) is None:
+        return changed
+
+    def inside(node: dict, outer: dict) -> bool:
+        a, b = _box(node.get("box")), _box(outer.get("box"))
+        return (outer is not node and outer.get("type") in IMAGE_CONTROL_TYPES and a is not None and b is not None
+                and b[0] <= a[0] and b[1] <= a[1] and a[0] + a[2] <= b[0] + b[2] and a[1] + a[3] <= b[1] + b[3])
+
+    return [n for n in changed if not any(inside(n, other) for other in changed)]
+
+
+def _is_proposed_element(model: dict, node: dict) -> bool:
+    """Nowy element makiety w miejscu zaproponowanym przez autora.
+
+    Taki element może wynikać z założenia (ASSUMPTION-NNN), bo rysunek jest podpisany jako
+    „Propozycja układu do akceptacji”. Niewiadomych (OPEN-NNN) nie rysuje się nigdy.
+    """
+    return (model.get("type") in MOCKUP_TYPES and node.get("status") == "new"
+            and node.get("placement") == "proposed"
+            and all(str(ref).startswith(("SRC-", "ASSUMPTION-")) for ref in sources_of(node)))
+
+
+def _is_proposed_group(model: dict, group: dict) -> bool:
+    """Nowa sekcja makiety: wszystkie jej elementy są zaproponowanymi nowymi elementami."""
+    members = [n for n in model.get("nodes") or [] if n.get("group") == group.get("id")]
+    return (model.get("type") in MOCKUP_TYPES and bool(members)
+            and all(_is_proposed_element(model, n) for n in members)
+            and all(str(ref).startswith(("SRC-", "ASSUMPTION-")) for ref in sources_of(group)))
+
+
+def _validate_mockup(model: dict, errors: list[str]) -> None:
+    """Makieta: każdy element w sekcji ekranu, nowy lub zmieniony z wymaganiem, miejsce z pochodzeniem."""
+    screen = model.get("screen") if isinstance(model.get("screen"), dict) else None
+    if not screen or not str(screen.get("label") or "").strip():
+        errors.append("makieta wymaga 'screen.label' (nazwa ekranu jak na zrzucie)")
+    else:
+        _check_source(screen, "ekran", errors)
+        _check_text(screen.get("label"), "ekran", errors)
+    if model.get("connections"):
+        errors.append("makieta nie ma połączeń ('connections' musi być puste)")
+    image = screen_image(model)
+    basis = screen_basis(model)
+    if basis not in SCREEN_BASES:
+        errors.append("makieta: 'screen.basis' musi mieć wartość screenshot albo code")
+    if basis == "code":
+        if image is not None:
+            errors.append("szkic z kodu nie ma 'screen.image': ze zrzutem użyj basis: screenshot")
+        if not (screen or {}).get("code"):
+            errors.append("szkic z kodu wymaga 'screen.code' (pliki widoku, z których odczytano ekran)")
+        if CODE_SKETCH_TEXT.casefold() not in str(model.get("caption") or "").casefold():
+            errors.append(f"szkic z kodu: podpis ('caption') musi zawierać „{CODE_SKETCH_TEXT}”")
+    if screen_device(model) not in SCREEN_DEVICES:
+        errors.append("makieta: 'screen.device' musi mieć wartość desktop albo mobile")
+    for node in model.get("nodes") or []:
+        icon = control_icon(model, node)
+        if icon is not None:
+            if image is not None or not node.get("hint"):
+                errors.append(f"element '{node.get('id')}': 'icon' tylko w polu z 'hint: true' w makiecie bez zrzutu")
+            try:
+                image_size(icon)
+            except (OSError, ValueError) as exc:
+                errors.append(f"element '{node.get('id')}': ikona '{node['icon']}': {exc}")
+        if node.get("icon_fill") and not re.match(r"^#[0-9A-Fa-f]{6}$", str(node["icon_fill"])):
+            errors.append(f"element '{node.get('id')}': 'icon_fill' musi być kolorem #RRGGBB")
+        if node.get("type") == "image":
+            if node.get("align", "left") not in ("left", "center"):
+                errors.append(f"element '{node.get('id')}': 'align' musi mieć wartość left albo center")
+            if image is not None:
+                errors.append(f"element '{node.get('id')}': 'image' tylko w makiecie bez zrzutu (grafika jest na zrzucie)")
+            path = node_image(model, node)
+            if path is not None:
+                try:
+                    image_size(path)
+                except (OSError, ValueError) as exc:
+                    errors.append(f"element '{node.get('id')}': grafika '{node['file']}': {exc}")
+    if image is not None:
+        _validate_screen_image(model, image, errors)
+    elif not model.get("groups"):
+        errors.append("makieta wymaga listy 'groups' (sekcje ekranu)")
+    for group in model.get("groups") or []:
+        members = [n for n in model.get("nodes") or [] if n.get("group") == group.get("id")]
+        limit = 6 if members and all(n.get("type") in COMPACT_TYPES for n in members) else 3
+        columns = group.get("columns", 2)
+        if not isinstance(columns, int) or not 1 <= columns <= limit:
+            errors.append(f"sekcja '{group.get('id')}': 'columns' musi być liczbą 1-{limit}")
+        if not str(group.get("label") or "").strip() and basis != "code":
+            errors.append(f"sekcja '{group.get('id')}': brak 'label' (nazwa sekcji jak na zrzucie)")
+    proposed = False
+    for node in model.get("nodes") or []:
+        where = f"element '{node.get('id')}'"
+        status = node.get("status", "existing")
+        if status not in ELEMENT_STATUSES:
+            errors.append(f"{where}: 'status' musi mieć wartość existing, new albo changed")
+            continue
+        if not node.get("group") and image is None:
+            errors.append(f"{where}: makieta wymaga pola 'group' (sekcja ekranu)")
+        if node.get("type") == "table" and not node.get("attributes"):
+            errors.append(f"{where}: tabela wymaga listy kolumn w 'attributes'")
+        placement = node.get("placement")
+        if status == "existing":
+            if node.get("requirement") or placement:
+                errors.append(f"{where}: element istniejący nie ma 'requirement' ani 'placement'")
+            continue
+        if not REQUIREMENT_RE.match(str(node.get("requirement") or "")):
+            errors.append(f"{where}: element {status} wymaga 'requirement' z ID wymagania (np. FR-003)")
+        if status == "changed":
+            continue
+        if placement not in PLACEMENTS:
+            errors.append(f"{where}: nowy element wymaga 'placement': marked (zaznaczone na zrzucie), "
+                          "described (wynika z opisu) albo proposed (propozycja)")
+            continue
+        prefix = PLACEMENTS[placement]
+        ref = str(node.get("placement_source") or "")
+        if not re.match(rf"^{prefix}-\d{{3}}$", ref):
+            errors.append(f"{where}: 'placement_source' dla placement: {placement} musi mieć postać {prefix}-NNN")
+        proposed = proposed or placement == "proposed"
+    if proposed and PROPOSAL_TEXT.casefold() not in str(model.get("caption") or "").casefold():
+        errors.append(f"makieta z propozycją miejsca: podpis ('caption') musi zawierać „{PROPOSAL_TEXT}”")
+
+
+def mockup_badge(node: dict) -> str:
+    """Plakietka elementu nowego lub zmienionego, np. „Nowe · FR-003”."""
+    label = MOCKUP_BADGES.get(node.get("status", "existing"))
+    return f"{label} · {node.get('requirement')}" if label else ""
+
+
+def is_proposal(model: dict) -> bool:
+    return any(n.get("placement") == "proposed" for n in model.get("nodes") or [])
+
+
 def visible_texts(model: dict) -> list[str]:
     """Wszystkie teksty, które trafią na grafikę."""
     texts: list[str] = []
+    if isinstance(model.get("screen"), dict):
+        texts.append(model["screen"].get("label"))
+    if model.get("type") in MOCKUP_TYPES:
+        texts += [mockup_badge(n) for n in model.get("nodes") or []]
+        texts += [PROPOSAL_TEXT] if is_proposal(model) else []
+        texts += [CODE_SKETCH_TEXT] if screen_basis(model) == "code" else []
     for node in model.get("nodes") or []:
         texts += [node.get("label"), node.get("sublabel"), node.get("date")]
         texts += [str(a) for a in node.get("attributes") or []]

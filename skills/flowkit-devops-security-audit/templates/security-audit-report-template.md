@@ -14,6 +14,7 @@ wsparcia, co naprawić dziś. Na końcu: czego nie sprawdzono.]
 | Podatności krytyczne / wysokie | [n] / [n] |
 | Podatności średnie / niskie | [n] / [n] |
 | Środowiska bez wsparcia (EOL) | [n] |
+| Ustalenia w konfiguracji agentów AI: wysokie / pozostałe | [n] / [n] |
 | Naprawy P1 / P2 / P3 | [n] / [n] / [n] |
 | Sprawdzenia `NOT_RUN` | [n] |
 
@@ -63,6 +64,14 @@ Ustalenia bez CVE (higiena):
 |---|---|---|
 | [Akcja `some-org/deploy-action@main` bez przypiętego SHA] | [FAIL] | [`.github/workflows/ci.yml:12`] |
 | [Lokalne `.venv` ma inne wersje niż `requirements.txt` (25 pakietów)] | [FAIL] | [`osv_check.py`] |
+
+## Konfiguracja agentów AI (Claude Code, MCP)
+
+[Z wyniku `agent_config_check.py`. Status `PASS`, gdy brak plików albo ustaleń. Sekret tylko jako plik i linia.]
+
+| Ważność | Plik:linia | Ustalenie | Naprawa |
+|---|---|---|---|
+| [Wysoka] | [`.claude/settings.json:4`] | [zgoda Bash(*) pozwala na dowolne polecenia] | [wpisz konkretne polecenia] |
 
 ## Naprawy
 

@@ -197,6 +197,27 @@ Te reguły już obowiązują w agentach (`Natural style`). Standard je porządku
 | NS-2 | Bez emoji ozdobnych. | `FAIL` |
 | NS-3 | Bez formułek AI i waty: „Warto podkreślić, że”, „Należy zauważyć, że”, „Mam nadzieję, że ta wiadomość zastaje…”, „I hope this email finds you well”. | WARN |
 | NS-4 | Bez wykrzykników i WIELKICH LITER dla nacisku. | WARN |
+| NS-5 | Bez pozostałości rozmowy z czatem: „Oczywiście!”, „Mam nadzieję, że to pomoże”, „Jako model językowy”, „Oto poprawiona wersja”, „Certainly!”, „I hope this helps”, „as of my last update”. | `FAIL` |
+| NS-6 | Bez konstrukcji „nie tylko…, ale także…” („not only… but also…”). Powiedz jedną rzecz wprost. | WARN |
+| NS-7 | Bez doklejonych imiesłowów z oceną: „…, podkreślając znaczenie projektu”, „…, highlighting its importance”. Fakt podaj w osobnym zdaniu. | WARN |
+| NS-8 | Bez podsumowań na końcu sekcji: „Podsumowując”, „Reasumując”, „In conclusion”, „Overall”. Zamiast tego decyzja albo następny krok. | WARN |
+| NS-9 | Bez niewidocznych znaków (spacja zerowej szerokości, miękki dywiz, BOM w tekście). | `FAIL` |
+| NS-10 | Bez skupiska słów typowych dla AI. PL: kluczowy, kompleksowy, holistyczny, innowacyjny, bezproblemowy, nieoceniony, przełomowy, wszechstronny, synergia. EN: delve, tapestry, testament, pivotal, crucial, intricate, meticulous, vibrant, showcase, underscore, foster, landscape, seamless, multifaceted, realm, paramount. Ostrzeżenie od 3 różnych słów w tekście. | WARN |
+| NS-11 | Zdania o różnej długości. Gdy w akapitach (co najmniej 12 zdań) długość prawie się nie zmienia, przeplataj krótkie zdania z dłuższymi. | WARN |
+| NS-12 | Konkret zamiast ogólnika: zamiast „odgrywa kluczową rolę w procesie” napisz, co robi, z liczbą, nazwą lub skutkiem. Bez ogólnych zdań o znaczeniu tematu. | PRZEGLĄD |
+| NS-13 | Bez nadmiaru wyliczeń po trzy („szybko, bezpiecznie i wygodnie”), list z pogrubionym nagłówkiem w każdym punkcie i pogrubień w zwykłym tekście. W tekście angielskim proste cudzysłowy i apostrofy. | PRZEGLĄD |
+
+### 5.1 Skąd te reguły i czego nie obiecują
+
+Reguły NS-3 i NS-5 do NS-13 opisują cechy, po których czytelnicy i narzędzia rozpoznają tekst napisany przez model
+językowy. Źródła: hasła Wikipedii „Artificial intelligence content detection” i „Wikipedia:Signs of AI writing” (WIKI).
+
+- Detektory mierzą przewidywalność słów (perplexity), jednakowość zdań i typowe zwroty. Tekst z konkretami
+  z materiałów projektu, w różnym rytmie i bez formułek jest po prostu lepszy dla odbiorcy.
+- Detektory często się mylą, także na tekstach pisanych przez ludzi. Reguły nie gwarantują wyniku żadnego detektora.
+- Pojedyncze słowo z listy NS-10 to zwykle przypadek. Liczy się skupisko cech, dlatego NS-10 i NS-11 to ostrzeżenia.
+- Nie stosujemy sztuczek: celowych literówek, znaków podobnych do liter, niewidocznych znaków ani parafrazy, która
+  zmienia sens. Dokument ma mówić prawdę o zmianie, a nie udawać.
 
 Pełna lista formułek do usunięcia jest w phrasebooku redaktora maili
 (`skills/flowkit-client-message-editor/references/phrasebook.md`).
@@ -224,6 +245,7 @@ Terminy branżowe nie są błędem, gdy odbiorca ich używa. Checker ich nie zg�
 | PAN | M. Górnicz, „Pożyczki językowe”, Academia. Magazyn PAN 4/76/2023, DOI 10.24425/academiaPAN.2023.147616 |
 | PLG | Federal Plain Language Guidelines: https://www.plainlanguage.gov/guidelines/ |
 | GOVUK | GOV.UK Style Guide i „Words to avoid”: https://www.gov.uk/guidance/style-guide |
+| WIKI | Wikipedia: https://en.wikipedia.org/wiki/Artificial_intelligence_content_detection oraz https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing |
 | FK | własna reguła FlowKit; nie pochodzi z powyższych źródeł |
 
 Do oceny trudności polskiego tekstu gov.pl poleca narzędzia Logios i Jasnopis.
@@ -247,4 +269,5 @@ Skrypt nie oceni szyku ani strony biernej. Przed oddaniem tekstu przejdź też t
 3. Czy w tekście są frazy z tabel `W` i `K`?
 4. Czy przy zdaniach na „To, co…”, „To drugi raz…”, „Był…, kiedy…” da się zmienić szyk?
 5. Czy skróty są rozwinięte, a terminy spoza słownika wyjaśnione?
-6. Czy nie ma `–`, `—`, emoji i formułek AI?
+6. Czy nie ma `–`, `—`, emoji, formułek AI i pozostałości rozmowy z czatem?
+7. Czy ogólniki („kluczowa rola”, „kompleksowe rozwiązanie”) zastąpiły konkrety z materiałów: liczby, nazwy, skutki?

@@ -1,5 +1,9 @@
 # Historia zmian skilla flowkit-requirements-workshop
 
+## 1.4 (17.12.2026)
+
+- Kryteria akceptacji po polsku: „Mając <stan>, gdy <działanie>, wtedy <wynik>” w `SKILL.md` i we wzorze pliku warsztatu, zamiast angielskich słów Given, When, Then, które trafiały potem do dokumentu PT/PRD.
+
 ## 1.3 (26.11.2026)
 
 - Prosty język PL i EN według standardu FlowKit (`runtime/procedures/plain-language.md`): pytania rund i dokument docelowy. Nowa zasada

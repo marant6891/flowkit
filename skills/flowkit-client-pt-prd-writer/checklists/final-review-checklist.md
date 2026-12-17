@@ -1,6 +1,8 @@
 # Checklist końcowa dokumentu PT/PRD
 
 ## A. Test pochodzenia treści (najważniejszy)
+- [ ] Każdy przykład komunikatu (JSON, XML) ma pod sobą tabelę opisu pól (Pole | Typ | Wymagane | Opis) z wierszem dla każdego pola, także zagnieżdżonego.
+- [ ] Wersja dla klienta: poza sekcjami API, integracji i modelu danych brak ścieżek plików, nazw funkcji, kluczy uprawnień i adresów stron (nazwy biznesowe; szczegóły w rejestrze pochodzenia).
 - [ ] Każde zdanie merytoryczne ma źródło (SRC-NNN, plik:linia) albo oznaczenie ASSUMPTION / OPEN / DO POTWIERDZENIA.
 - [ ] Żaden priorytet, termin, właściciel, miara ani próg nie został nadany bez źródła.
 - [ ] Nie dodano funkcji, ról, integracji, NFR, ryzyk ani etapów spoza materiałów.
@@ -20,7 +22,7 @@
 ## C. Kompletność (w granicach zakresu zmiany)
 - [ ] Cel i zakres (w / poza zakresem i Non-Goals) są jednoznaczne.
 - [ ] Każde FR ma ID, kryterium akceptacji, źródło i status.
-- [ ] Każda US ma kryteria akceptacji w formacie Given-When-Then (Gherkin).
+- [ ] Każda US ma kryteria akceptacji w formacie Given-When-Then (Gherkin), ze słowami kluczowymi po polsku: Mając, gdy, wtedy.
 - [ ] Zdefiniowano listę kryteriów Definition of Done (DoD) dla zmiany.
 - [ ] Każde FR ma co najmniej jeden test.
 - [ ] Integracje i zmiany danych (jeśli są) mają opis, obsługę błędów / migrację lub OPEN.
@@ -31,7 +33,8 @@
 - [ ] Tabele, tekst, macierz śledzenia i diagram są ze sobą zgodne.
 - [ ] Brak sprzecznych wymagań; sprzeczności w źródłach są w OPEN.
 - [ ] Każde OPEN i ASSUMPTION z treści występuje w sekcji końcowej.
-- [ ] Statusy, priorytety i wymagalność w tabelach mają polskie nazwy (`check_status_labels.py` bez uwag).
+- [ ] `check_pt_quality.py` nie zgłasza `FAIL`; każde `WARN` poprawiono albo uzasadniono w odpowiedzi. W istniejącym dokumencie numeracja i układ tabel klienta zostają bez zmian.
+- [ ] Statusy, priorytety i wymagalność w tabelach mają polskie nazwy (sprawdza je też `check_pt_quality.py`).
 - [ ] Każdy proces, przepływ, integracja i relacja między systemami ma w planie decyzję „Diagram” albo „Bez diagramu” z powodem.
 - [ ] Diagramy (jeśli są) przeszły `diagram-quality-checklist.md`.
 
@@ -61,8 +64,9 @@
 
 ## G. Wersja dla klienta (domyślna; pomijaj tylko w trybie roboczym lub końcowym)
 - [ ] Treść, tabele, streszczenie i podsumowania nie zawierają oznaczeń źródeł, identyfikatorów roboczych, „DO POTWIERDZENIA”, „Brak danych”, interpretacji ani kolumn „Źródło”.
-- [ ] Brakujące informacje w treści to wyłącznie odwołania „Do ustalenia (K-NN)”; streszczenie i podsumowania nie mają odwołań.
-- [ ] Ostatni rozdział „Kwestie do wyjaśnienia” zawiera każdą kwestię K-NN (i założenia Z-NN) w języku klienta, bez wewnętrznych obaw i identyfikatorów.
+- [ ] Brakujące informacje w treści to wyłącznie odwołania „Do ustalenia (K-NN)”; metryczka i streszczenie zarządcze nie mają odwołań K-NN/Z-NN, „Do ustalenia” ani zdań o kwestiach.
+- [ ] Ostatni rozdział „Kwestie do wyjaśnienia” zawiera każdą kwestię K-NN w języku klienta, bez wewnętrznych obaw i identyfikatorów.
+- [ ] Rozdział „Założenia realizacji” przed kwestiami ma klauzulę, że akceptacja dokumentu w całości zatwierdza założenia. Każda kwestia K-NN ma założenie Z-NN (zdanie oznajmujące) albo wpis „Nie wpływa na realizację”. Założenia są konkretne, spójne z wymaganiami, scenariuszami i testami, a razem dają działającą całość (chyba że użytkownik z tego zrezygnował).
 - [ ] Rejestr pochodzenia z mapowaniem K-NN ↔ OPEN-NNN i Z-NN ↔ ASSUMPTION-NNN oddano poza dokumentem.
 - [ ] `check_client_version.py --mode client` zwraca `PASS`.
 

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fikcyjny ekran logowania do scenariusza eval: szkic makiety z kodu widoku (bez zrzutu ekranu). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="#FFFFFF">
+    <ImageView android:id="@+id/logo" android:src="@mipmap/logo_login"
+        android:layout_width="match_parent" android:layout_height="60dp" />
+    <LinearLayout android:id="@+id/flags" android:orientation="horizontal"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <ImageButton android:id="@+id/lg_pl" android:src="@mipmap/lg_pl" />
+        <ImageButton android:id="@+id/lg_en" android:src="@mipmap/lg_en" />
+        <ImageButton android:id="@+id/lg_de" android:src="@mipmap/lg_de" />
+    </LinearLayout>
+    <EditText android:id="@+id/login" android:hint="Użytkownik" android:background="#F2F2F2" />
+    <EditText android:id="@+id/password" android:hint="Hasło" android:inputType="textPassword" />
+    <Button android:id="@+id/sign_in" android:text="Zaloguj" android:background="#033789" />
+</LinearLayout>

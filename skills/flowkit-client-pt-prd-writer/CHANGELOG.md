@@ -1,5 +1,11 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.9 (17.12.2026)
+
+- **Makieta ekranu (`screen-mockup`):** nowy typ rysunku w silniku diagramów. Szkic fragmentu ekranu ze zrzutu dostarczonego przez użytkownika: sekcje i pola z etykietami jak na ekranie, kontrolki `text-field`, `select`, `date`, `checkbox`, `button`, `table`, `label`, bez danych przykładowych. Element nowy lub zmieniony ma kolor akcentu i plakietkę z ID wymagania („Nowe · FR-003”, „Zmiana · FR-004”). Miejsce nowego elementu ma pochodzenie: `marked` (zaznaczone na zrzucie), `described` (wynika z opisu) albo `proposed` (propozycja autora: `ASSUMPTION-NNN` i dopisek „Propozycja układu do akceptacji”). Wzór `templates/screen-mockup-model.yaml`, zasady w `references/diagram-selection.md`, Etap 5a w `SKILL.md` i checklista diagramów.
+- `validate_diagram.py`: w makiecie elementy istniejące pochodzą ze zrzutu, a w tekście dokumentu muszą być elementy nowe i zmienione oraz ich wymagania; uwagi przy więcej niż 16 elementach i więcej niż 3 zmianach.
+- `check_pt_quality.py`: uwaga, gdy wymaganie dotyczy ekranu, źródła mają zrzut ekranu, a dokument nie ma makiety.
+
 ## 3.8 (17.12.2026)
 
 - **Automatyczna kontrola kompletności i spójności:** nowy skrypt `scripts/check_pt_quality.py` sprawdza sekcje C, D i E2 checklisty końcowej: format i unikalność ID, odwołania bez definicji, puste komórki, kryteria akceptacji i źródła FR, scenariusze Given-When-Then, pokrycie FR scenariuszami i testami (`UNCOVERED` / `ORPHAN`), placeholdery szablonu, nazwy statusów, długość streszczenia, wypełniacze i objętość. `SKILL.md` (Etap 6) i checklista wymagają wyniku bez `FAIL`; każde `WARN` trzeba poprawić albo uzasadnić.

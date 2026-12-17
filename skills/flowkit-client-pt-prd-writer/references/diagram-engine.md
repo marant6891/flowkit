@@ -48,9 +48,11 @@ Pola zależne od typu:
 | `sequence` | kolejność `connections` jest kolejnością komunikatów; `kind: reply` dla odpowiedzi |
 | `timeline`, `user-journey` | kolejność `nodes`, pole `date` |
 | macierze | węzły z `axis: row` lub `axis: column`; komórka to połączenie wiersz → kolumna |
+| `screen-mockup` | `screen` (nazwa ekranu i źródło), `groups` jako sekcje ekranu (`columns` 1-3), w węzłach `group`, `status` (`existing`, `new`, `changed`), dla nowych i zmienionych `requirement`, dla nowych `placement` i `placement_source`; bez `connections`. Wzór: [`templates/screen-mockup-model.yaml`](../templates/screen-mockup-model.yaml) |
 
 Typy węzłów: `application`, `service`, `database`, `external`, `actor`, `queue`, `process`, `decision`,
-`state`, `start`, `end`, `entity`, `step`, `item`, `participant`.
+`state`, `start`, `end`, `entity`, `step`, `item`, `participant`. W makiecie ekranu typy kontrolek:
+`text-field`, `select`, `date`, `checkbox`, `button`, `table` (kolumny w `attributes`), `label`.
 
 ## Osadzanie
 

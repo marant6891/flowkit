@@ -46,7 +46,7 @@ Scripts: <agent-context/scripts/... — purpose, or omit the line when none>
 - Before invoking any subagent, Orchestrator `read`s the current `AGENT_CONTEXT_*` file (using its known path for this session) to check for an existing entry covering the **same scope** (same file(s)/area, same or broader dimensions). Never assume the file is in the model's active window — always read it explicitly.
 
 **Compression (long sessions)**
-- If the file body (excluding frontmatter) exceeds ~40 lines, Orchestrator compresses all entries older than the two most recent entries (subagent or Orchestrator) into a single block. Never compress the `CHANGE` card, the `## Source` section, `## RESUME` entries or `Scripts:` lines; they stay as written:
+- If the file body (excluding frontmatter) exceeds ~40 lines, Orchestrator compresses all entries older than the two most recent entries (subagent or Orchestrator) into a single block. Never compress the `CHANGE` card, the `## Source` section, `## RESUME` entries, `Scripts:` and `Memory:` lines, `OPEN-NNN` items that are not `CLOSED` or `ACCEPTED-RISK`, and decisions the user approved (`DEC-NNN`, `ADR-N`); they stay as written:
 ```
 ## Wcześniejsze ustalenia (skompresowane)
 - <condensed cross-entry summary, max 8 bullets total>
@@ -56,6 +56,11 @@ Scripts: <every script path from the compressed entries — never dropped by com
 
 **Reading**
 - Before delegating, Orchestrator checks whether an `AGENT_CONTEXT_*` file already exists for this session. If yes, its filename is passed to the subagent as part of the delegation input, with instruction: *"read this file first; only re-read/re-scan source files for what it doesn't already cover."*
+
+**After the conversation is compacted (Claude Code)**
+- The plugin hook `context_anchor.py` remembers which context file a session writes (`agent-context/.sessions/<session id>.json`). After Claude Code compacts the conversation, it adds a short note that starts with `FlowKit: rozmowa została skompaktowana` and names the file, mode, `Status:` of the `CHANGE` card, open `OPEN-NNN` items and the `Memory:` line.
+- On that note, read the named file before the next step and continue from its state: same file, same phase, same open items. Do not create a new context file for the same task and do not repeat finished steps. A task with `status: done` gets no note.
+- Without the hook (VS Code, installer without the plugin), after a compaction find the file as `RESUME:` does (`resume.md`).
 
 **Distinction from AGENT_LOG.md**
 - `AGENT_CONTEXT_*` = internal working memory, silent, always used once a task involves 2+ subagent calls, not shown to the user unless asked, kept for future Obsidian vault use.

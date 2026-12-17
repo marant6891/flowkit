@@ -8,6 +8,14 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Dodano
 
+- **Kotwica kontekstu po kompaktacji rozmowy (Claude Code)**: nowy hook wtyczki `runtime/context_anchor.py`.
+  Przy zapisie pliku `agent-context/AGENT_CONTEXT_*.md` zapamiętuje, którego pliku używa sesja
+  (`agent-context/.sessions/`, wpisy starsze niż 14 dni są usuwane). Po kompaktacji rozmowy (`SessionStart`,
+  matcher `compact`) dodaje krótką notkę: ścieżka pliku, tryb, `Status:` karty `CHANGE`, otwarte `OPEN-NNN`
+  i linia `Memory:`. Orkiestrator wraca do tego samego pliku i etapu zamiast zaczynać od nowa. Sesje bez FlowKit
+  i zadania ze `status: done` nie dostają nic; hook nigdy nie blokuje pracy. Kompresja `AGENT_CONTEXT` nie
+  skraca już także otwartych `OPEN-NNN`, zatwierdzonych `DEC-NNN`/`ADR-N` ani linii `Memory:`.
+
 - **Przegląd PT/PRD bez pętli poprawek (`flowkit-client-pt-prd-writer` 3.11)**: przed poprawkami skill spisuje raz
   model procesu (tabela ścieżek, stan obecny i docelowy). Kończy przegląd jedną listą ustaleń i sprawdza tylko
   poprawione miejsca. Po 2 rundach zatrzymuje się i pyta użytkownika. Diagram procesu pokazuje jeden stan

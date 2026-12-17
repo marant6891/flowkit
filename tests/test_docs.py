@@ -46,3 +46,29 @@ class TestDocsUpToDate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestProceduresMatchOrchestrator(unittest.TestCase):
+    """Każda reguła orkiestratora ma pełną procedurę, a każda procedura ma regułę, która ją wywołuje."""
+
+    PROCEDURES = ROOT / "runtime" / "procedures"
+    OWNERS = {"runbook-template.md": "flowkit-diagnostics_agent.md"}
+
+    def referenced(self, path: Path) -> set[str]:
+        import re
+        return set(re.findall(r"`(?:[^`\s]*/)?([a-z-]+\.md)`", path.read_text(encoding="utf-8")))
+
+    def test_every_procedure_is_used_and_every_reference_exists(self):
+        procedures = {p.name for p in self.PROCEDURES.glob("*.md")}
+        for agent in ("flowkit-orchestrator_agent.md", "core/orchestrator.md"):
+            refs = self.referenced(ROOT / "agents" / agent)
+            missing = sorted(procedures - set(self.OWNERS) - refs)
+            self.assertEqual(missing, [], f"{agent}: procedury bez reguły")
+        for name, owner in self.OWNERS.items():
+            self.assertIn(name, self.referenced(ROOT / "agents" / owner))
+        text = (ROOT / "agents" / "flowkit-orchestrator_agent.md").read_text(encoding="utf-8")
+        import re
+        for ref in set(re.findall(r"procedures/([a-z-]+\.md)", text)):
+            self.assertIn(ref, procedures, f"odwołanie do brakującej procedury {ref}")
+        for path in self.PROCEDURES.glob("*.md"):
+            self.assertGreater(len(path.read_text(encoding="utf-8").strip().splitlines()), 5, path.name)

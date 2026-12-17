@@ -386,7 +386,8 @@ def check_agent_context(cwd: Path | None = None) -> list[Check]:
     if ignored is False:
         checks.append(Check(section, WARN, "Pliki agentów", "agent-context/ nie jest wykluczony z gita: pliki zadań "
                             "i pamięci projektu mogą trafić do commita",
-                            "dopisz agent-context/ do .git/info/exclude (lokalnie) albo do .gitignore"))
+                            "dopisz linię „agent-context/” do .gitignore projektu albo, tylko u siebie, "
+                            "do .git/info/exclude"))
     files = sorted(path for path in directory.rglob("*") if path.is_file() and not path.is_symlink()
                    and path.suffix.lower() in CONTEXT_SCAN_SUFFIXES and ".sessions" not in path.parts)
     skipped = max(0, len(files) - CONTEXT_SCAN_MAX_FILES)

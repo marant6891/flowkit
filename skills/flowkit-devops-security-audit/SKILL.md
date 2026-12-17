@@ -131,7 +131,7 @@ Gotowe polecenia dla ekosystemów: [polecenia audytu](./references/audit-command
    Skrypt bierze przypięte wersje z manifestów, wszystkie pakiety z plików lock i pakiety zainstalowane
    lokalnie (`.venv`, `node_modules`). Wysyła do OSV.dev tylko nazwy i wersje. Kod 1 oznacza znalezione
    podatności, kod 3 brak sieci (`NOT_RUN`). Duży wynik czytaj stronami (`--offset`) albo `--ecosystem`.
-   Zależności deweloperskie dołącz opcją `--include-dev`.
+   Zależności deweloperskie dołącz opcją `--include-dev`. Listę bez wysyłania pokaże `--dry-run`: użyj jej, gdy użytkownik pyta, co wyjdzie z komputera.
 2. Gdy narzędzia ekosystemu są zainstalowane, uruchom je dodatkowo według
    [poleceń audytu](./references/audit-commands.md): `npm audit --json`, `dotnet list package --vulnerable
    --include-transitive`, `osv-scanner`, `trivy fs`. Brakujące narzędzie to `NOT_RUN` z poleceniem instalacji.

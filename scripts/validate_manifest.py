@@ -47,6 +47,11 @@ def validate_plugin_manifest() -> None:
         err(f"runtime/flowkit_exec.py VERSION ({runtime.group(1) if runtime else 'none'}) "
             f"does not match plugin.json version ({version})")
 
+    # README pokazuje wersję użytkownikom („Wersja: **X.Y.Z**”); po podbiciu wersji łatwo o nią zapomnieć.
+    readme = re.search(r"Wersja: \*\*(\d+\.\d+\.\d+)\*\*", (ROOT / "README.md").read_text(encoding="utf-8"))
+    if not readme or readme.group(1) != version:
+        err(f"README.md version ({readme.group(1) if readme else 'none'}) does not match plugin.json version ({version})")
+
     # Claude Code akceptuje tu ścieżkę albo listę ścieżek zaczynających się od "./".
     for key, suffix in (("skills", ""), ("agents", ".md")):
         entries = data.get(key, [])

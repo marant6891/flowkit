@@ -405,7 +405,10 @@ def rejection_hint(role: str, argv: list[str]) -> str:
     if argv and argv[0] in AGENT_SCRIPT_TYPES and "agent-context" in joined.replace("\\", "/"):
         return (" (skrypt pomocniczy: uruchom go z katalogu roboczego projektu poleceniem "
                 "python agent-context/scripts/<plik>.py albo node agent-context/scripts/<plik>.js)")
-    if "md-to-docx" in ROLE_COMMANDS[role] and (argv[0] in DOCX_TOOLS or "docx" in joined or "pandoc" in joined):
+    # Podpowiedź md-to-docx tylko dla konwersji (narzędzie DOCX albo wejście .md i wynik .docx),
+    # nie dla każdego polecenia ze słowem „docx”, np. skryptu użytkownika export_docx.py.
+    converts = any(a.lower().endswith(".md") for a in argv) and any(a.lower().endswith(".docx") for a in argv)
+    if "md-to-docx" in ROLE_COMMANDS[role] and (argv[0] in DOCX_TOOLS or "pandoc" in joined or converts):
         return " (zapis DOCX: md-to-docx <wejście.md> <wynik.docx> [--template szablon])"
     others = [r for r, prefixes in ROLE_COMMANDS.items() if r != role and any(matches(argv, p) for p in prefixes)]
     if others:

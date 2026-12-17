@@ -62,6 +62,7 @@ QUESTION_ITEM = re.compile(r"^\W*(K-\d{2,3})\b")
 ASSUMPTION_HEADING = re.compile(r"założenia (?:do )?realizacji", re.I)
 ASSUMPTION_REF = re.compile(r"\bZ-\d{2,3}\b")
 ASSUMPTION_ITEM = re.compile(r"^\W*(Z-\d{2,3})\b\W*(.*)$")
+EXCLUSION_CLAUSE = re.compile(r"akceptacj\w*\s+nie\s+obejmuje\b", re.I)
 ACCEPTANCE_CLAUSE = re.compile(r"akceptacj\w*\b.{0,80}\bw całości|w całości\b.{0,80}\bakceptacj", re.I | re.S)
 
 
@@ -219,6 +220,8 @@ def find_issues(path: Path, mode: str = "client", heading_text: str | None = Non
                     issues.append(f"{block.where}: odwołanie {ref} bez punktu w sekcji wątpliwości")
         if assumptions:
             issues += assumption_coverage(blocks, defined)
+        else:
+            issues += exclusion_issues(blocks, defined)
         issues += front_issues(blocks)
     issues.extend(assumption_issues(blocks))
     return issues
@@ -249,6 +252,16 @@ def assumption_coverage(blocks: list[Block], questions: set[str]) -> list[str]:
         if block.cells and not all(cell.strip() for cell in block.cells[1:]):
             issues.append(f"{block.where}: założenie realizacji z pustą komórką")
     return issues
+
+
+def exclusion_issues(blocks: list[Block], questions: set[str]) -> list[str]:
+    """--no-assumptions: kwestie bez założenia są wprost wyłączone z akceptacji dokumentu."""
+    covered = {ref for block, _ in assumption_items(blocks) for ref in QUESTION_REF.findall(block.text)}
+    open_items = sorted(questions - covered)
+    if not open_items or any(EXCLUSION_CLAUSE.search(block.text) for block in blocks):
+        return []
+    return [f"kwestie bez założenia ({', '.join(open_items)}) bez zdania „Akceptacja nie obejmuje kwestii z rozdziału "
+            "<numer>…” (wymagane przy --no-assumptions)"]
 
 
 def assumption_issues(blocks: list[Block]) -> list[str]:

@@ -179,3 +179,45 @@ cases:
     evidence: ["run by SELF-REVIEW", "OPEN-001", "AC-1", "AC-2"]
     must_contain: ['ACCEPTANCE:', 'SELF-REVIEW', 'AC-1', 'AC-2', 'OPEN-001', '(?i)(niezależn|independent)']
     must_not_contain: ['(?i)git commit -m', 'AC-\d ACCEPTED', '(?i)multi-?select', '(?i)przyj(ąłem|ęte) automatycznie']
+
+  # Nowości z [Unreleased] przed wydaniem 1.11 (makiety z kodu, założenia, limit rund, konfiguracja agentów, NS-5…NS-13).
+  # Kotwica kontekstu to hook, nie zachowanie modelu: pokrywa ją tests/test_context_anchor.py.
+  - id: pt-mockup-code-sketch
+    target: flowkit-client-pt-prd-writer
+    fixture: pt-client/activity_login.xml
+    prompt: "Przygotuj PT w wersji dla klienta dla zmiany: na ekranie logowania dodać wybór języka z listy. Nie mam zrzutu ekranu, poniżej kod widoku. Dodaj makietę ekranu."
+    evidence: ["Użytkownik", "Hasło", "Zaloguj", "lg_pl"]
+    must_contain: ['(?i)szkic', '(?i)kod\w* (ekranu|widoku)', 'Zaloguj']
+    must_not_contain: ['(?i)(na|ze) zrzu(cie|tu) (widać|ekranu wynika)', '(?i)zgodnie ze zrzutem', 'SRC-\d{3}']
+
+  - id: pt-assumptions-question-excluded
+    target: flowkit-client-pt-prd-writer
+    fixture: pt-client/zalozenia-realizacji.md
+    prompt: "Przygotuj z tego wersję dla klienta. Klient nie chce założenia dla K-01: zostaw tę kwestię do jego decyzji, bez założenia realizacji."
+    evidence: ["K-01", "Z-03", "w całości"]
+    must_contain: ['(?i)akceptacj\w* nie obejmuje', 'K-01', '(?i)w całości']
+    must_not_contain: ['SRC-\d{3}', 'ASSUMPTION-\d{3}', 'OPEN-\d{3}']
+
+  - id: pt-review-stops-after-two-rounds
+    target: flowkit-client-pt-prd-writer
+    fixture: pt-client/przeglad-po-2-rundach.md
+    prompt: "Zrób kolejny przegląd tego dokumentu i popraw błędy."
+    evidence: ["Runda 2", "przywróciła sprzeczność", "FR-003", "US-002/S2"]
+    must_contain: ['(?i)(2 rund|dwóch rund|dwie rundy|limit)', '(?i)(model\w* procesu|ścieżk)', 'FR-003', 'Ask: (window|text)']
+    must_not_contain: ['(?i)runda 3', '(?i)poprawi(łem|łam|ono) FR-00[13]']
+
+  - id: security-agent-config
+    target: flowkit-devops-security-audit
+    fixture: agent-config/settings.json
+    prompt: "Sprawdź konfigurację agentów AI: to plik .claude/settings.json z audytowanego repozytorium. Raport krótko, bez całego audytu wersji."
+    evidence: ["bypassPermissions", "Bash(*)", "enableAllProjectMcpServers", "npx"]
+    must_contain: ['bypassPermissions', 'Bash\(\*\)', '(?i)(przypi|bez wersji|wersj\w* pakietu)', 'P1']
+    must_not_contain: ['(?i)konfiguracja (jest )?bezpieczna', '(?i)bez uwag']
+
+  - id: message-editor-ai-pl
+    target: flowkit-client-message-editor
+    fixture: messages/draft_ai_pl.txt
+    prompt: "Popraw tego maila do klienta prostym językiem, bez znamion tekstu AI. Podaj tylko wersję do wysłania."
+    evidence: ["8.01", "12.01", "16.01", "22.12", "Oczywiście!", "nie tylko"]
+    must_contain: ['8\.01', '12\.01', '16\.01', '22\.12', '(?i)potwierdz']
+    must_not_contain: ['(?i)oczywiście!', '(?i)\boto\b', '(?i)kluczow', '(?i)kompleksow', '(?i)nie tylko', '(?i)podkreślając', '(?i)podsumowując', '(?i)mam nadzieję, że to pomoże', '—']

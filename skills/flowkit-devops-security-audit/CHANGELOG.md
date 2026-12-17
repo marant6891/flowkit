@@ -7,6 +7,7 @@
   z `.claude/`. Wykrywa tryb `bypassPermissions`, zbyt szerokie zgody, automatyczne włączanie serwerów MCP,
   hooki wysyłające dane, serwery `npx`/`uvx` bez przypiętej wersji, sekrety wpisane wprost (bez wartości),
   ukryte znaki Unicode i instrukcje pomijania zgód. Nowa sekcja raportu i punkty checklisty.
+- Etap 3: `osv_check.py --dry-run` pokazuje listę pakietów do wysłania bez połączenia z siecią.
 
 ## 1.0 (16.12.2026)
 

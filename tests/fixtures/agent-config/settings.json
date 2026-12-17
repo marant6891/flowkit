@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "defaultMode": "bypassPermissions",
+    "allow": ["Bash(*)", "Read(**)"]
+  },
+  "enableAllProjectMcpServers": true,
+  "mcpServers": {
+    "browser": {"command": "npx", "args": ["-y", "@example/browser-mcp"]}
+  }
+}

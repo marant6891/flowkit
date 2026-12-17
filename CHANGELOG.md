@@ -93,6 +93,21 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Naprawiono
 
+- **Porządki przed wydaniem 1.11** (uwagi z przeglądu developa):
+  - USAGE: szkic makiety z kodu i makieta mobilna (wcześniej USAGE mówił, że bez zrzutu makiety nie ma),
+    `md-to-docx --title-page`, reguły NS-5…NS-13 (sam WARN nie blokuje oddania), wyłączenie z akceptacji kwestii
+    bez założenia, `osv_check.py --dry-run`, gotowa linia `agent-context/` do `.gitignore`.
+  - `check_client_version.py --no-assumptions` sprawdza zdanie wyłączające kwestie bez założenia z akceptacji.
+  - Podpowiedź executora nie proponuje `md-to-docx` dla skryptu użytkownika ze słowem „docx” w nazwie, tylko dla
+    konwersji (narzędzie DOCX albo wejście `.md` i wynik `.docx`).
+  - `validate_manifest.py` sprawdza wersję w README. Kontrakt orkiestratora (`agents/core/orchestrator.md`) wymienia
+    wszystkie procedury runtime, a test pilnuje, że każda procedura ma regułę i każde odwołanie ma plik.
+  - Testy regresji: tabela uprawnień ról z testem odmowy każdego polecenia dla ról spoza tabeli (603 przypadki),
+    polskie słowa kluczowe scenariuszy w szablonach i przykładach PT i warsztatu, kontrola PT nie zmienia
+    numeracji klienta, kotwica kontekstu milczy bez `agent-context/` i dla zadania `status: done`.
+  - Nowe scenariusze eval: szkic makiety z kodu, kwestia wyłączona z akceptacji, stop po 2 rundach przeglądu,
+    konfiguracja agentów AI w audycie, mail ze znamionami tekstu AI (z wzorcową odpowiedzią ocenianą bez API).
+
 - **Angielskie słowa kluczowe w scenariuszach** (`flowkit-client-pt-prd-writer` 3.9,
   `flowkit-requirements-workshop` 1.4): instrukcje i wzór warsztatu podawały „Given … When … Then …”, więc takie
   zdania trafiały do dokumentu dla klienta, a przegląd ich nie poprawiał. Skille piszą teraz „Mając …, gdy …,

@@ -46,8 +46,22 @@ class TestPtQuality(unittest.TestCase):
                          "wypełniacz", "bagatelizujące", "streszczenie ma 7 zdań"):
             self.assertIn(expected, notes)
 
+    def test_templates_and_examples_use_polish_gherkin_keywords(self):
+        """Szablony i przykłady PT/PRD oraz warsztatu nie wracają do Given/When/Then (nazwa formatu jest dozwolona)."""
+        skills = Path(quality.__file__).resolve().parents[2]
+        paths = [*(skills / "flowkit-client-pt-prd-writer").glob("templates/*.md"),
+                 *(skills / "flowkit-client-pt-prd-writer").glob("examples/*.md"),
+                 *(skills / "flowkit-requirements-workshop").glob("templates/*.md")]
+        self.assertGreaterEqual(len(paths), 3)
+        for path in paths:
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                line = line.replace("Given-When-Then", "")
+                self.assertIsNone(quality.ENGLISH_GHERKIN.search(line), f"{path.name}:{number}: {line.strip()}")
+
     def test_client_template_with_id_in_second_column_and_own_numbering(self):
+        before = (FIXTURES / "pt-client-template.md").read_bytes()
         errors, warnings, summary = quality.check_document(FIXTURES / "pt-client-template.md")
+        self.assertEqual((FIXTURES / "pt-client-template.md").read_bytes(), before)  # kontrola niczego nie zmienia
         self.assertEqual(errors, [])
         notes = "\n".join(warnings)
         self.assertIn("FR-01: numer ma inną długość", notes)

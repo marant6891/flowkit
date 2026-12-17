@@ -8,6 +8,11 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Dodano
 
+- **Doctor sprawdza `agent-context/` projektu**: czy git pomija ten katalog oraz czy w plikach zadań, pamięci
+  projektu i skryptach pomocniczych nie zostały sekrety (klucze prywatne, tokeny, hasła w przypisaniach, adresy
+  z hasłem). Wynik podaje plik, linię i typ wzorca, nigdy wartość. Wartości zastępcze (`[UKRYTO]`, pseudonimy
+  `PII_*`, `<...>`, `${VAR}`) nie są zgłaszane. Wzorce są wspólne z maskowaniem wyników w `flowkit_exec.py`.
+
 - **Pamięć projektu uczy się na błędach `DEV:`**: na końcu cyklu orkiestrator proponuje także wzorzec `PAT`
   z polem `from:`, gdy linia bramki nie przeszła w dwóch lub więcej rundach z tego samego powodu albo użytkownik
   odrzucił kryterium w P9 i podał powód. Reguła mówi, co robić następnym razem, a przykład wskazuje miejsce

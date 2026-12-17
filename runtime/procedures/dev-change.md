@@ -272,4 +272,6 @@ Push and pull request are a separate approval (`SHIP:`, `delivery.md`). Never co
 
 Final report: the complete `CHANGE` card, the gate table, the rounds, the acceptance protocol, the commit hash,
 and what is left (push, PR, `OPEN-NNN`, waivers). Then propose project memory candidates (`project-memory.md`):
-decisions that outlive the change, `OPEN-NNN` still open or `ACCEPTED-RISK`, and a confirmed way of working.
+decisions that outlive the change, `OPEN-NNN` still open or `ACCEPTED-RISK`, a confirmed way of working, and a
+lesson from a gate line that failed in two or more rounds for the same reason or a criterion rejected in P9 with a
+reason (`PAT` with `from:`).

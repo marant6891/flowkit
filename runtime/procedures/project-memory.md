@@ -14,7 +14,7 @@ Contents: 1. What goes where · 2. File · 3. Reading at task start · 4. Writin
 | Rules that always hold: terminology, standards, commands, what agents must not do, client preferences | `flowkit-project.md` (edited only with the user's consent) |
 | Decision that outlives the task (`PDEC-NNN`): architecture, scope, data, an accepted risk with its reason | `PROJECT_MEMORY.md` |
 | Open item between tasks (`POPEN-NNN`): question without an answer, manual check, known limitation, `ACCEPTED-RISK` to revisit | `PROJECT_MEMORY.md` |
-| Proven pattern (`PAT-NNN`): how something is done in this project, checked in a task, with a `file:line` example | `PROJECT_MEMORY.md` |
+| Proven pattern (`PAT-NNN`): how something is done in this project, checked in a task, with a `file:line` example; also a lesson from a repeated failure or a rejected criterion (`from:`) | `PROJECT_MEMORY.md` |
 | Findings, plans, gate results of one task | the task's `AGENT_CONTEXT_*.md` only |
 
 ### 2. File
@@ -39,6 +39,7 @@ updated: <YYYY-MM-DD>
 
 ## Patterns
 - PAT-001 · <YYYY-MM-DD> · tags: <module> · <rule in one sentence> · example: <file:line> · source: [[AGENT_CONTEXT_...]] · status: active
+- PAT-002 · <YYYY-MM-DD> · tags: <module> · <rule in one sentence> · example: <file:line of the fix> · from: <R2 G4 | A1 AC-2> · source: [[AGENT_CONTEXT_...]] · status: active
 ```
 
 - One entry per line. Tags are lowercase words: module or folder, ticket id, topic (`billing`, `zw-201`,
@@ -65,7 +66,12 @@ updated: <YYYY-MM-DD>
   `GRILL:` summary after confirmation, an ADR from PM), list the candidates:
   - `DEC-NNN` and `ADR-N` that apply beyond this task → `PDEC`,
   - `OPEN-NNN` still open or `ACCEPTED-RISK` at task end → `POPEN`,
-  - a way of working that the gate or the user confirmed in this task → `PAT` (only with a `file:line` example).
+  - a way of working that the gate or the user confirmed in this task → `PAT` (only with a `file:line` example),
+  - a lesson from a failure in `DEV:` → `PAT` with `from:`: a gate line that failed in two or more rounds for the
+    same reason (`Rounds:` in the `CHANGE` card, e.g. `from: R1-R2 G4`), or a criterion the user rejected in P9
+    with a reason (e.g. `from: A1 AC-2`). The rule says what to do next time, in the project's terms, and the
+    example points to the `file:line` of the fix. Only what the card, a gate finding or the user's own words show;
+    never a general best practice. One failure in one round, or a rejection without a reason, is not a candidate.
 - Ask through the question window, one question per candidate or small group: `Zapisz` (recommended only when the
   item outlives the task) · `Pomiń` · `Popraw treść`. Show the exact line that will be written.
 - In `AUTO:` do not write: list the candidates under `AUTO decisions` as `MEMORY-CANDIDATE` for the user.

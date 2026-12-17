@@ -751,6 +751,7 @@ Plik zadania żyje tylko z jednym zadaniem. To, co ma zostać na dłużej, trafi
 | `PDEC-NNN` decyzja | rabaty liczymy w groszach, zaokrąglenie w dół; zdecydował zespół płatności |
 | `POPEN-NNN` otwarta kwestia | czy rabat obejmuje koszt dostawy; zna odpowiedź dział sprzedaży |
 | `PAT-NNN` sprawdzony wzorzec | walidacja wejścia w warstwie routes, przykład `returns/routes.py:42` |
+| `PAT-NNN` wniosek z błędu (`from:`) | komunikaty dla klienta po polsku w `shop/messages.py`, `from: A1 AC-2` |
 
 Stałe zasady (terminy, standardy, polecenia, preferencje klienta) zostają w `flowkit-project.md`.
 
@@ -759,6 +760,10 @@ Stałe zasady (terminy, standardy, polecenia, preferencje klienta) zostają w `f
   Nieaktualny oznacza jako `STALE:`, a sprzeczny z Twoim poleceniem pokazuje jako `CONFLICT:` do decyzji.
 - **Zapis:** na końcu zadania dostajesz kandydatów do zapisu w oknie pytań: zapisz, pomiń albo popraw treść.
   Bez Twojej zgody nic nie trafia do pamięci, także w `AUTO:`.
+- **Wnioski z błędów:** po `DEV:` kandydatem jest też to, co poszło źle. Pierwszy przypadek to linia bramki, która
+  nie przeszła w dwóch lub więcej rundach z tego samego powodu (np. dwa razy G4 przez `ruff format`). Drugi to
+  kryterium odrzucone przy odbiorze z podanym powodem. Wpis `PAT` dostaje pole `from:` (np. `from: R1-R2 G4`, `from: A1 AC-2`) i przykład
+  miejsca poprawki. Jednorazowy błąd i odrzucenie bez powodu nie są kandydatami.
 - **Zmiany:** wpisów się nie usuwa. Zmieniona decyzja dostaje nowy wpis, a stara status `superseded by`.
   Plik możesz poprawiać ręcznie, agent przyjmie Twoją wersję.
 - **Czego tam nie ma:** sekretów, prawdziwych danych osobowych i kopii logów czy kodu. Plik jest lokalny i poza gitem.

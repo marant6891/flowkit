@@ -11,7 +11,8 @@ Błędy (FAIL):
   - pusta komórka w wierszu z identyfikatorem (zamiast niej „Brak danych”, „Do wskazania” albo OPEN);
   - FR bez kryterium akceptacji, a w wersji roboczej także bez źródła;
   - user story bez scenariusza Given-When-Then albo scenariusz z pustym krokiem;
-  - placeholder lub komentarz szablonu, angielska nazwa statusu w tabeli (check_status_labels.py).
+  - placeholder lub komentarz szablonu, angielska nazwa statusu w tabeli (check_status_labels.py);
+  - angielskie słowa kluczowe scenariusza (Given, When, Then, And) zamiast „Mając …, gdy …, wtedy …”.
 Uwagi (WARN):
   - FR bez scenariusza lub testu (UNCOVERED), test bez wymagania (ORPHAN), user story bez FR;
   - numer o innej długości niż NNN (K-NN i Z-NN: NN): w istniejącym dokumencie numeracja klienta zostaje;
@@ -54,6 +55,8 @@ FILLERS = re.compile(r"\b(niniejsz\w+ dokument\w*|w ramach (?:niniejszej )?zmian
 MINIMIZING = re.compile(r"\b(wystarczy|trywialn\w*|gotow\w+ podstaw\w*|drobn\w+ zmian\w*|po prostu|"
                         r"prost(?:e|a|y|o)\b|łatw\w+ (?:reuży\w*|zmian\w*))", re.I)
 GIVEN = re.compile(r"given|mając", re.I)
+# Angielskie słowo kluczowe na początku zdania, punktu lub komórki; „Mając (Given)” w nagłówku jest dozwolone.
+ENGLISH_GHERKIN = re.compile(r"(?:^|(?<=[.;:!?|]\s)|(?<=[-*•]\s))\s*(Given|When|Then|And|But)\b(?!\s*\))")
 WHEN = re.compile(r"\bwhen\b|\bgdy\b", re.I)
 THEN = re.compile(r"\bthen\b|wtedy", re.I)
 WORDS_PER_PAGE = 350
@@ -417,6 +420,9 @@ def check_style(elements, fail, warn) -> None:
         for cell in text.split(" | "):
             if clean(cell).casefold() in TEMPLATE_CELLS:
                 fail(where, f"wartość przykładowa z szablonu „{clean(cell)}”")
+        gherkin = ENGLISH_GHERKIN.search(text)
+        if gherkin:
+            fail(where, f"angielskie słowo kluczowe scenariusza „{gherkin.group(1)}”: pisz „Mając …, gdy …, wtedy …”")
         for pattern, label in ((FILLERS, "wypełniacz"), (MINIMIZING, "sformułowanie bagatelizujące")):
             match = pattern.search(text)
             if match:

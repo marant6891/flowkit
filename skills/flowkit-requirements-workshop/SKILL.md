@@ -1,6 +1,6 @@
 ---
 name: flowkit-requirements-workshop
-version: "1.3"
+version: "1.4"
 tags: [analyst, requirements, discovery, workshop, interactive, user-stories, prd]
 description: >
   Interaktywny warsztat wymagań prowadzony krok po kroku z użytkownikiem: od
@@ -148,7 +148,8 @@ Przejdź kolejno przez:
    („co, jeśli…”) i kto je obsługuje. Zaproponuj diagram procesu do dokumentu, gdy proces ma rozgałęzienia.
 3. **Reguły biznesowe** (`BR`): warunki, limity, wyliczenia, terminy - z odpowiedzi, nie z praktyki branżowej.
 4. **User stories** (`US`) „Jako <rola> chcę <cel>, aby <korzyść>” i dla każdej kryteria akceptacji
-   (`AC`) w formacie Given-When-Then: co najmniej ścieżka poprawna i jedna ścieżka błędu lub wyjątku.
+   (`AC`) w formacie Given-When-Then, po polsku: „Mając <stan>, gdy <działanie>, wtedy <wynik>”; co najmniej ścieżka
+   poprawna i jedna ścieżka błędu lub wyjątku.
    Proponuj kryteria jako `REC`, użytkownik je zatwierdza lub poprawia.
 5. **Informacje biznesowe**: jakie dane są potrzebne, skąd pochodzą, kto jest ich właścicielem;
    raporty, powiadomienia, wymagania prawne (np. RODO, archiwizacja).

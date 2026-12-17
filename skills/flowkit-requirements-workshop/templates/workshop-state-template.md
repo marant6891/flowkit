@@ -80,8 +80,8 @@ Interesariusze: …
 
 **US-001** Jako <rola> chcę <cel>, aby <korzyść>. Zakres: MVP. Źródło: DEC-…
 
-- **AC-001** Given <stan> When <działanie> Then <wynik>
-- **AC-002** Given <stan> When <błąd lub wyjątek> Then <wynik>
+- **AC-001** Mając <stan>, gdy <działanie>, wtedy <wynik>.
+- **AC-002** Mając <stan>, gdy <błąd lub wyjątek>, wtedy <wynik>.
 
 ### Informacje biznesowe, raporty i wymagania prawne
 

@@ -67,6 +67,18 @@ class TestPtQuality(unittest.TestCase):
         _, warnings, _ = quality.check_document(path)
         self.assertNotIn("dotyczą ekranu", "\n".join(warnings))
 
+    def test_english_gherkin_keywords_fail_but_polish_and_column_headers_pass(self):
+        path = Path(self.tmp) / "pt.md"
+        path.write_text("# PT\n\nUS-001: Przekazanie numeru KSeF (FR-001)\n\n"
+                        "Given faktura ma numer KSeF. When Billing synchronizuje fakturę. Then Fakturynka otrzymuje numer.\n\n"
+                        "| ID | Wymaganie | Kryterium akceptacji |\n|---|---|---|\n"
+                        "| FR-001 | Przekazanie numeru | Mając fakturę z numerem, gdy trwa synchronizacja, wtedy numer trafia dalej. |\n",
+                        encoding="utf-8")
+        errors, _, _ = quality.check_document(path)
+        self.assertIn("angielskie słowo kluczowe scenariusza „Given”", "\n".join(errors))
+        errors, _, _ = quality.check_document(FIXTURES / "pt-good-working.md")
+        self.assertNotIn("słowo kluczowe", "\n".join(errors))
+
     def test_script_is_allowed_for_analyst_and_readonly_verifier(self):
         script = "skills/flowkit-client-pt-prd-writer/scripts/check_pt_quality.py"
         for role in ("analyst", "verifier", "orchestrator"):

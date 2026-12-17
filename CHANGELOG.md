@@ -29,6 +29,10 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Naprawiono
 
+- **Angielskie słowa kluczowe w scenariuszach** (`flowkit-client-pt-prd-writer` 3.9,
+  `flowkit-requirements-workshop` 1.4): instrukcje i wzór warsztatu podawały „Given … When … Then …”, więc takie
+  zdania trafiały do dokumentu dla klienta, a przegląd ich nie poprawiał. Skille piszą teraz „Mając …, gdy …,
+  wtedy …”, a `check_pt_quality.py` zgłasza angielskie słowa kluczowe jako błąd.
 - **Skrypty pomocnicze z pełną ścieżką**: executor odrzucał `python C:\projekt\agent-context\scripts\x.py`, bo
   rozpoznawał tylko ścieżkę względną, a przy nazwie z „docx” podpowiadał mylnie `md-to-docx`. Teraz pełna ścieżka
   jest przyjmowana, gdy wskazuje `agent-context/scripts/` w katalogu roboczym (uruchamiana jako względna).

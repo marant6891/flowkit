@@ -345,7 +345,8 @@ a w trybie końcowym z `--mode final`; wynik musi być `PASS`.
 Uruchom `${CLAUDE_SKILL_DIR}/scripts/check_pt_quality.py <dokument>` na gotowym dokumencie. Skrypt sprawdza ID,
 odwołania, puste komórki, kryteria akceptacji, scenariusze Given-When-Then, placeholdery, nazwy statusów
 (jak `check_status_labels.py`) i objętość. Każdy `FAIL` popraw. Każde `WARN` popraw albo uzasadnij jednym zdaniem
-w odpowiedzi. Jeśli są diagramy, przejdź też przez [checklistę jakości diagramów](./checklists/diagram-quality-checklist.md).
+w odpowiedzi. Przy aktualizacji istniejącego dokumentu albo w szablonie użytkownika kontrola nie jest powodem
+do zmiany numeracji, układu tabel ani treści spoza zakresu zmiany: takie uwagi uzasadnij w odpowiedzi. Jeśli są diagramy, przejdź też przez [checklistę jakości diagramów](./checklists/diagram-quality-checklist.md).
 
 W wariancie pełnym wykonaj **kontrolę pokrycia**: wypisz w odpowiedzi (nie w dokumencie) wymagania
 FR bez scenariusza lub testu i testy bez wymagania (linie `UNCOVERED` i `ORPHAN` z `check_pt_quality.py`). Luka zostaje luką albo staje się `OPEN-NNN` -

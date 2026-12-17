@@ -3,6 +3,7 @@
 ## 3.8 (17.12.2026)
 
 - **Automatyczna kontrola kompletności i spójności:** nowy skrypt `scripts/check_pt_quality.py` sprawdza sekcje C, D i E2 checklisty końcowej: format i unikalność ID, odwołania bez definicji, puste komórki, kryteria akceptacji i źródła FR, scenariusze Given-When-Then, pokrycie FR scenariuszami i testami (`UNCOVERED` / `ORPHAN`), placeholdery szablonu, nazwy statusów, długość streszczenia, wypełniacze i objętość. `SKILL.md` (Etap 6) i checklista wymagają wyniku bez `FAIL`; każde `WARN` trzeba poprawić albo uzasadnić.
+- **Dokumenty w szablonie klienta:** kolumnę z ID skrypt rozpoznaje po nagłówku (ID, Identyfikator, Nr, Numer, Kod), także gdy nie jest pierwsza (np. po kolumnie „Lp.”). Numer o innej długości (np. `FR-01`) to uwaga, nie błąd, a tabela testów bez ID liczy się do pokrycia. Przy aktualizacji istniejącego dokumentu kontrola nie jest powodem do zmiany numeracji ani układu tabel klienta.
 
 ## 3.7 (28.11.2026)
 

@@ -16,6 +16,9 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
   lub testu (`UNCOVERED`), test bez wymagania (`ORPHAN`), luki w numeracji, powtórzone scenariusze, za długie
   streszczenie, wypełniacze, sformułowania bagatelizujące i objętość ponad limit. Skill uruchamia go przed
   oddaniem dokumentu, a executor pozwala na to orkiestratorowi, analitykowi i verifierowi (tylko odczyt).
+  W dokumentach w szablonie klienta rozpoznaje kolumnę ID po nagłówku (także po kolumnie „Lp.”), a numeracji
+  klienta (np. `FR-01`) nie traktuje jak błędu: przy aktualizacji istniejącego dokumentu numeracja i układ tabel
+  zostają bez zmian.
 
 ---
 

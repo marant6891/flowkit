@@ -737,6 +737,11 @@ WZNÓW: ZW-201
 
 Warsztat wymagań wznawiasz po staremu, przez `WARSZTAT: wznów warsztat <nazwa>`.
 
+Długa sesja bez przerwy też jest chroniona. Gdy Claude Code skompaktuje rozmowę, wtyczka FlowKit dopisuje do niej
+krótką notkę z plikiem zadania, etapem, otwartymi `OPEN-NNN` i linią `Memory:`, więc orkiestrator kontynuuje
+w tym samym pliku i nie powtarza zrobionych kroków. Działa w Claude Code z zainstalowaną wtyczką. W VS Code
+i przy instalacji bez wtyczki po kompaktacji wpisz `WZNÓW:`.
+
 ### Pamięć projektu: `agent-context/PROJECT_MEMORY.md`
 
 Plik zadania żyje tylko z jednym zadaniem. To, co ma zostać na dłużej, trafia do pamięci projektu:

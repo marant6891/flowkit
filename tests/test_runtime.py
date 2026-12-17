@@ -70,6 +70,47 @@ class TestCommandPolicy(unittest.TestCase):
             for command in commands:
                 self.assertIsNotNone(fx.check(role, command.split()), f"{role}: {command}")
 
+    # Polityka ról: grupa poleceń → role, które ją mają. Nowa grupa albo rola wymaga świadomego wpisu tutaj,
+    # a każde polecenie spoza ról jest sprawdzane jako odrzucone (test odmowy dla każdej roli).
+    ALL_ROLES = frozenset(fx.ROLE_COMMANDS)
+    POLICY = {
+        "HELP": ALL_ROLES,
+        "GIT_READ": ALL_ROLES - {"implementer"},
+        "SEARCH": ALL_ROLES - {"implementer"},
+        "STATIC": {"orchestrator", "analyzer", "verifier", "implementer"},
+        "SECURITY_STATIC": {"analyzer", "verifier"},
+        "TESTS": {"orchestrator", "verifier", "implementer"},
+        "DIAGNOSTICS": {"diagnostics"},
+        "VALIDATION": {"validator"},
+        "TOOL_VERSIONS": {"orchestrator", "analyzer", "verifier", "diagnostics"},
+        "DEPENDENCY_AUDIT": {"orchestrator", "analyzer", "verifier"},
+        "DELIVERY": {"orchestrator"},
+        "DOCUMENTS": {"orchestrator", "verifier", "implementer", "diagnostics", "analyst"},
+        "DOCUMENT_WRITE": {"orchestrator", "implementer", "analyst"},
+        "PII_READ": ALL_ROLES,
+        "PII_WRITE": {"orchestrator", "implementer", "analyst"},
+        "ENV_SETUP": {"orchestrator"},
+    }
+
+    def test_role_policy_matches_command_table(self):
+        for role, commands in fx.ROLE_COMMANDS.items():
+            expected = {c for group, roles in self.POLICY.items() if role in roles for c in getattr(fx, group)}
+            self.assertEqual(set(commands), expected, f"{role}: zmiana uprawnień wymaga wpisu w POLICY")
+
+    def test_every_command_is_denied_for_roles_outside_policy(self):
+        for group, roles in self.POLICY.items():
+            for prefix in getattr(fx, group):
+                argv = prefix.split() + ([] if prefix in fx.EXACT_VERSIONS or prefix in fx.HELP else ["x"])
+                for role in self.ALL_ROLES - roles:
+                    if any(fx.matches(argv, p) for p in fx.ROLE_COMMANDS[role]):
+                        continue  # to samo polecenie rola ma z innej grupy (np. osv-scanner, terraform validate)
+                    self.assertIsNotNone(fx.check(role, argv), f"{group}: {role} nie powinien móc: {prefix}")
+
+    def test_skill_scripts_are_denied_for_roles_without_them(self):
+        script = ["python", "/x/flowkit-client-pt-prd-writer/scripts/check_pt_quality.py", "d.md"]
+        for role in self.ALL_ROLES - fx.SKILL_SCRIPT_ROLES:
+            self.assertIsNotNone(fx.check(role, script), role)
+
     def test_sensitive_files_are_protected(self):
         for path in (".env", "config/.env.production", "id_rsa", "server.pem", "credentials.json", "secrets.yaml"):
             self.assertIsNotNone(fx.check("analyzer", ["rg", "x", path]), path)
@@ -216,6 +257,9 @@ class TestLocalDocuments(unittest.TestCase):
         self.assertIn("verifier", fx.check("analyzer", ["pytest", "-q"]))
         self.assertIn("md-to-docx", fx.check("orchestrator", ["pandoc", "a.md"]))
         self.assertNotIn("md-to-docx", fx.check("orchestrator", ["python", "evil.py"]))
+        # Skrypt użytkownika ze słowem „docx” w nazwie to nie konwersja Markdown → DOCX.
+        self.assertNotIn("md-to-docx", fx.check("orchestrator", ["python", "tools/export_docx.py"]))
+        self.assertIn("md-to-docx", fx.check("orchestrator", ["python", "convert.py", "a.md", "a.docx"]))
 
     def test_sensitive_document_is_rejected(self):
         path = self.dir / ".env"

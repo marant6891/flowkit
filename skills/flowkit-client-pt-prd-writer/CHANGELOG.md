@@ -4,6 +4,7 @@
 
 - **Strona tytułowa bez szablonu:** dokument dla klienta bez szablonu Word konwertujesz z `md-to-docx --title-page`. Strona tytułowa powstaje z tytułu i metryczki, dalej jest spis treści (pole Worda, uzupełniane przy otwarciu) i stopka z numerem strony, bez stopki na stronie tytułowej.
 - Powód: dokument bez szablonu klienta zaczynał się od razu od metryczki i wyglądał jak notatka, a nie dokument do akceptacji.
+- `check_client_version.py --no-assumptions` wymaga zdania „Akceptacja nie obejmuje kwestii…”, gdy kwestia K-NN nie ma założenia: akceptacja dokumentu nie może objąć nierozstrzygniętej kwestii po cichu.
 
 ## 3.16 (17.12.2026)
 

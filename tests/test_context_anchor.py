@@ -123,6 +123,24 @@ class TestContextAnchor(unittest.TestCase):
             res = subprocess.run([sys.executable, str(SCRIPT), mode], input=data, capture_output=True, check=False)
             self.assertEqual((res.returncode, res.stdout), (0, b""), mode)
 
+    def test_hook_is_silent_without_flowkit_and_for_finished_task(self):
+        """Sesja bez agent-context/ i zadanie zakończone (status: done): kod 0, puste stdout i stderr."""
+        def run(mode: str, payload: dict) -> subprocess.CompletedProcess:
+            return subprocess.run([sys.executable, str(SCRIPT), mode], input=json.dumps(payload).encode("utf-8"),
+                                  capture_output=True, check=False)
+
+        with tempfile.TemporaryDirectory() as plain:
+            for mode, payload in (("anchor", {"session_id": "s", "cwd": plain, "source": "compact"}),
+                                  ("record", {"session_id": "s", "cwd": plain, "tool_name": "Write",
+                                              "tool_input": {"file_path": str(Path(plain) / "a.md")}})):
+                res = run(mode, payload)
+                self.assertEqual((res.returncode, res.stdout, res.stderr), (0, b"", b""), mode)
+            self.assertFalse((Path(plain) / "agent-context").exists())
+        ca.record(self.event(str(self.context)))
+        self.context.write_text(CONTEXT.replace("status: in-progress", "status: done"), encoding="utf-8")
+        res = run("anchor", {"session_id": "sess-1", "cwd": str(self.root), "source": "compact"})
+        self.assertEqual((res.returncode, res.stdout, res.stderr), (0, b"", b""))
+
     def test_plugin_registers_both_hooks(self):
         hooks = json.loads((ROOT / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
         record = [h for h in hooks["PostToolUse"] if "context_anchor.py\" record" in h["hooks"][0]["command"]]

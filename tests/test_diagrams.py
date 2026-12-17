@@ -909,7 +909,10 @@ class TestClientVersion(unittest.TestCase):
         without = CLEAN_DOC.split("## Założenia realizacji")[0] + "## Kwestie" + CLEAN_DOC.split("## Kwestie")[1]
         issues = client.find_issues(self.write("klient.md", without))
         self.assertTrue(any("brak rozdziału „Założenia realizacji”" in issue for issue in issues), issues)
-        self.assertEqual(client.find_issues(self.write("klient.md", without), assumptions=False), [])
+        issues = client.find_issues(self.write("klient.md", without), assumptions=False)
+        self.assertTrue(any("Akceptacja nie obejmuje" in issue for issue in issues), issues)
+        excluded = without + "\nAkceptacja nie obejmuje kwestii z rozdziału Kwestie: wymagają decyzji przed realizacją.\n"
+        self.assertEqual(client.find_issues(self.write("klient.md", excluded), assumptions=False), [])
         no_clause = CLEAN_DOC.replace("Akceptacja tego dokumentu w całości", "Przyjęcie dokumentu")
         issues = client.find_issues(self.write("klient.md", no_clause))
         self.assertTrue(any("bez klauzuli" in issue for issue in issues), issues)

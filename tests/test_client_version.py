@@ -50,6 +50,17 @@ class TestAssumptionsSection(unittest.TestCase):
         text = "# Dokument\n\n## 1. Cel\n\nSystem nalicza opłatę abonamentową.\n"
         self.assertEqual(self.check(text), [])
 
+    def test_no_assumptions_requires_exclusion_sentence(self):
+        text = FIXTURE.read_text(encoding="utf-8").replace("| Z-03 | Raport grupuje przychód według produktu. | K-01 |\n", "")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "dokument.md"
+            path.write_text(text, encoding="utf-8")
+            issues = ccv.find_issues(path, "client", assumptions=False)
+            self.assertTrue(any("Akceptacja nie obejmuje" in issue and "K-01" in issue for issue in issues), issues)
+            path.write_text(text + "\nAkceptacja nie obejmuje kwestii z rozdziału 3: elementy, których dotyczą, "
+                            "wymagają decyzji przed ich realizacją.\n", encoding="utf-8")
+            self.assertEqual(ccv.find_issues(path, "client", assumptions=False), [])
+
     def test_final_mode_checks_assumptions_too(self):
         text = FIXTURE.read_text(encoding="utf-8")
         text = text.split("## 3. Kwestie")[0].replace(" Do ustalenia (K-01).", "")

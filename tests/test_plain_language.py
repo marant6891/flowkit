@@ -219,7 +219,7 @@ class TestSkillCoverage(unittest.TestCase):
             self.assertTrue(grade_eval.grade(case, draft), golden.name)
             self.assertEqual([], pl.check_text(answer, strict=True), golden.name)
             self.assertEqual([], cm.check(answer, final=True)[0], golden.name)
-        self.assertEqual({"message-editor-plain-pl", "message-editor-plain-en"},
+        self.assertEqual({"message-editor-plain-pl", "message-editor-plain-en", "message-editor-ai-pl"},
                          {p.stem for p in (FIXTURES / "golden").glob("*.md")})
 
     def test_text_producing_agents_follow_standard(self):

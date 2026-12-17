@@ -151,7 +151,9 @@ class TestAgentContext(TempHome):
         self.make("notes.md", "ok\n")
         subprocess.run(["git", "init", "-q", str(self.dir)], check=True)
         checks = doctor.check_agent_context(self.dir)
-        self.assertTrue(any(c.status == doctor.WARN and "nie jest wykluczony" in c.detail for c in checks))
+        (warning,) = [c for c in checks if c.status == doctor.WARN and "nie jest wykluczony" in c.detail]
+        self.assertIn("„agent-context/”", warning.fix)  # gotowa linia do wklejenia
+        self.assertIn(".gitignore", warning.fix)
         (self.dir / ".git" / "info" / "exclude").write_text("agent-context/\n", encoding="utf-8")
         checks = doctor.check_agent_context(self.dir)
         self.assertFalse(any("nie jest wykluczony" in c.detail for c in checks))

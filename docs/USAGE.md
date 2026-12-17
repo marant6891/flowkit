@@ -56,7 +56,8 @@ Doctor pokazuje instalację i wersje, plik zgód, dziennik audytu i biblioteki F
 projektu (`.venv` i `node_modules` w bieżącym katalogu) ma wszystkie biblioteki z `requirements*.txt`,
 `pyproject.toml` i `package.json` w zgodnych wersjach. W katalogu `agent-context/` projektu sprawdza, czy git go
 pomija i czy w plikach zadań, pamięci projektu i skryptach pomocniczych nie zostały sekrety (tokeny, hasła,
-klucze). Podaje plik, linię i typ, nigdy samą wartość. Każdy problem ma podpowiedź „→”. Pusty plik zgód (`~/.flowkit/allow.json`) utworzysz poleceniem
+klucze). Podaje plik, linię i typ, nigdy samą wartość. Gdy git nie pomija `agent-context/`, dopisz linię
+`agent-context/` do `.gitignore` projektu albo, tylko u siebie, do `.git/info/exclude`. Każdy problem ma podpowiedź „→”. Pusty plik zgód (`~/.flowkit/allow.json`) utworzysz poleceniem
 `python ~/.claude/flowkit/runtime/flowkit_doctor.py init`; polecenia, które agenci mają wykonywać sami, dopisujesz
 do niego ręcznie.
 
@@ -185,6 +186,8 @@ akceptacja dokumentu w całości je zatwierdza. Klient akceptuje wtedy jeden dok
 Każda kwestia z „Kwestii do wyjaśnienia” ma założenie. Bez Twojej propozycji skill dobiera wariant zgodny
 z aplikacją, najwęższy działający i sprawdzalny przy odbiorze. Faktów
 klienta (termin, budżet, osoby) nie zakłada. Rezygnacja z tej zasady: `check_client_version.py --no-assumptions`.
+Wtedy dokument mówi wprost, że akceptacja nie obejmuje kwestii bez założenia, i skrypt sprawdza to zdanie.
+Elementy, których dotyczą takie kwestie, czekają na Twoją decyzję przed realizacją.
 
 **Przegląd gotowego dokumentu:** skill najpierw spisuje model procesu (ścieżki, stan obecny i docelowy),
 potem oddaje jedną listę ustaleń i poprawia ją w jednej partii. Po 2 rundach zatrzymuje się i pyta Cię
@@ -204,7 +207,19 @@ i zrzut materialy/faktura-edycja.png (czerwona ramka: miejsce nowego pola). Doda
 Skill rysuje szkic fragmentu ekranu: etykiety ze zrzutu, nowe pole wyróżnione i podpisane numerem wymagania
 („Nowe · FR-003”). Gdy miejsca nie zaznaczysz ani nie opiszesz („pod polem Kontrahent”), skill może je
 zaproponować: rysunek ma wtedy dopisek „Propozycja układu do akceptacji”, a w wersji dla klienta pojawia się
-prośba o potwierdzenie. Bez zrzutu makiety nie ma: brak trafia do kwestii otwartych.
+prośba o potwierdzenie.
+
+**Bez zrzutu** skill pyta, czy narysować szkic z kodu widoku (np. layout Android, komponent strony). Szkic ma
+na rysunku i w podpisie dopisek „Szkic na podstawie kodu ekranu”, bo nie pokazuje rzeczywistego wyglądu. Grafiki
+aplikacji (logo, ikony, flagi) skill bierze z repozytorium. Gdy nie ma ani zrzutu, ani kodu widoku, makiety nie ma,
+a brak trafia do kwestii otwartych. Na starcie pracy skill pyta, jakie zrzuty i grafiki możesz dać.
+
+**Aplikacja mobilna:** szkic z kodu rysuje ekran w obudowie telefonu, z kolorami, ikonami i podpowiedziami w polach
+z kodu aplikacji (`screen.device: mobile`).
+
+**Dokument Word bez szablonu:** dostaje stronę tytułową z metryczki, spis treści i numery stron
+(`md-to-docx --title-page`). Word przy otwarciu zapyta o aktualizację pól: zgódź się, żeby spis miał numery stron.
+Z szablonem klienta strona tytułowa pochodzi z szablonu.
 
 ---
 
@@ -405,7 +420,8 @@ $env:FLOWKIT_EXTRA_PATHS = "F:\Repo\sklep"
 ```
 
 `osv_check.py` i narzędzia audytu wysyłają do publicznych baz podatności nazwy i wersje pakietów (bez kodu
-źródłowego).
+źródłowego). Pozostałe kroki audytu działają bez sieci. Listę pakietów, które `osv_check.py` by wysłał, zobaczysz
+bez wysyłania: `osv_check.py --dry-run`.
 
 **Wywołanie ze ścieżkami:** podaj repozytorium, a skill zapyta tylko, gdzie zapisać raport. Gdy podasz też
 katalog raportu, audyt przejdzie bez pytań:
@@ -889,6 +905,7 @@ Orkiestrator: PM (`US-N`/`AC-N`) → Planner → Implementer → Verifier, itera
 | Dokument za długi | „Wariant skrócony” albo „Zmieść się w 3 stronach” |
 | `[INJECTION?]` pod wynikiem | materiał zawierał polecenia dla asystenta - sprawdź wskazany fragment; agent ich nie wykonał |
 | Tekst brzmi sztucznie, ma korpomowę lub kalki | „Popraw prostym językiem” albo uruchom `plain-check wynik.md` i poproś o poprawę zgłoszonych miejsc |
+| `plain-check` zgłasza NS-5…NS-13 (np. „nie tylko…, ale także…”, „Podsumowując”) | to cechy tekstu pisanego przez model. FAIL popraw. WARN popraw albo zostaw z uzasadnieniem: sam WARN nie blokuje oddania. Nie obchodź reguł literówkami ani podobnymi znakami |
 | `plain-check` zgłasza skrót lub termin projektu | dopisz go do `flowkit-project.md` (sekcja `Słownik` albo `termin = znaczenie`) |
 | Pytania raz w oknie, raz zwykłym tekstem | zobacz „Diagnoza okna pytań” poniżej |
 

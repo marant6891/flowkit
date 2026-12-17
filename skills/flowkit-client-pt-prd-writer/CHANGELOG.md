@@ -5,6 +5,7 @@
 - **Makieta ekranu (`screen-mockup`):** nowy typ rysunku w silniku diagramów. Szkic fragmentu ekranu ze zrzutu dostarczonego przez użytkownika: sekcje i pola z etykietami jak na ekranie, kontrolki `text-field`, `select`, `date`, `checkbox`, `button`, `table`, `label`, bez danych przykładowych. Element nowy lub zmieniony ma kolor akcentu i plakietkę z ID wymagania („Nowe · FR-003”, „Zmiana · FR-004”). Miejsce nowego elementu ma pochodzenie: `marked` (zaznaczone na zrzucie), `described` (wynika z opisu) albo `proposed` (propozycja autora: `ASSUMPTION-NNN` i dopisek „Propozycja układu do akceptacji”). Wzór `templates/screen-mockup-model.yaml`, zasady w `references/diagram-selection.md`, Etap 5a w `SKILL.md` i checklista diagramów.
 - `validate_diagram.py`: w makiecie elementy istniejące pochodzą ze zrzutu, a w tekście dokumentu muszą być elementy nowe i zmienione oraz ich wymagania; uwagi przy więcej niż 16 elementach i więcej niż 3 zmianach.
 - `check_pt_quality.py`: uwaga, gdy wymaganie dotyczy ekranu, źródła mają zrzut ekranu, a dokument nie ma makiety.
+- **Scenariusze po polsku:** zasada 11 i styl user stories w `SKILL.md` oraz checklista wymagają słów kluczowych „Mając …, gdy …, wtedy …”. Wcześniej instrukcja „jedna linia na krok Given/When/Then” prowadziła do angielskich słów w treści, a przegląd ich nie wykrywał. `check_pt_quality.py` zgłasza teraz `FAIL` dla „Given”, „When”, „Then”, „And” na początku zdania, punktu lub komórki (nagłówek „Mając (Given)” jest dozwolony).
 
 ## 3.8 (17.12.2026)
 

@@ -145,10 +145,48 @@ RULES: tuple[Rule, ...] = (
     # Styl naturalny (oba języki)
     _r("NS-1", "all", r"[—–]", FAIL, "półpauza lub pauza: użyj „-”, przecinka lub dwukropka"),
     _r("NS-2", "all", "[\U0001F300-\U0001FAFF☀-➿]", FAIL, "emoji ozdobne"),
-    _r("NS-3", "all", r"\bwarto podkreślić\b|\bnależy zauważyć\b|\bmam nadzieję, że (ta )?wiadomość\b"
-       r"|\bhope this (e-?mail|message) finds you\b|\bit is (worth noting|important to note)\b", WARN, "formułka AI lub wata"),
+    _r("NS-3", "all", r"\b(warto|należy) (podkreślić|zauważyć|zaznaczyć|pamiętać, że)\b|\bmam nadzieję, że (ta )?wiadomość\b"
+       r"|\bw dzisiejszym\s+[\w ,-]{0,40}?świecie\b|\bodgrywa\w*\s+(kluczową|istotną|ważną|znaczącą|fundamentalną)\s+rolę\b"
+       r"|\bstanowi\w*\s+(świadectwo|dowód na to)\b|\bszeroki\w* wachlarz\w*|\bma\w* kluczowe znaczenie\b"
+       r"|\bhope this (e-?mail|message) finds you\b|\bit('s| is) (worth noting|important to (note|remember))\b"
+       r"|\bplay(s|ed|ing)? an? (crucial|pivotal|key|vital|significant) role\b|\b(serves?|stands?) as a testament\b"
+       r"|\ba testament to\b|\bin today's [\w -]{0,30}?(world|landscape|era)\b|\bevolving landscape\b"
+       r"|\bsetting the stage for\b|\bindelible mark\b", WARN, "formułka AI lub wata: powiedz wprost, co i dlaczego"),
     _r("NS-4", "all", r"!{2,}", WARN, "kilka wykrzykników"),
+    # Znaczniki tekstu AI (Wikipedia: Artificial intelligence content detection, Signs of AI writing)
+    _r("NS-5", "all", r"\bmam nadzieję, że (to|ta odpowiedź|powyższe) (pomoże|było pomocne|jest pomocne)\b"
+       r"|\bjako (model językowy|asystent AI|sztuczna inteligencja)\b|\bchętnie pomogę\b"
+       r"|\boto (zaktualizowana|poprawiona|przykładowa|gotowa) wersja\b|\bświetne pytanie\b"
+       r"|\bI hope this helps\b|\bas an AI\b|\bas a (large )?language model\b|\bas of my (last|latest) (knowledge )?update\b"
+       r"|\bhere('s| is) (a|an|the|your) (updated|revised|improved|rewritten) (version|draft)\b|\bgreat question\b"
+       r"|^(certainly|of course|absolutely|sure|oczywiście|jasne|świetnie)\s*!",
+       FAIL, "pozostałość rozmowy z czatem: usuń"),
+    _r("NS-6", "pl", r"\bnie tylko\b[^.!?\n]{1,80}?,?\s+(ale|lecz)\s+(także|również|też|i)\b", WARN,
+       "konstrukcja „nie tylko…, ale także…”: powiedz jedną rzecz wprost"),
+    _r("NS-6", "en", r"\bnot (only|just)\b[^.!?\n]{1,80}?\bbut( also)?\b", WARN,
+       "„not only… but also…”: say one thing directly"),
+    _r("NS-7", "pl", r",\s+(podkreślając|odzwierciedlając|uwydatniając|wpisując się w|umacniając|symbolizując)\b", WARN,
+       "doklejony imiesłów z oceną: podaj fakt w osobnym zdaniu albo usuń"),
+    _r("NS-7", "en", r",\s+(highlighting|underscoring|emphasi[sz]ing|reflecting|showcasing|symboli[sz]ing|solidifying"
+       r"|cementing|fostering|contributing to)\b", WARN, "participle tail with a judgement: state the fact or drop it"),
+    _r("NS-8", "all", r"^(podsumowując|reasumując|konkludując|w podsumowaniu|ogólnie rzecz biorąc|in conclusion|in summary"
+       r"|to summari[sz]e|to sum up|overall|ultimately)\b", WARN,
+       "podsumowanie na końcu sekcji powtarza treść: usuń albo zamień na decyzję lub następny krok"),
+    _r("NS-9", "all", "[​‌‍⁠﻿­]", FAIL, "niewidoczny znak (np. spacja zerowej szerokości): usuń"),
 )
+# Słownictwo nadużywane przez modele językowe. Jedno słowo to przypadek; liczy się skupisko (NS-10).
+AI_VOCABULARY = {
+    "pl": re.compile(r"(?i)\b(kluczow\w*|kompleksow\w*|holistyczn\w*|innowacyjn\w*|bezproblemow\w*|nieocenion\w*"
+                     r"|transformacyjn\w*|rewolucjoniz\w*|przełomow\w*|wszechstronn\w*|dynamicznie zmieniając\w*"
+                     r"|synergi\w*|skrupulatn\w*|niezrównan\w*|fundamentaln\w*|wieloaspektow\w*"
+                     r"|zapewniając\w* płynn\w*|bogat\w* (ofert|gam|histori)\w*)"),
+    "en": re.compile(r"(?i)\b(delv\w*|tapestry|testament|pivotal|crucial|intricate\w*|meticulous\w*|vibrant|showcas\w*"
+                     r"|underscor\w*|foster\w*|landscape|seamless\w*|multifaceted|garner\w*|bolster\w*|embark\w*"
+                     r"|realm|paramount|holistic|invaluable|unwavering|nuanced|boasts?|enduring|interplay)\b"),
+}
+AI_VOCABULARY_LIMIT = 3  # tyle różnych słów z listy w jednym tekście daje ostrzeżenie
+MONOTONY_MIN_SENTENCES = 12  # NS-11: rytm oceniamy tylko w dłuższej prozie
+MONOTONY_MAX_VARIATION = 0.3  # współczynnik zmienności długości zdań poniżej tej wartości to rytm monotonny
 CAPS_WORD = re.compile(r"\b[A-ZĄĆĘŁŃÓŚŹŻ]{6,}\b")
 CAPS_RUN = re.compile(r"\b[A-ZĄĆĘŁŃÓŚŹŻ]{2,}(?:[ ,]+[A-ZĄĆĘŁŃÓŚŹŻ]{2,}){2,}\b")  # trzy i więcej słów wielkimi literami
 
@@ -308,7 +346,38 @@ def check_text(text: str, lang: str = "auto", strict: bool = False, audience: st
                                       cleaned_text)
                 if not explained:
                     add(f"{language.upper()}-S4", WARN, number, "skrót bez rozwinięcia przy pierwszym użyciu", abbreviation)
+    findings.extend(_document_findings(text, cleaned_blocks, language))
     return sorted(findings, key=lambda f: (f.line, f.rule_id))
+
+
+def _document_findings(text: str, cleaned_blocks: list[tuple[int, str]], language: str) -> list[Finding]:
+    """Znaczniki, które widać dopiero w całym tekście: skupisko słów typowych dla AI (NS-10) i jednakowy rytm zdań (NS-11).
+
+    Oba są ostrzeżeniami w każdym trybie: pojedyncze słowo albo równe zdania bywają przypadkiem.
+    """
+    findings: list[Finding] = []
+    vocabulary: dict[str, tuple[int, str]] = {}  # rdzeń -> (wiersz, pierwsze wystąpienie)
+    for line, block in cleaned_blocks:
+        for match in AI_VOCABULARY[language].finditer(block):
+            vocabulary.setdefault(match.group(0).lower()[:7], (line, match.group(0).lower()))
+    if len(vocabulary) >= AI_VOCABULARY_LIMIT:
+        first = min(line for line, _ in vocabulary.values())
+        findings.append(Finding("NS-10", WARN, first, f"skupisko słów typowych dla tekstu AI ({len(vocabulary)}): "
+                                "zamień je na konkret (liczba, nazwa, skutek)", _excerpt(", ".join(sorted(word for _, word in vocabulary.values())))))
+    raw_lines = text.splitlines()
+    lengths: list[int] = []
+    for line, block in cleaned_blocks:
+        raw = raw_lines[line - 1].strip() if 0 < line <= len(raw_lines) else ""
+        if raw.startswith(("|", "#", ">")) or LIST_ITEM.match(raw):
+            continue  # rytm oceniamy w akapitach prozy, nie w listach, tabelach i nagłówkach
+        lengths.extend(n for n in (sum(1 for t in s.split() if WORD.search(t)) for _, s in sentences(block)) if n >= 4)
+    if len(lengths) >= MONOTONY_MIN_SENTENCES:
+        mean = sum(lengths) / len(lengths)
+        variation = (sum((n - mean) ** 2 for n in lengths) / len(lengths)) ** 0.5 / mean
+        if variation < MONOTONY_MAX_VARIATION:
+            findings.append(Finding("NS-11", WARN, cleaned_blocks[0][0], "zdania mają prawie tę samą długość "
+                                    f"(średnio {mean:.0f} słów): przeplataj krótkie zdania z dłuższymi", f"zmienność {variation:.2f}"))
+    return findings
 
 
 def report(findings: list[Finding], name: str, language: str, strict: bool) -> str:

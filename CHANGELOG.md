@@ -8,6 +8,15 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Dodano
 
+- **Styl naturalny bez znamion tekstu AI (`plain-check`, standard `plain-language.md`)**: nowe reguły NS-5 do NS-13
+  dla tekstów po polsku i po angielsku, oparte na hasłach Wikipedii o wykrywaniu treści AI i „Signs of AI writing”.
+  Błędy: pozostałości rozmowy z czatem („Oczywiście!”, „Mam nadzieję, że to pomoże”, „I hope this helps”)
+  i niewidoczne znaki. Ostrzeżenia: „nie tylko…, ale także…”, doklejone imiesłowy z oceną („…, podkreślając”),
+  podsumowania na końcu sekcji, skupisko słów typowych dla AI (od 3 różnych w tekście) i jednakowa długość zdań
+  w prozie. NS-3 zna więcej formułek („odgrywa kluczową rolę”, „w dzisiejszym dynamicznym świecie”, „plays
+  a crucial role”). Reguły działają we wszystkich skillach, które uruchamiają `plain-check`. Standard mówi też
+  wprost, że reguły nie gwarantują wyniku detektora i że nie stosujemy sztuczek (literówki, znaki podobne do liter).
+
 - **Kontrola jakości dokumentu PT/PRD (`flowkit-client-pt-prd-writer` 3.8)**: skrypt
   `scripts/check_pt_quality.py` sprawdza gotowy dokument `.md` lub `.docx` w wersji roboczej i dla klienta.
   Błędy: ID w złym formacie lub zdefiniowane dwa razy, odwołania do ID bez definicji, puste komórki w wierszach

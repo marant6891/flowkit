@@ -43,6 +43,32 @@ class TestRules(unittest.TestCase):
         self.assertLessEqual({"EN-W1", "EN-W2", "EN-W5", "EN-K1", "EN-K4", "EN-F1", "EN-F3", "EN-F6", "EN-F7", "NS-3"},
                              found)
 
+    def test_ai_writing_markers_in_both_languages(self):
+        expected = {"NS-3", "NS-5", "NS-6", "NS-7", "NS-8", "NS-10"}
+        for name in ("pl-ai.md", "en-ai.md"):
+            findings = pl.check_text(fixture(name), strict=True)
+            self.assertLessEqual(expected, ids(findings), name)
+            self.assertIn(pl.FAIL, {f.level for f in findings if f.rule_id == "NS-5"}, name)
+            self.assertEqual({pl.WARN}, {f.level for f in findings if f.rule_id in ("NS-6", "NS-10")}, name)
+
+    def test_single_ai_word_is_not_a_finding(self):
+        self.assertNotIn("NS-10", ids(pl.check_text("To kluczowy krok wdrożenia. Testy przechodzą.", lang="pl")))
+        self.assertNotIn("NS-10", ids(pl.check_text("This is a crucial step. Tests pass.", lang="en")))
+
+    def test_invisible_characters_fail(self):
+        findings = pl.check_text("Zmiana\u200b jest gotowa.", lang="pl", strict=True)
+        self.assertIn(("NS-9", pl.FAIL), {(f.rule_id, f.level) for f in findings})
+
+    def test_monotonous_rhythm_is_warned_only_in_prose(self):
+        sentence = "System zapisuje każde zamówienie w bazie danych klienta. "
+        prose = sentence * 12
+        self.assertIn("NS-11", ids(pl.check_text(prose, lang="pl")))
+        varied = ("Zapis działa. " + "System zapisuje każde zamówienie w bazie danych klienta i wysyła potwierdzenie "
+                  "do działu obsługi w ciągu godziny. ") * 6
+        self.assertNotIn("NS-11", ids(pl.check_text(varied, lang="pl")))
+        as_list = "".join(f"- {sentence}\n" for _ in range(12))
+        self.assertNotIn("NS-11", ids(pl.check_text(as_list, lang="pl")))
+
     def test_language_rules_do_not_leak(self):
         self.assertFalse(any(f.rule_id.startswith("EN-") for f in pl.check_text(fixture("pl-bad.md"))))
         self.assertFalse(any(f.rule_id.startswith("PL-") for f in pl.check_text(fixture("en-bad.md"))))

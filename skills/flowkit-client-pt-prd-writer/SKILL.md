@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.7"
+version: "3.8"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -342,11 +342,13 @@ Znalezione braki popraw albo zapisz jako `OPEN-NNN`.
 W wersji dla klienta uruchom `${CLAUDE_SKILL_DIR}/scripts/check_client_version.py <dokument> --mode client`,
 a w trybie końcowym z `--mode final`; wynik musi być `PASS`.
 
-Uruchom `${CLAUDE_SKILL_DIR}/scripts/check_status_labels.py` na gotowym dokumencie, a jeśli są diagramy, przejdź też przez
-[checklistę jakości diagramów](./checklists/diagram-quality-checklist.md).
+Uruchom `${CLAUDE_SKILL_DIR}/scripts/check_pt_quality.py <dokument>` na gotowym dokumencie. Skrypt sprawdza ID,
+odwołania, puste komórki, kryteria akceptacji, scenariusze Given-When-Then, placeholdery, nazwy statusów
+(jak `check_status_labels.py`) i objętość. Każdy `FAIL` popraw. Każde `WARN` popraw albo uzasadnij jednym zdaniem
+w odpowiedzi. Jeśli są diagramy, przejdź też przez [checklistę jakości diagramów](./checklists/diagram-quality-checklist.md).
 
 W wariancie pełnym wykonaj **kontrolę pokrycia**: wypisz w odpowiedzi (nie w dokumencie) wymagania
-FR bez scenariusza lub testu i testy bez wymagania. Luka zostaje luką albo staje się `OPEN-NNN` -
+FR bez scenariusza lub testu i testy bez wymagania (linie `UNCOVERED` i `ORPHAN` z `check_pt_quality.py`). Luka zostaje luką albo staje się `OPEN-NNN` -
 nie dopisuj powiązań tylko po to, aby wypełnić macierz.
 
 Wnioski, które nie wynikają wprost ze źródła, oznacz w trybie roboczym jako `(interpretacja: SRC-NNN)`

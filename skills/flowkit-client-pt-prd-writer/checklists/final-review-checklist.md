@@ -1,6 +1,8 @@
 # Checklist końcowa dokumentu PT/PRD
 
 ## A. Test pochodzenia treści (najważniejszy)
+- [ ] Każdy przykład komunikatu (JSON, XML) ma pod sobą tabelę opisu pól (Pole | Typ | Wymagane | Opis) z wierszem dla każdego pola, także zagnieżdżonego.
+- [ ] Wersja dla klienta: poza sekcjami API, integracji i modelu danych brak ścieżek plików, nazw funkcji, kluczy uprawnień i adresów stron (nazwy biznesowe; szczegóły w rejestrze pochodzenia).
 - [ ] Każde zdanie merytoryczne ma źródło (SRC-NNN, plik:linia) albo oznaczenie ASSUMPTION / OPEN / DO POTWIERDZENIA.
 - [ ] Żaden priorytet, termin, właściciel, miara ani próg nie został nadany bez źródła.
 - [ ] Nie dodano funkcji, ról, integracji, NFR, ryzyk ani etapów spoza materiałów.
@@ -64,7 +66,7 @@
 - [ ] Treść, tabele, streszczenie i podsumowania nie zawierają oznaczeń źródeł, identyfikatorów roboczych, „DO POTWIERDZENIA”, „Brak danych”, interpretacji ani kolumn „Źródło”.
 - [ ] Brakujące informacje w treści to wyłącznie odwołania „Do ustalenia (K-NN)”; streszczenie i podsumowania nie mają odwołań.
 - [ ] Ostatni rozdział „Kwestie do wyjaśnienia” zawiera każdą kwestię K-NN w języku klienta, bez wewnętrznych obaw i identyfikatorów.
-- [ ] Gdy są elementy do potwierdzenia z propozycją, dokument ma rozdział „Założenia realizacji” przed kwestiami: założenia Z-NN jako zdania oznajmujące i klauzula, że akceptacja dokumentu w całości zatwierdza założenia do realizacji.
+- [ ] Rozdział „Założenia realizacji” przed kwestiami ma klauzulę, że akceptacja dokumentu w całości zatwierdza założenia. Każda kwestia K-NN ma założenie Z-NN (zdanie oznajmujące) albo wpis „Nie wpływa na realizację”. Założenia są konkretne, spójne z wymaganiami, scenariuszami i testami, a razem dają działającą całość (chyba że użytkownik z tego zrezygnował).
 - [ ] Rejestr pochodzenia z mapowaniem K-NN ↔ OPEN-NNN i Z-NN ↔ ASSUMPTION-NNN oddano poza dokumentem.
 - [ ] `check_client_version.py --mode client` zwraca `PASS`.
 

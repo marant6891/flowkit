@@ -10,12 +10,12 @@ Raport sprzedaży pokazuje przychód z abonamentów. Do ustalenia (K-01).
 Akceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie
 zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu. Zmiana założenia po akceptacji
 wymaga aktualizacji dokumentu i może wpłynąć na zakres lub termin realizacji.
-Akceptacja nie obejmuje kwestii z rozdziału 3: elementy, których dotyczą, wymagają decyzji przed ich realizacją.
 
 | Nr | Założenie | Czego dotyczy |
 |---|---|---|
 | Z-01 | Rozliczenia obsługują wyłącznie okres miesięczny. | Rozdział 1 |
 | Z-02 | Istniejące abonamenty nie są migrowane. | Zakres zmiany |
+| Z-03 | Raport grupuje przychód według produktu. | K-01 |
 
 ## 3. Kwestie do wyjaśnienia
 

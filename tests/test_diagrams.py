@@ -26,7 +26,7 @@ import validate_diagram as val  # noqa: E402
 
 HAS_DOCX = importlib.util.find_spec("docx") is not None
 WORKING_DOC = '# Zmiana formularza\n\n## Streszczenie\n\nZmiana dotyczy formularza zamówienia (SRC-001). Termin DO POTWIERDZENIA (OPEN-002).\n\n| ID | Wymaganie | Priorytet | Źródło |\n|---|---|---|---|\n| FR-001 | Walidacja pola e-mail | Wysoki | SRC-001, src/Orders/Form.cs:42 |\n'
-CLEAN_DOC = '# Zmiana formularza\n\n## Streszczenie\n\nZmiana dotyczy walidacji formularza zamówienia. Kwestie wymagające decyzji opisano w rozdziale 4.\n\n## Wymagania\n\n| ID | Wymaganie | Priorytet |\n|---|---|---|\n| FR-001 | Walidacja pola e-mail | Wysoki |\n| FR-002 | Komunikat błędu | Do ustalenia (K-01) |\n\n## Założenia realizacji\n\nAkceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu.\n\n- Z-01: Walidacja dotyczy tylko nowych zamówień.\n\n## Kwestie do wyjaśnienia\n\n| Nr | Kwestia | Czego dotyczy | Potrzebna decyzja lub informacja | Kto decyduje |\n|---|---|---|---|---|\n| K-01 | Treść komunikatu | FR-002 | Brzmienie komunikatu o błędnym adresie | Do wskazania |\n'
+CLEAN_DOC = '# Zmiana formularza\n\n## Streszczenie\n\nZmiana dotyczy walidacji formularza zamówienia. Kwestie wymagające decyzji opisano w rozdziale 4.\n\n## Wymagania\n\n| ID | Wymaganie | Priorytet |\n|---|---|---|\n| FR-001 | Walidacja pola e-mail | Wysoki |\n| FR-002 | Komunikat błędu | Do ustalenia (K-01) |\n\n## Założenia realizacji\n\nAkceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu.\n\n| Nr | Założenie | Czego dotyczy | Jak sprawdzimy przy odbiorze |\n|---|---|---|---|\n| Z-01 | Komunikat brzmi: „Podaj poprawny adres e-mail”. | K-01, FR-002 | Komunikat widoczny pod polem |\n\n## Kwestie do wyjaśnienia\n\n| Nr | Kwestia | Czego dotyczy | Potrzebna decyzja lub informacja | Kto decyduje |\n|---|---|---|---|---|\n| K-01 | Treść komunikatu | FR-002 | Brzmienie komunikatu o błędnym adresie | Do wskazania |\n'
 
 
 def fixture(name):
@@ -198,6 +198,39 @@ class TestScreenMockup(unittest.TestCase):
         self.assertEqual(issues, [])
         self.assertIn(core.PROPOSAL_TEXT, canvas.to_svg(model))
 
+    def proposal(self, model):
+        node = self.new_field(model)
+        node.update(placement="proposed", placement_source="ASSUMPTION-002", source="ASSUMPTION-002")
+        model["caption"] += f". {core.PROPOSAL_TEXT}"
+        return node
+
+    def test_proposed_new_element_may_come_from_assumption(self):
+        model = self.mockup()
+        self.proposal(model)
+        self.assertEqual(core.validate_model(model), [])
+        self.assertEqual(gen.render(model)[1], [])
+
+    def test_unknowns_and_existing_elements_stay_confirmed_only(self):
+        model = self.mockup()
+        self.proposal(model)["source"] = "OPEN-001"
+        self.assertIn("potwierdzone SRC-NNN", self.errors(model))
+        model = self.mockup()
+        model["nodes"][0]["source"] = "ASSUMPTION-001"
+        self.assertIn("potwierdzone SRC-NNN", self.errors(model))
+        model = self.mockup()
+        node = self.new_field(model)
+        node.update(source="ASSUMPTION-002")
+        self.assertIn("potwierdzone SRC-NNN", self.errors(model))
+
+    def test_new_section_from_assumption_holds_only_proposed_elements(self):
+        model = self.mockup()
+        node = self.proposal(model)
+        model["groups"].append({"id": "nowa", "label": "Nowa sekcja", "columns": 1, "source": "ASSUMPTION-002"})
+        node["group"] = "nowa"
+        self.assertEqual(core.validate_model(model), [])
+        model["nodes"][0]["group"] = "nowa"
+        self.assertIn("groups 'nowa'", self.errors(model))
+
     def test_marked_or_described_place_needs_confirmed_source(self):
         model = self.mockup()
         self.new_field(model)["placement_source"] = "ASSUMPTION-001"
@@ -234,6 +267,87 @@ class TestScreenMockup(unittest.TestCase):
         model = self.mockup()
         model["screen"]["label"] = "Faktura OPEN-001"
         self.assertTrue(core.validate_model(model, "final"))
+
+
+class TestScreenMockupOnImage(unittest.TestCase):
+    """Makieta na zrzucie: wycinek prawdziwego ekranu i dorysowane nowe elementy."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        tiny_png(self.tmp / "zrzut.png", width=1200, height=800)
+
+    def model(self):
+        proposal = {"status": "new", "requirement": "FR-001", "placement": "proposed",
+                    "placement_source": "ASSUMPTION-001", "source": "ASSUMPTION-001"}
+        return {
+            "model_version": "1.0", "id": "D-05", "title": "Pulpit po zmianie", "type": "screen-mockup",
+            "purpose": "Gdzie jest zmiana", "caption": f"Pulpit. {core.PROPOSAL_TEXT}",
+            "explanation": "Pulpit", "alt": "Pulpit z oknem", "source": {"section": "4 Stan docelowy"},
+            "_dir": str(self.tmp),
+            "screen": {"label": "Pulpit", "source": "SRC-001", "image": "zrzut.png",
+                       "crop": [100, 0, 1000, 600], "extend": 200, "style": {"primary": "#0B6B7D"}},
+            "nodes": [
+                {"id": "okno", "label": "Ustawienia", "type": "modal", "box": [200, 100, 500, 300], **proposal},
+                {"id": "nazwa", "label": "Nazwa", "type": "text-field", "box": [230, 180, 200, 70], **proposal},
+                {"id": "dodaj", "label": "Dodaj", "type": "button", "box": [800, 650, 150, 44], **proposal},
+                {"id": "stara", "label": "Stara karta", "type": "card", "box": [20, 620, 600, 60],
+                 "source": "SRC-002"},
+            ],
+            "connections": [],
+        }
+
+    def test_screenshot_mockup_is_valid_and_embeds_image(self):
+        model = self.model()
+        self.assertEqual(core.validate_model(model), [])
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        svg = canvas.to_svg(model)
+        self.assertIn('href="data:image/png;base64,', svg)
+        self.assertIn('viewBox="100 0 1000 600"', svg)
+        self.assertIn(f'width="{gen.SCREEN_DISPLAY_W}"', svg)
+        self.assertIn("Nowe · FR-001", svg)
+
+    def test_elements_inside_new_window_are_not_marked_separately(self):
+        marked = [n["id"] for n in core.marked_elements(self.model())]
+        self.assertEqual(marked, ["okno", "dodaj"])
+
+    def test_positions_and_existing_elements_are_checked(self):
+        model = self.model()
+        del model["nodes"][2]["box"]
+        model["nodes"][1]["box"] = [900, 700, 300, 400]
+        model["nodes"][3]["box"] = [20, 100, 600, 60]
+        errors = " ".join(core.validate_model(model))
+        self.assertIn("wymaga 'box", errors)
+        self.assertIn("wychodzi poza obraz 1000x800", errors)
+        self.assertIn("element istniejący jest już na zrzucie", errors)
+
+    def test_missing_screenshot_and_bad_crop_are_reported(self):
+        model = self.model()
+        model["screen"]["crop"] = [0, 0, 5000, 600]
+        self.assertIn("'crop'", " ".join(core.validate_model(model)))
+        model["screen"]["image"] = "brak.png"
+        self.assertIn("brak pliku zrzutu", " ".join(core.validate_model(model)))
+
+    def test_window_and_card_need_screenshot(self):
+        model = deepcopy(fixture("D-08"))
+        model["nodes"][0]["type"] = "modal"
+        self.assertIn("nieznany typ 'modal'", " ".join(core.validate_model(model)))
+
+    def test_model_file_resolves_screenshot_relative_to_itself(self):
+        path = self.tmp / "modele" / "D-05.yaml"
+        path.parent.mkdir()
+        model = self.model()
+        model.pop("_dir")
+        model["screen"]["image"] = "../zrzut.png"
+        import yaml
+        path.write_text(yaml.safe_dump({"diagram": model}, allow_unicode=True), encoding="utf-8")
+        self.assertEqual(core.validate_model(core.load_model(path)), [])
+        out = self.tmp / "a" / "b" / "diagrams"
+        self.assertEqual(gen.generate(path, out, "final", None), [])
+        copy = out / f"{gen.base_name(model)}.yaml"
+        self.assertIn('image: "../../../zrzut.png"', copy.read_text(encoding="utf-8"))
+        self.assertEqual(core.validate_model(core.load_model(copy)), [])
 
 
 class TestMarkdownIntegration(unittest.TestCase):
@@ -670,6 +784,47 @@ class TestClientVersion(unittest.TestCase):
         doc = CLEAN_DOC.replace("| Do wskazania |", "| OPEN-001 |")
         self.assertTrue(client.find_issues(self.write("klient.md", doc)))
 
+    def test_question_without_assumption_is_reported(self):
+        doc = CLEAN_DOC.replace("| K-01 | Treść", "| K-01 | Treść").replace("| K-01, FR-002 |", "| FR-002 |")
+        issues = client.find_issues(self.write("klient.md", doc))
+        self.assertTrue(any("K-01 bez założenia" in issue for issue in issues), issues)
+
+    def test_code_elements_in_client_text_are_reported(self):
+        body = ("## 4 Stan obecny\n\nPulpit (`/dashboard`) liczy dane w `build_map_summary` "
+                "(plik app/home/dashboard_stats.py). Dostęp daje uprawnienie `home.dashboard`.\n\n")
+        doc = CLEAN_DOC.replace("## ", body + "## ", 1)
+        text = "\n".join(client.find_issues(self.write("klient.md", doc)))
+        for token in ("/dashboard", "build_map_summary", "app/home/dashboard_stats.py", "home.dashboard"):
+            self.assertIn(f"„{token}”", text)
+        self.assertNotIn("„dashboard_stats”", text)  # jedno zgłoszenie na element
+
+    def test_code_elements_are_allowed_in_api_sections_and_plain_prose_passes(self):
+        api = ("## 7 Integracje i API\n\nNowy endpoint `GET /api/v1/integration/dashboard-charts/{id}/data` "
+               "zwraca pole `chart_id`. Dostęp: uprawnienie `swagger_access`.\n\n"
+               '```json\n{"chart_id": 1}\n```\n\n'
+               "## 8 Ryzyka\n\nWybór i/lub zmiana np. adresu firma.pl, wersja 1.2 z 12/2026.\n\n")
+        doc = CLEAN_DOC.replace("## ", api + "## ", 1)
+        self.assertEqual(client.find_issues(self.write("klient.md", doc)), [])
+
+    def test_missing_assumptions_section_and_clause_are_reported(self):
+        without = CLEAN_DOC.split("## Założenia realizacji")[0] + "## Kwestie" + CLEAN_DOC.split("## Kwestie")[1]
+        issues = client.find_issues(self.write("klient.md", without))
+        self.assertTrue(any("brak rozdziału „Założenia realizacji”" in issue for issue in issues), issues)
+        self.assertEqual(client.find_issues(self.write("klient.md", without), assumptions=False), [])
+        no_clause = CLEAN_DOC.replace("Akceptacja tego dokumentu w całości", "Przyjęcie dokumentu")
+        issues = client.find_issues(self.write("klient.md", no_clause))
+        self.assertTrue(any("bez klauzuli" in issue for issue in issues), issues)
+
+    def test_question_without_impact_on_delivery_is_accepted(self):
+        doc = CLEAN_DOC.replace("| Komunikat brzmi: „Podaj poprawny adres e-mail”. |", "| Nie wpływa na realizację |")
+        self.assertIn("Nie wpływa", doc)
+        self.assertEqual(client.find_issues(self.write("klient.md", doc)), [])
+
+    def test_empty_assumption_cell_is_reported(self):
+        doc = CLEAN_DOC.replace("| Komunikat widoczny pod polem |", "|  |")
+        issues = client.find_issues(self.write("klient.md", doc))
+        self.assertTrue(any("pustą komórką" in issue for issue in issues), issues)
+
     def test_final_mode_forbids_open_questions_references(self):
         issues = client.find_issues(self.write("koncowy.md", CLEAN_DOC), mode="final")
         self.assertTrue(any("K-01" in issue for issue in issues))
@@ -694,6 +849,8 @@ class TestClientVersion(unittest.TestCase):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("# Tryb „Wersja dla klienta”", skill)
         self.assertIn("check_client_version.py", skill)
+        self.assertIn("Założenia realizacji", skill)
+        self.assertIn("--no-assumptions", skill)
 
 
 if __name__ == "__main__":

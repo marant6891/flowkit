@@ -132,7 +132,11 @@ spełnia kryteria z Etapu 5a; każdy węzeł musi występować w tekście i tabe
 |---|---|---|---|---|---|---|
 | INT-001 | [System] | [We/Wy] | [Dane] | [Format] | [Ze źródła lub DO POTWIERDZENIA] | SRC-001 |
 
-[Gdy źródła opisują strukturę komunikatu (np. JSON, XML) lub kontrakt API, zamieść pod tabelą zwięzły przykład struktury ze źródeł.]
+[Gdy źródła opisują strukturę komunikatu (np. JSON, XML) lub kontrakt API, zamieść pod tabelą zwięzły przykład struktury ze źródeł, a pod przykładem tabelę opisu jego pól:]
+
+| Pole | Typ | Wymagane | Opis |
+|---|---|---|---|
+| [`nazwa_pola`; pole zagnieżdżone: `lista[].pole`] | [tekst, liczba, data i czas, lista, obiekt] | [Tak / Nie] | [Znaczenie pola i dozwolone wartości] |
 
 ## 12. Model danych i migracje (warunkowa)
 
@@ -196,15 +200,18 @@ Rollback: [Sposób wycofania - ze źródła lub OPEN.]
 
 ## 21. Założenia i tematy do wyjaśnienia
 
-### 21.1 Założenia
+### 21.1 Założenia realizacji
 
 Akceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie
 zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu. Zmiana założenia po akceptacji
 wymaga aktualizacji dokumentu i może wpłynąć na zakres lub termin realizacji.
 
-| ID | Założenie | Do potwierdzenia przez | Status |
-|---|---|---|---|
-| ASSUMPTION-001 | [Założenie] | [Osoba/rola] | Do potwierdzenia |
+<!-- Domyślnie każde OPEN ma założenie (SKILL.md, tryb „Wersja dla klienta”, pkt 3a). W wersji dla klienta
+to rozdział „Założenia realizacji” przed „Kwestiami do wyjaśnienia”, a numery to Z-NN. -->
+
+| ID | Założenie | Czego dotyczy | Jak sprawdzimy przy odbiorze | Źródło |
+|---|---|---|---|---|
+| ASSUMPTION-001 | [Konkretne rozstrzygnięcie, zdanie oznajmujące] | [OPEN-001, FR-001] | [Sprawdzalny wynik] | [SRC-NNN - wzorzec w kodzie] |
 
 ### 21.2 Tematy do wyjaśnienia
 

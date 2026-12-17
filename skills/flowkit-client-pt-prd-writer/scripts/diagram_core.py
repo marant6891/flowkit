@@ -5,6 +5,7 @@ Moduł nie ma zależności poza PyYAML. Nie renderuje grafiki: patrz generate_di
 from __future__ import annotations
 
 import re
+import struct
 from pathlib import Path
 
 import yaml
@@ -35,6 +36,10 @@ TYPE_LABELS = {
 
 # Makieta ekranu: kontrolki, status elementu i pochodzenie miejsca nowego elementu.
 CONTROL_TYPES = {"text-field", "select", "date", "checkbox", "button", "table", "label"}
+# Tylko w makiecie na zrzucie (screen.image): karta z wykresem lub listą i okno modalne.
+IMAGE_CONTROL_TYPES = {"card", "modal"}
+CHART_PLACEHOLDERS = {"bar", "hbar", "doughnut", "none"}
+BUTTON_VARIANTS = {"primary", "secondary"}
 ELEMENT_STATUSES = {"existing", "new", "changed"}
 PLACEMENTS = {"marked": "SRC", "described": "SRC", "proposed": "ASSUMPTION"}
 PROPOSAL_TEXT = "Propozycja układu do akceptacji"
@@ -100,7 +105,35 @@ def load_model(path: str | Path) -> dict:
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(data.get("diagram"), dict):
         raise ModelError([f"{path}: plik musi zawierać główny klucz 'diagram'"])
+    # Katalog modelu: względem niego szukamy zrzutu ekranu makiety (screen.image).
+    data["diagram"]["_dir"] = str(Path(path).resolve().parent)
     return data["diagram"]
+
+
+def screen_image(model: dict) -> Path | None:
+    """Ścieżka zrzutu ekranu makiety albo None (makieta szkicowa)."""
+    screen = model.get("screen") if isinstance(model.get("screen"), dict) else {}
+    if not screen.get("image"):
+        return None
+    return Path(model.get("_dir") or ".") / str(screen["image"])
+
+
+def image_size(path: Path) -> tuple[int, int]:
+    with path.open("rb") as handle:
+        header = handle.read(24)
+    if header[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"{path.name} nie jest plikiem PNG")
+    return struct.unpack(">II", header[16:24])
+
+
+def screen_frame(model: dict) -> tuple[list[int], int]:
+    """Wycinek zrzutu [x, y, szerokość, wysokość] i dopisany obszar pod nim (px)."""
+    screen = model["screen"]
+    crop = screen.get("crop")
+    if not crop:
+        width, height = image_size(screen_image(model))
+        crop = [0, 0, width, height]
+    return [int(v) for v in crop], int(screen.get("extend") or 0)
 
 
 def _check_source(element: dict, where: str, errors: list[str], known_only: bool = True) -> None:
@@ -158,11 +191,12 @@ def validate_model(model: dict, mode: str = "working") -> list[str]:
         seen.add(nid)
         if not str(node.get("label") or "").strip():
             errors.append(f"{where}: brak 'label'")
-        allowed = CONTROL_TYPES if dtype in MOCKUP_TYPES else NODE_TYPES
+        allowed = (CONTROL_TYPES | IMAGE_CONTROL_TYPES if dtype in MOCKUP_TYPES and screen_image(model)
+               else CONTROL_TYPES if dtype in MOCKUP_TYPES else NODE_TYPES)
         if node.get("type", "service") not in allowed:
             errors.append(f"{where}: nieznany typ '{node.get('type')}'"
                           + (f" (makieta: {', '.join(sorted(CONTROL_TYPES))})" if dtype in MOCKUP_TYPES else ""))
-        _check_source(node, where, errors)
+        _check_source(node, where, errors, known_only=not _is_proposed_element(model, node))
         for field in ("label", "sublabel", "date"):
             _check_text(node.get(field), where, errors)
 
@@ -170,7 +204,8 @@ def validate_model(model: dict, mode: str = "working") -> list[str]:
     for key in ("groups", "lanes"):
         for item in model.get(key) or []:
             containers[item.get("id")] = key
-            _check_source(item, f"{key} '{item.get('id')}'", errors)
+            _check_source(item, f"{key} '{item.get('id')}'", errors,
+                          known_only=not (key == "groups" and _is_proposed_group(model, item)))
             _check_text(item.get("label"), f"{key} '{item.get('id')}'", errors)
     for node in nodes:
         for field, key in (("group", "groups"), ("lane", "lanes")):
@@ -226,6 +261,90 @@ def validate_model(model: dict, mode: str = "working") -> list[str]:
     return errors
 
 
+def _box(value) -> list[float] | None:
+    if isinstance(value, (list, tuple)) and len(value) == 4 and all(isinstance(v, (int, float)) for v in value):
+        return [float(v) for v in value]
+    return None
+
+
+def _validate_screen_image(model: dict, image: Path, errors: list[str]) -> None:
+    """Makieta na zrzucie: plik PNG, wycinek, położenie elementów w pikselach wycinka."""
+    screen = model["screen"]
+    if not image.is_file():
+        errors.append(f"makieta: brak pliku zrzutu '{screen['image']}' (ścieżka względem modelu)")
+        return
+    try:
+        width, height = image_size(image)
+    except ValueError as error:
+        errors.append(f"makieta: {error}")
+        return
+    crop = screen.get("crop")
+    if crop is not None:
+        box = _box(crop)
+        if box is None or box[2] <= 0 or box[3] <= 0 or box[0] < 0 or box[1] < 0 \
+                or box[0] + box[2] > width or box[1] + box[3] > height:
+            errors.append(f"makieta: 'crop' musi mieć postać [x, y, szerokość, wysokość] w granicach zrzutu "
+                          f"{width}x{height}")
+            return
+    extend = screen.get("extend", 0)
+    if not isinstance(extend, int) or extend < 0:
+        errors.append("makieta: 'extend' musi być liczbą całkowitą >= 0 (piksele dopisane pod zrzutem)")
+        return
+    (_x, _y, frame_w, frame_h), extend = screen_frame(model)
+    for node in model.get("nodes") or []:
+        where = f"element '{node.get('id')}'"
+        box = _box(node.get("box"))
+        if box is None:
+            errors.append(f"{where}: makieta na zrzucie wymaga 'box: [x, y, szerokość, wysokość]' w pikselach wycinka")
+            continue
+        if box[0] < 0 or box[1] < 0 or box[0] + box[2] > frame_w or box[1] + box[3] > frame_h + extend:
+            errors.append(f"{where}: 'box' wychodzi poza obraz {frame_w}x{frame_h + extend}")
+        if node.get("status", "existing") == "existing" and box[1] < frame_h:
+            errors.append(f"{where}: element istniejący jest już na zrzucie; dorysuj go tylko pod zrzutem "
+                          "(obszar 'extend'), gdy zrzut go nie obejmuje")
+        if node.get("chart") is not None and node.get("chart") not in CHART_PLACEHOLDERS:
+            errors.append(f"{where}: 'chart' musi mieć wartość {', '.join(sorted(CHART_PLACEHOLDERS))}")
+        if node.get("variant") is not None and node.get("variant") not in BUTTON_VARIANTS:
+            errors.append(f"{where}: 'variant' musi mieć wartość primary albo secondary")
+
+
+def marked_elements(model: dict) -> list[dict]:
+    """Elementy nowe i zmienione, które dostają na rysunku obwódkę i plakietkę.
+
+    W makiecie na zrzucie element leżący w nowym oknie lub nowej karcie nie dostaje własnego
+    oznaczenia: oznaczenie kontenera wystarcza.
+    """
+    changed = [n for n in model.get("nodes") or [] if n.get("status", "existing") != "existing"]
+    if screen_image(model) is None:
+        return changed
+
+    def inside(node: dict, outer: dict) -> bool:
+        a, b = _box(node.get("box")), _box(outer.get("box"))
+        return (outer is not node and outer.get("type") in IMAGE_CONTROL_TYPES and a is not None and b is not None
+                and b[0] <= a[0] and b[1] <= a[1] and a[0] + a[2] <= b[0] + b[2] and a[1] + a[3] <= b[1] + b[3])
+
+    return [n for n in changed if not any(inside(n, other) for other in changed)]
+
+
+def _is_proposed_element(model: dict, node: dict) -> bool:
+    """Nowy element makiety w miejscu zaproponowanym przez autora.
+
+    Taki element może wynikać z założenia (ASSUMPTION-NNN), bo rysunek jest podpisany jako
+    „Propozycja układu do akceptacji”. Niewiadomych (OPEN-NNN) nie rysuje się nigdy.
+    """
+    return (model.get("type") in MOCKUP_TYPES and node.get("status") == "new"
+            and node.get("placement") == "proposed"
+            and all(str(ref).startswith(("SRC-", "ASSUMPTION-")) for ref in sources_of(node)))
+
+
+def _is_proposed_group(model: dict, group: dict) -> bool:
+    """Nowa sekcja makiety: wszystkie jej elementy są zaproponowanymi nowymi elementami."""
+    members = [n for n in model.get("nodes") or [] if n.get("group") == group.get("id")]
+    return (model.get("type") in MOCKUP_TYPES and bool(members)
+            and all(_is_proposed_element(model, n) for n in members)
+            and all(str(ref).startswith(("SRC-", "ASSUMPTION-")) for ref in sources_of(group)))
+
+
 def _validate_mockup(model: dict, errors: list[str]) -> None:
     """Makieta: każdy element w sekcji ekranu, nowy lub zmieniony z wymaganiem, miejsce z pochodzeniem."""
     screen = model.get("screen") if isinstance(model.get("screen"), dict) else None
@@ -236,7 +355,10 @@ def _validate_mockup(model: dict, errors: list[str]) -> None:
         _check_text(screen.get("label"), "ekran", errors)
     if model.get("connections"):
         errors.append("makieta nie ma połączeń ('connections' musi być puste)")
-    if not model.get("groups"):
+    image = screen_image(model)
+    if image is not None:
+        _validate_screen_image(model, image, errors)
+    elif not model.get("groups"):
         errors.append("makieta wymaga listy 'groups' (sekcje ekranu)")
     for group in model.get("groups") or []:
         columns = group.get("columns", 2)
@@ -249,7 +371,7 @@ def _validate_mockup(model: dict, errors: list[str]) -> None:
         if status not in ELEMENT_STATUSES:
             errors.append(f"{where}: 'status' musi mieć wartość existing, new albo changed")
             continue
-        if not node.get("group"):
+        if not node.get("group") and image is None:
             errors.append(f"{where}: makieta wymaga pola 'group' (sekcja ekranu)")
         if node.get("type") == "table" and not node.get("attributes"):
             errors.append(f"{where}: tabela wymaga listy kolumn w 'attributes'")

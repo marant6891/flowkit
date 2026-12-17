@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.11"
+version: "3.12"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -269,7 +269,10 @@ Zasady pisania:
   payload lub schemat żądania/odpowiedzi (JSON, XML itp.), zachowaj w sekcji „Integracje” zwięzły przykład
   takiego komunikatu oprócz tabeli. Nie usuwaj przykładu struktury w wersji dla klienta, ponieważ dokument
   czytają także osoby techniczne po stronie klienta (użyj wyłącznie pól ze źródeł oraz danych fikcyjnych,
-  bez sekretów i dopisków roboczych).
+  bez sekretów i dopisków roboczych). **Pod przykładem zawsze umieść tabelę opisu pól** (`Pole | Typ | Wymagane |
+  Opis`), w tej samej sekcji: każde pole przykładu (także zagnieżdżone, np. `items[].label`, i atrybuty XML) ma
+  wiersz z typem, wymagalnością, znaczeniem i dozwolonymi wartościami. `check_pt_quality.py` zgłasza przykład bez
+  takiej tabeli albo z polem bez opisu.
 - Zobacz [przykłady: źródło vs zmyślenie](./examples/sourced-vs-invented.md).
 
 **Styl sekcji technicznych i zakaz bagatelizowania nakładu** (Analiza wpływu, Architektura, Integracje, Model danych):
@@ -280,7 +283,7 @@ Zasady pisania:
 | Profil | Dla kogo | Jak pisać sekcje techniczne |
 |---|---|---|
 | **Biznesowy** | Zarząd, PM/PO klienta | Opisuj wpływ na działanie systemu, procesy, zależności i decyzje biznesowe. Unikaj nazw klas, metod i technicznego żargonu w treści głównej (ewentualne szczegóły przenieś do przypisu lub załącznika). |
-| **Zrównoważony** *(domyślny)* | Klient + zespół wdrożeniowy | Łącz konkret techniczny z kontekstem biznesowym: każda nazwa modułu, serwisu lub integracji występuje z krótkim opisem jej roli i wpływu na zachowanie aplikacji oraz testy. Unikaj suchego, „maszynowego” wyliczania plików bez wyjaśnienia po co. |
+| **Zrównoważony** *(domyślny)* | Klient + zespół wdrożeniowy | Łącz konkret techniczny z kontekstem biznesowym: każdy moduł, serwis lub integracja występuje pod nazwą zrozumiałą dla klienta, z krótkim opisem roli i wpływu na zachowanie aplikacji oraz testy. W wersji dla klienta bez ścieżek plików i nazw z kodu poza sekcjami API i integracji (tryb „Wersja dla klienta”, pkt 1a). Unikaj suchego, „maszynowego” wyliczania plików bez wyjaśnienia po co. |
 | **Techniczny** | Architekt / zespół dev klienta | Pełna precyzja techniczna (komponenty, endpointy, tabele, kontrakty danych i miejsca w kodzie), przy zachowaniu zakazu bagatelizowania pracochłonności. |
 
 **Zasady zwięzłości** (obowiązują zawsze, także w szablonie użytkownika):
@@ -290,6 +293,8 @@ Zasady pisania:
 | Mała: do 3 FR, jeden obszar (wariant skrócony) | 1-3 strony |
 | Średnia: 4-10 FR lub kilka obszarów | 4-8 stron |
 | Duża: ponad 10 FR, integracje, migracja | do 15 stron; więcej tylko, gdy wymaga tego treść źródeł |
+
+Rozdziały końcowe (założenia realizacji i kwestie do wyjaśnienia) nie wliczają się do tej objętości.
 
 - **Raz, w jednym miejscu.** Kryterium akceptacji jest w US (Given-When-Then) albo w tabeli FR, nie w obu.
   Plan testów odwołuje się do scenariuszy US (`US-001/S1`) i dodaje tylko testy, których scenariusze nie
@@ -325,7 +330,9 @@ Zasady pisania:
    i według [zasad makiety](./references/diagram-selection.md#makieta-ekranu-screen-mockup). Każdy
    element na obrazie musi być potwierdzony źródłem `SRC-NNN`. Niewiadomych i założeń nie rysuj: opisz je
    w polu `remarks`, które trafia do tekstu „Uwagi do rysunku” pod grafiką. Nie zgaduj elementów,
-   kierunków ani mechanizmów.
+   kierunków ani mechanizmów. Wyjątek: w makiecie nowy element w miejscu zaproponowanym przez autora
+   (`placement: proposed`) i nowa sekcja złożona tylko z takich elementów mogą wynikać z założenia
+   do realizacji (`ASSUMPTION-NNN`). Podpis rysunku zawiera wtedy „Propozycja układu do akceptacji”.
 3. **Wygeneruj, sprawdź i osadź** diagramy zgodnie z [instrukcją silnika](./references/diagram-engine.md).
    Skrypty uruchamiaj ścieżką bezwzględną z katalogu skilla: `${CLAUDE_SKILL_DIR}/scripts/`. Poza Claude Code
    jest to folder `scripts/` obok tego pliku `SKILL.md`.
@@ -412,6 +419,13 @@ w jednej sekcji na końcu dokumentu.
    ani placeholderów. Identyfikatory wymagań (`FR-001`, `US-001` itd.) oraz konkrety techniczne ze źródeł
    (w tym przykłady struktur komunikatów JSON/XML i kontrakty API) **zostają**, bo służą także osobom
    technicznym po stronie klienta.
+1a. **Bez elementów kodu poza sekcjami technicznymi.** Ścieżki plików, nazwy funkcji i klas,
+   identyfikatory z podkreśleniem (`build_map_summary`), klucze uprawnień i konfiguracji (`home.dashboard`)
+   oraz adresy stron (`/dashboard`) zastąp nazwą, którą zna klient („Pulpit”, „usługa zestawienia
+   liczników”, „uprawnienie Panel główny”). Szczegóły (plik, linia, klucz) zapisz w rejestrze pochodzenia.
+   Wyjątek: sekcje o API, integracjach, kontraktach i modelu danych (nagłówek zawiera np. „API”,
+   „Integracje”, „Swagger”, „Model danych”) oraz przykłady komunikatów. Tam endpointy, pola i kody
+   odpowiedzi są treścią dokumentu. `check_client_version.py` zgłasza takie elementy poza tymi sekcjami.
 2. **Brakująca informacja w treści** to krótkie odwołanie do punktu na końcu: „Do ustalenia (K-03)”.
    W tabeli - tylko w komórce, której dotyczy luka. Streszczenie zarządcze i podsumowania nie zawierają
    odwołań; wolno w nich jedno zdanie: „Kwestie wymagające decyzji opisano w rozdziale <numer>.”
@@ -427,26 +441,47 @@ w jednej sekcji na końcu dokumentu.
    do rozdziału z pkt 3a. Wewnętrzne obawy, ryzyka relacji z klientem i uwagi o jakości materiałów nie
    trafiają do dokumentu.
 
-   3a. **Rozdział „Założenia realizacji”** - gdy dokument ma choć jeden element do potwierdzenia, przed
-   rozdziałem „Kwestie do wyjaśnienia” (albo w sekcji szablonu na założenia) jest rozdział z założeniami.
-   Dzięki niemu akceptacja dokumentu w całości wystarcza do rozpoczęcia realizacji.
-   - **Co staje się założeniem (Z-NN):** element do potwierdzenia, dla którego jest propozycja
-     z materiałów albo od użytkownika (`ASSUMPTION-NNN`, w tym `ASSUMPTION-NNN (AUTO)`). W Etapie 4
-     przy każdym pytaniu z „Propozycją domyślną” zapytaj, czy przyjąć ją jako założenie realizacji.
-     Element bez propozycji zostaje kwestią K-NN; nie wymyślaj założenia, żeby zamknąć lukę.
-   - **Forma:** tabela `Nr | Założenie | Czego dotyczy` (Z-01, Z-02…). Założenie to zdanie oznajmujące
-     o tym, jak rozwiązanie zostanie zrealizowane („Rozliczenia obsługują wyłącznie okres miesięczny.”),
-     nie pytanie. W treści możesz odesłać do założenia: „(założenie Z-02)”.
+   3a. **Rozdział „Założenia realizacji”** (domyślnie, gdy są kwestie K-NN albo przyjęte założenia) - przed
+   rozdziałem „Kwestie do wyjaśnienia” (albo w sekcji szablonu na założenia). Dzięki niemu klient akceptuje
+   dokument w całości i nie trzeba go poprawiać przed realizacją: wykonawca buduje kompletne, działające
+   rozwiązanie według założeń. Pomiń ten rozdział tylko na wyraźną prośbę użytkownika.
+   - **Forma:** tabela z założeniami Z-01, Z-02…:
+
+     | Nr | Założenie | Czego dotyczy | Jak sprawdzimy przy odbiorze |
+     |---|---|---|---|
+     | Z-01 | Rozliczenia obsługują wyłącznie okres miesięczny. | K-01, FR-003 | Faktura powstaje 1. dnia miesiąca |
+
+     Założenie to zdanie oznajmujące o tym, jak rozwiązanie zostanie zrealizowane, nie pytanie. W treści
+     możesz odesłać do założenia: „(założenie Z-02)”.
+   - **Każda kwestia K-NN ma założenie** (odwołanie K-NN w kolumnie „Czego dotyczy”). Pierwszeństwo ma
+     propozycja z materiałów albo od użytkownika (`ASSUMPTION-NNN`, w tym `(AUTO)`); w Etapie 4 przy każdym
+     pytaniu z „Propozycją domyślną” zapytaj, czy przyjąć ją jako założenie realizacji. Bez propozycji
+     zaproponuj założenie sam według reguł niżej. Wyjątek: kwestia, która nie zmienia zakresu prac (np. nazwa
+     klienta w metryczce) - w kolumnie założenia wpisz „Nie wpływa na realizację”.
+   - **Jak wybierać założenie** (w tej kolejności):
+     1. zgodne z obecnym działaniem aplikacji i jej wzorcami z analizy kodu (np. uprawnienie jak
+        w sąsiednim module, podział danych między organizacje),
+     2. najwęższy wariant, który daje działającą całość od początku do końca,
+     3. bezpieczny i odwracalny: nie zmienia istniejących danych, nie odbiera uprawnień,
+        nie dodaje integracji zewnętrznych,
+     4. konkretny: wartość, lista lub limit, które da się zbudować i sprawdzić, bez „np.” i „lub”.
+   - **Spójność:** założenia nie przeczą sobie ani wymaganiom. Wymagania, scenariusze US i testy opisują
+     zachowanie według założeń. W treści dokumentu nadal jest odwołanie „Do ustalenia (K-NN)”.
+   - **Faktów klienta nie zakładasz:** terminu, budżetu, osób, nazw ani wartości prawnych. Gdy bez nich
+     realizacja nie ruszy, założenie brzmi: „Zamawiający wskaże przed startem prac”.
    - **Klauzula akceptacji** - akapit bezpośrednio pod nagłówkiem rozdziału:
 
      > Akceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie
      > zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu. Zmiana założenia po
      > akceptacji wymaga aktualizacji dokumentu i może wpłynąć na zakres lub termin realizacji.
 
-     Gdy dokument ma też kwestie K-NN, dodaj zdanie: „Akceptacja nie obejmuje kwestii z rozdziału
-     <numer>: elementy, których dotyczą, wymagają decyzji przed ich realizacją.” Gdy szablon lub umowa
-     klienta mają własną klauzulę akceptacji, użyj jej brzmienia.
+     Gdy użytkownik zostawił kwestię bez założenia (`--no-assumptions`), dodaj zdanie: „Akceptacja nie
+     obejmuje kwestii z rozdziału <numer>: elementy, których dotyczą, wymagają decyzji przed ich
+     realizacją.” Gdy szablon lub umowa klienta mają własną klauzulę akceptacji, użyj jej brzmienia.
    - Rozdział nie zmienia statusu dokumentu: status „Zaakceptowany” nadaje tylko użytkownik.
+   - W rejestrze pochodzenia przy każdym Z-NN zapisz podstawę wyboru, np. wzorzec z kodu (`SRC-NNN`) albo
+     `ASSUMPTION-NNN`.
+   - Tryb roboczy: ta sama tabela z numerami `ASSUMPTION-NNN` i kolumną „Źródło”.
 4. **Treść nadal wyłącznie ze źródeł.** Pochodzenie każdej informacji prowadź w **rejestrze pochodzenia**
    poza dokumentem (`<nazwa-dokumentu>-rejestr-pochodzenia.md`): sekcja → źródła `SRC-NNN`, mapowanie
    K-NN ↔ OPEN-NNN i Z-NN ↔ ASSUMPTION-NNN. Zasady 1, 3, 6 i 7 obowiązują bez zmian.
@@ -456,8 +491,9 @@ w jednej sekcji na końcu dokumentu.
 6. **Diagramy:** generuj z `--mode final`; wątpliwości dotyczące diagramu przenieś do sekcji końcowej
    zamiast „Uwag do rysunku”.
 7. **Kontrola:** uruchom `${CLAUDE_SKILL_DIR}/scripts/check_client_version.py <dokument> --mode client`
-   (`--questions-heading`, gdy szablon nazywa sekcję inaczej). Wynik musi być `PASS`; każde trafienie
-   popraw w dokumencie, nie w rejestrze.
+   (`--questions-heading`, gdy szablon nazywa sekcję inaczej; `--no-assumptions`, gdy użytkownik zrezygnował
+   z założeń do realizacji). Skrypt sprawdza też, czy każda kwestia K-NN ma założenie i czy jest klauzula
+   akceptacji. Wynik musi być `PASS`; każde trafienie popraw w dokumencie, nie w rejestrze.
 8. **Na prośbę oddaj obie wersje:** roboczą z oznaczeniami (dla zespołu) i wersję dla klienta,
    z tej samej treści.
 
@@ -478,7 +514,7 @@ treści, a pod dokumentem wypisujesz rejestr decyzji AUTO.
 # Format odpowiedzi
 
 Domyślnie (wersja dla klienta) punkt 4 zawiera: ścieżkę rejestru pochodzenia, liczbę kwestii K-NN i założeń
-Z-NN oraz wynik `check_client_version.py`. W trybie końcowym bez dopisków: rejestr pochodzenia,
+Z-NN (z liczbą kwestii oznaczonych „Nie wpływa na realizację”) oraz wynik `check_client_version.py`. W trybie końcowym bez dopisków: rejestr pochodzenia,
 lista decyzji przyjętych dla luk oraz miejsca z neutralnym sformułowaniem lub pominięte. W trybie
 roboczym (na prośbę) punkt 4 ma postać opisaną niżej.
 

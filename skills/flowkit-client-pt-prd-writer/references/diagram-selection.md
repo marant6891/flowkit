@@ -89,6 +89,32 @@ ekranu dostarczonego przez użytkownika. Bez zrzutu makiety nie ma: brak zapisz 
    Samo „dodać pole na formularzu” nie wskazuje miejsca: to propozycja. W trybie końcowym miejsce
    rozstrzyga użytkownik przed generowaniem (wtedy `described` ze źródłem jego decyzji).
 5. **Bez danych przykładowych:** pola są puste, tabela ma tylko nagłówki kolumn.
+6. **Elementy z założeń do realizacji.** Nowy element, którego postać wynika z założenia (Z-NN), a nie ze
+   źródła, rysujesz tylko jako propozycję: `status: new`, `placement: proposed`, `source` i
+   `placement_source` z `ASSUMPTION-NNN`. Nowa sekcja ekranu może mieć źródło `ASSUMPTION-NNN`, gdy zawiera
+   wyłącznie takie elementy. Elementy istniejące zawsze pochodzą ze zrzutu, a niewiadomych (`OPEN-NNN`)
+   nie rysujesz nigdy.
+7. **Nowe okno lub ekran** (np. okno ustawień otwierane z istniejącego ekranu): makieta ma `screen.source`
+   ze zrzutu ekranu, z którego okno się otwiera, a wszystkie jej elementy są propozycjami z pkt 6.
+   Uwaga o liczbie wyróżnionych elementów jest wtedy oczekiwana: uzasadnij ją jednym zdaniem w odpowiedzi.
+
+### Makieta na zrzucie (domyślna, gdy zrzut jest w PNG)
+
+Klient ma rozpoznać swój ekran. Dlatego domyślnie podstawą makiety jest **wycinek prawdziwego zrzutu**
+(`screen.image`, `screen.crop`), a nowe elementy są dorysowane w stylu aplikacji (`screen.style`: kolory
+tła, kart, przycisku głównego, odczytane ze zrzutu). Szkic z sekcjami i polami (bez `screen.image`) zostaje
+dla zrzutu w innym formacie albo na prośbę użytkownika.
+
+- Położenie każdego dorysowanego elementu to `box: [x, y, szerokość, wysokość]` w pikselach wycinka.
+- Elementów istniejących nie przerysowujesz: są na zrzucie. Element istniejący spoza zrzutu (np. karta
+  niżej na stronie) dorysuj tylko pod zrzutem, w obszarze `screen.extend`, ze źródłem (np. kod) i uwagą
+  w `remarks`, że jest pokazany w skrócie.
+- Typy dodatkowe: `card` (karta jak na ekranie; `chart: bar|hbar|doughnut|none` to szary schemat bez
+  danych, `menu: true` dodaje ikonę menu) i `modal` (okno). Przycisk ma `variant: primary|secondary`.
+- Nowe okno rysuj na przyciemnionym ekranie, z którego się otwiera (`screen.dim: true`). Elementy w nowym
+  oknie lub nowej karcie nie dostają osobnych obwódek: oznaczenie kontenera wystarcza.
+- Zrzut trafia do dokumentu tak, jak go dostarczono. Gdy widać na nim dane, których klient nie powinien
+  zobaczyć w dokumencie, poproś o inny zrzut albo wybierz wycinek bez nich.
 
 ## Plan diagramów
 

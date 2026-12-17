@@ -8,6 +8,16 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Dodano
 
+- **PT/PRD dla klienta (`flowkit-client-pt-prd-writer` 3.12)**: założenie realizacji dla każdej kwestii K-NN
+  (propozycja autora, gdy brak propozycji w materiałach) z kolumną sprawdzenia przy odbiorze, więc akceptacja dokumentu
+  w całości pozwala zrealizować całość. Wersja dla klienta bez elementów kodu (ścieżki plików, nazwy z kodu, klucze
+  uprawnień, adresy stron) poza sekcjami API i integracji. Przykład komunikatu JSON/XML wymaga tabeli opisu pól.
+  Makiety ekranu na wycinku prawdziwego zrzutu (szczegóły w CHANGELOG skilla).
+
+- **`read-document` i `plain-check` rozpoznają bloki kodu w DOCX**: akapity w stylu kodu albo pisane czcionką
+  o stałej szerokości (Consolas, Courier New…) trafiają do bloku ```` ``` ````, więc kontrola prostego języka nie liczy
+  przykładu JSON jako zdania.
+
 - **Audyt bezpieczeństwa sprawdza konfigurację agentów AI (`flowkit-devops-security-audit` 1.1)**: nowy skrypt
   `agent_config_check.py` czyta `.claude/settings*.json`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md` oraz agentów
   i polecenia z `.claude/` w audytowanym repozytorium. Zgłasza tryb `bypassPermissions`, zgody na dowolne

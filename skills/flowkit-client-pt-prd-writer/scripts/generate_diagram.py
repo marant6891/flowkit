@@ -10,6 +10,8 @@ Kody wyjścia: 0 = sukces, 1 = błąd modelu lub geometrii.
 from __future__ import annotations
 
 import argparse
+import base64
+import os
 import re
 import shutil
 import statistics
@@ -21,8 +23,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diagram_core import (  # noqa: E402
     LAYERED_TYPES, MATRIX_TYPES, MOCKUP_TYPES, PROPOSAL_TEXT, SEQUENCE_TYPES, TIMELINE_TYPES, TYPE_LABELS,
-    UNCERTAIN_RE, ModelError, block_width, build_theme, is_proposal, load_model, mockup_badge, snap,
-    text_width, validate_model, wrap,
+    UNCERTAIN_RE, ModelError, block_width, build_theme, image_size, is_proposal, load_model, marked_elements,
+    mockup_badge, screen_frame, screen_image, snap, text_width, validate_model, wrap,
 )
 
 MAX_WIDTH = 860          # powyżej tej szerokości tekst w Wordzie (A4) staje się nieczytelny
@@ -46,6 +48,10 @@ class Canvas:
         self.width = 0.0
         self.height = 0.0
         self.top = 0.0
+        self.display_width: float | None = None  # makieta na zrzucie: skala wyświetlania obrazu
+
+    def raw(self, element: str, layer: str = "node") -> None:
+        self.layers[layer].append(element)
 
     def text(self, lines, x, y, size, *, anchor="start", weight=400, fill=None, family=None,
              owner=None, box=None, kind="label", layer="text", line_h=None, spacing=None):
@@ -103,9 +109,11 @@ class Canvas:
             defs.append(f'<marker id="arrow-{name}-start" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" '
                         f'markerHeight="8" orient="auto"><path d="M10 0.8 L0.5 5 L10 9.2 Z" fill="{color}"/></marker>')
         body = "\n".join("\n".join(self.layers[k]) for k in ("back", "group", "edge", "node", "text"))
+        shown_w = self.display_width or vb_w
+        shown_h = vb_h * shown_w / vb_w
         return (
             f'<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="d-title d-desc" '
-            f'width="{vb_w:g}" height="{vb_h:g}" viewBox="{-MARGIN} {vb_y:g} {vb_w:g} {vb_h:g}" '
+            f'width="{shown_w:g}" height="{shown_h:g}" viewBox="{-MARGIN} {vb_y:g} {vb_w:g} {vb_h:g}" '
             f'data-diagram="{escape(str(model["id"]))}">\n'
             f'<title id="d-title">{title}</title>\n<desc id="d-desc">{desc}</desc>\n'
             f'<defs>{"".join(defs)}</defs>\n'
@@ -754,7 +762,141 @@ def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float) -> float:
     return body_bottom - y
 
 
+# --- Makieta na zrzucie ekranu -------------------------------------------------
+
+SCREEN_STYLE = {           # domyślne wartości; model nadpisuje je w screen.style (kolory ze zrzutu)
+    "page": "#F1F1F1", "card": "#FFFFFF", "card_head": "#F8F8F8", "border": "#DDDDDD", "ink": "#222222",
+    "muted": "#666666", "primary": "#1F6FEB", "on_primary": "#FFFFFF", "placeholder": "#E2E2E2",
+    "radius": 12, "font": None,
+}
+SCREEN_HEAD = 48           # pasek z nazwą ekranu i dopiskiem o propozycji (px obrazu)
+SCREEN_DISPLAY_W = 860     # szerokość rysunku w dokumencie; obraz zachowuje proporcje
+
+
+def _screen_text(c: Canvas, style: dict, text, x, y, size, *, weight=400, fill=None, anchor="start",
+                 owner=None, box=None, kind="node"):
+    if box:  # margines na wysunięcia glifów (np. „T”, „j”) w czcionce przeglądarki
+        box = (box[0] - 4, box[1] - 4, box[2] + 8, box[3] + 8)
+    c.text(text, x, y, size, weight=weight, fill=fill or style["ink"], anchor=anchor, owner=owner, box=box,
+           kind=kind, family=style["font"] or c.t["font"], line_h=round(size * 1.35))
+
+
+def _chart_placeholder(c: Canvas, style: dict, chart: str, x: float, y: float, w: float, h: float) -> None:
+    """Schemat wykresu bez danych: szare kształty, żadnych wartości ani etykiet."""
+    fill = style["placeholder"]
+    if chart == "bar":
+        heights, slot = (0.55, 0.85, 0.4, 0.7, 0.3), w / 5
+        c.path(f"M{x:g} {y + h:g} H{x + w:g}", stroke=style["border"], width=2, layer="node")
+        for i, share in enumerate(heights):
+            bh = (h - 8) * share
+            c.rect(x + i * slot + slot * 0.2, y + h - bh, slot * 0.6, bh, rx=4, fill=fill, stroke=fill)
+    elif chart == "hbar":
+        widths, slot = (0.9, 0.65, 0.45, 0.3, 0.2), h / 5
+        c.path(f"M{x:g} {y:g} V{y + h:g}", stroke=style["border"], width=2, layer="node")
+        for i, share in enumerate(widths):
+            c.rect(x, y + i * slot + slot * 0.2, (w - 8) * share, slot * 0.6, rx=4, fill=fill, stroke=fill)
+    elif chart == "doughnut":
+        r = min(w, h) / 2 - 6
+        cx, cy = x + w / 2, y + h / 2
+        c.raw(f'<circle cx="{cx:g}" cy="{cy:g}" r="{r * 0.78:g}" fill="none" stroke="{fill}" '
+              f'stroke-width="{r * 0.44:g}"/>')
+
+
+def _screen_panel(c: Canvas, style: dict, node: dict, x, y, w, h, *, modal: bool) -> None:
+    radius = style["radius"]
+    shadow = 0.18 if modal else 0.06
+    c.raw(f'<rect x="{x:g}" y="{y + (8 if modal else 2):g}" width="{w:g}" height="{h:g}" rx="{radius}" '
+          f'fill="#000000" fill-opacity="{shadow}"/>')
+    c.rect(x, y, w, h, rx=radius, fill=style["card"], stroke=style["border"])
+    head_h = min(h, 60)
+    c.raw(f'<path d="M{x:g} {y + head_h:g} V{y + radius:g} Q{x:g} {y:g} {x + radius:g} {y:g} '
+          f'H{x + w - radius:g} Q{x + w:g} {y:g} {x + w:g} {y + radius:g} V{y + head_h:g} Z" '
+          f'fill="{style["card_head"]}"/>')
+    if head_h < h:
+        c.path(f"M{x:g} {y + head_h:g} H{x + w:g}", stroke=style["border"], layer="node")
+    title = wrap(node["label"], 17, w - 80, True)[0]
+    _screen_text(c, style, title, x + 22, y + head_h / 2 + 6, 17, weight=700, owner=node["id"],
+                 box=(x, y, w, head_h))
+    if modal:
+        _screen_text(c, style, "×", x + w - 24, y + head_h / 2 + 8, 24, fill=style["muted"], anchor="middle",
+                     owner=node["id"], box=(x, y, w, head_h))
+    elif node.get("menu"):
+        for i in (-6, 0, 6):
+            c.raw(f'<circle cx="{x + w - 26:g}" cy="{y + head_h / 2 + i:g}" r="2.2" fill="{style["primary"]}"/>')
+    chart = node.get("chart", "none")
+    if chart != "none" and h - head_h > 60:
+        _chart_placeholder(c, style, chart, x + 28, y + head_h + 24, w - 56, h - head_h - 48)
+
+
+def _screen_control(c: Canvas, style: dict, node: dict, x, y, w, h) -> None:
+    ctype = node.get("type", "text-field")
+    if ctype in ("card", "modal"):
+        _screen_panel(c, style, node, x, y, w, h, modal=ctype == "modal")
+    elif ctype == "button":
+        primary = node.get("variant", "primary") == "primary"
+        fill = style["primary"] if primary else style["card"]
+        c.rect(x, y, w, h, rx=8, fill=fill, stroke=style["primary"], width=1.5)
+        _screen_text(c, style, wrap(node["label"], 15, w - 16, True)[0], x + w / 2, y + h / 2 + 5, 15,
+                     weight=700, fill=style["on_primary"] if primary else style["primary"], anchor="middle",
+                     owner=node["id"], box=(x, y, w, h))
+    elif ctype == "label":
+        lines = wrap(node["label"], 15, w, node.get("weight", 400) >= 600)
+        _screen_text(c, style, lines, x, y + 16, 15, weight=node.get("weight", 400),
+                     fill=style["muted"] if node.get("muted") else style["ink"], owner=node["id"], box=(x, y, w, h))
+    else:
+        _screen_text(c, style, wrap(node["label"], 14, w, True)[0], x, y + 15, 14, weight=600,
+                     owner=node["id"], box=(x, y, w, h))
+        c.rect(x, y + 24, w, h - 24, rx=8, fill=style["card"], stroke=style["border"], width=1.5)
+        if ctype in ("select", "date"):
+            mid = y + 24 + (h - 24) / 2
+            c.path(f"M{x + w - 26:g} {mid - 3:g} l6 6 l6 -6", stroke=style["muted"], width=2, layer="text")
+    c.nodes.append({"id": node["id"], "x": x, "y": y, "w": w, "h": h, "group": node.get("group"),
+                    "container": ctype in ("card", "modal")})
+
+
+def layout_screen_on_image(c: Canvas, model: dict, _gap: int) -> None:
+    """Makieta na zrzucie: wycinek prawdziwego ekranu i dorysowane nowe elementy w jego stylu."""
+    t = c.t
+    style = {**SCREEN_STYLE, **(model["screen"].get("style") or {})}
+    (cx, cy, cw, ch), extend = screen_frame(model)
+    image = screen_image(model)
+    full_w, full_h = image_size(image)
+    data = base64.b64encode(image.read_bytes()).decode("ascii")
+    top = SCREEN_HEAD
+    c.rect(0, 0, cw, top + ch + extend, rx=0, fill=style["page"], stroke=style["page"], layer="back")
+    c.rect(0, 0, cw, top, rx=0, fill=t["paper2"], stroke=t["rule"], layer="back")
+    c.text(wrap(model["screen"]["label"], 18, cw * 0.6, True)[0], 20, 31, 18, weight=600, kind="group")
+    if is_proposal(model):
+        c.text(PROPOSAL_TEXT, cw - 20, 31, 18, weight=700, fill=t["accent"], anchor="end", kind="note")
+    c.raw(f'<svg x="0" y="{top}" width="{cw}" height="{ch}" viewBox="{cx} {cy} {cw} {ch}" '
+          f'preserveAspectRatio="none"><image href="data:image/png;base64,{data}" x="0" y="0" '
+          f'width="{full_w}" height="{full_h}"/></svg>', layer="back")
+    if model["screen"].get("dim"):
+        c.raw(f'<rect x="0" y="{top}" width="{cw}" height="{ch + extend}" fill="#000000" fill-opacity="0.45"/>',
+              layer="back")
+    for node in model["nodes"]:
+        x, y, w, h = node["box"]
+        _screen_control(c, style, node, x, y + top, w, h)
+    marks = [(n, n["box"][0], n["box"][1] + top, n["box"][2], n["box"][3]) for n in marked_elements(model)]
+    for node, x, y, w, h in marks:
+        c.rect(x - 7, y - 7, w + 14, h + 14, rx=style["radius"] + 4, fill="none", stroke=t["accent"], width=3,
+               dash="9 6", layer="text")
+        badge = mockup_badge(node)
+        bw = text_width(badge, 14, True) + 20
+        by = y - 40 if y - 40 > top + 4 else y + h + 12
+        c.rect(x - 7, by, bw, 26, rx=13, fill=t["accent"], stroke=t["accent"], layer="text")
+        c.text(badge, x - 7 + bw / 2, by + 18, 14, weight=700, fill="#FFFFFF", anchor="middle", kind="badge")
+    c.width = cw
+    c.height = top + ch + extend
+    c.display_width = SCREEN_DISPLAY_W
+    # Kontener (karta, okno) zawiera inne elementy: nie sprawdzamy nachodzenia z jego zawartością.
+    c.nodes = [n for n in c.nodes if not n["container"]]
+
+
 def layout_screen_mockup(c: Canvas, model: dict, gap: int) -> None:
+    if screen_image(model) is not None:
+        layout_screen_on_image(c, model, gap)
+        return
     t = c.t
     inner = MOCK_W - 2 * MOCK_PAD
     col_gap = max(16, gap // 2)
@@ -837,7 +979,7 @@ def check_scene(c: Canvas, model: dict) -> list[str]:
         if UNCERTAIN_RE.search(text["text"]):
             issues.append(f"niepewna treść na obrazie: '{text['text']}'")
     width = c.width + 2 * MARGIN
-    if width > MAX_WIDTH + 2 * MARGIN:
+    if width > MAX_WIDTH + 2 * MARGIN and not c.display_width:
         issues.append(f"diagram ma {width:.0f}px szerokości (limit {MAX_WIDTH + 2 * MARGIN}px): podziel go na przegląd i szczegóły")
     for i, a in enumerate(c.nodes):
         for b in c.nodes[i + 1:]:
@@ -958,6 +1100,13 @@ def generate(path: Path, out: Path, mode: str, brand: dict | None) -> list[str]:
     target = out / f"{name}.yaml"
     if path.resolve() != target.resolve():
         shutil.copyfile(path, target)
+        image = screen_image(model)
+        if image is not None and not Path(str(model["screen"]["image"])).is_absolute():
+            # Kopia modelu leży w innym katalogu: ścieżka zrzutu musi wskazywać ten sam plik.
+            relative = Path(os.path.relpath(image.resolve(), target.parent.resolve())).as_posix()
+            text = target.read_text(encoding="utf-8")
+            text = re.sub(r"(?m)^(\s*image:\s*).*$", lambda m: f'{m.group(1)}"{relative}"', text, count=1)
+            target.write_text(text, encoding="utf-8")
     return []
 
 

@@ -589,24 +589,49 @@ def open_archive(path: Path) -> zipfile.ZipFile:
     return archive
 
 
+MONOSPACE_FONTS = {"consolas", "courier new", "courier", "cascadia code", "cascadia mono", "lucida console",
+                   "menlo", "monaco", "source code pro", "jetbrains mono"}
+
+
 def word_lines(path: Path) -> list[str]:
     def text_of(element: ET.Element) -> str:
         return "".join(node.text or "" for node in element.iter(f"{W}t"))
 
     with open_archive(path) as archive:
         body = safe_xml(archive, "word/document.xml").find(f"{W}body")
+    def is_code(block: ET.Element, style: str) -> bool:
+        """Akapit kodu: styl kodu albo wszystkie fragmenty z tekstem pisane czcionką o stałej szerokości."""
+        if re.search(r"source\s*code|^kod|code|preformat|wstępnie", style):
+            return True
+        fonts = []
+        for run in block.iter(f"{W}r"):
+            if text_of(run).strip():
+                font = run.find(f"{W}rPr/{W}rFonts")
+                fonts.append((font.get(f"{W}ascii", "") if font is not None else "").casefold())
+        return bool(fonts) and all(name in MONOSPACE_FONTS for name in fonts)
+
     lines: list[str] = []
+    in_code = False
     for block in list(body) if body is not None else []:
         if block.tag == f"{W}p":
             text = text_of(block)
             style = block.find(f"{W}pPr/{W}pStyle")
             value = (style.get(f"{W}val", "") if style is not None else "").casefold()
             level = re.search(r"(?:heading|nag\w*)\D*(\d)", value)
+            code = not level and is_code(block, value)
+            if code != in_code and (text.strip() or not code):
+                lines.append("```")  # blok kodu jak w Markdown: kontrole tekstu go pomijają
+                in_code = code
             if text.strip():
                 lines.append(f"{'#' * int(level.group(1))} {text}" if level else text)
         elif block.tag == f"{W}tbl":
+            if in_code:
+                lines.append("```")
+                in_code = False
             for row in block.iter(f"{W}tr"):
                 lines.append("| " + " | ".join(text_of(cell).strip() for cell in row.findall(f"{W}tc")) + " |")
+    if in_code:
+        lines.append("```")
     return lines
 
 

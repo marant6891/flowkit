@@ -2,6 +2,14 @@
 
 Skrypty znajdują się w folderze `scripts/` skilla. W poleceniach zastąp `<SKILL_DIR>` bezwzględną ścieżką katalogu zawierającego `SKILL.md`, a polecenia uruchamiaj z katalogu projektu. Wzór modelu: [`templates/diagram-model.yaml`](../templates/diagram-model.yaml).
 
+Spis treści:
+- [Przebieg](#przebieg)
+- [Model](#model)
+- [Osadzanie](#osadzanie)
+- [Artefakty](#artefakty)
+- [Zależności i tryby awaryjne](#zależności-i-tryby-awaryjne)
+- [Aktualizacja](#aktualizacja)
+
 ## Przebieg
 
 ```bash
@@ -28,7 +36,7 @@ W trybie „Dokument końcowy bez dopisków” dodaj `--mode final` w krokach 1,
 | Sytuacja w źródłach | Zapis w modelu |
 |---|---|
 | Element potwierdzony | `source: SRC-001` |
-| Założenie | Nie rysuj; dodaj do `remarks` z `source: ASSUMPTION-001` |
+| Założenie | Nie rysuj; dodaj do `remarks` z `source: ASSUMPTION-001`. Wyjątek: nowy element makiety z `placement: proposed` i nowa sekcja tylko z takich elementów (patrz [zasady makiety](./diagram-selection.md#makieta-ekranu-screen-mockup)) |
 | Nieznana wartość lub element | Nie rysuj; dodaj do `remarks` z `source: OPEN-001` |
 | Nieznany kierunek komunikacji | Nie rysuj połączenia; dodaj do `remarks` z `source: OPEN-001` |
 | Mechanizm niewymieniony w źródłach (np. OAuth2) | Nie dodawaj go do modelu |
@@ -48,6 +56,7 @@ Pola zależne od typu:
 | `sequence` | kolejność `connections` jest kolejnością komunikatów; `kind: reply` dla odpowiedzi |
 | `timeline`, `user-journey` | kolejność `nodes`, pole `date` |
 | macierze | węzły z `axis: row` lub `axis: column`; komórka to połączenie wiersz → kolumna |
+| `screen-mockup` na zrzucie | `screen.image` (PNG, ścieżka względem modelu), opcjonalnie `screen.crop`, `screen.extend`, `screen.dim`, `screen.style`; w węzłach `box` (piksele wycinka); dodatkowe typy `card`, `modal`. Kopia modelu w katalogu wyjściowym dostaje przeliczoną ścieżkę zrzutu |
 | `screen-mockup` | `screen` (nazwa ekranu i źródło), `groups` jako sekcje ekranu (`columns` 1-3), w węzłach `group`, `status` (`existing`, `new`, `changed`), dla nowych i zmienionych `requirement`, dla nowych `placement` i `placement_source`; bez `connections`. Wzór: [`templates/screen-mockup-model.yaml`](../templates/screen-mockup-model.yaml) |
 
 Typy węzłów: `application`, `service`, `database`, `external`, `actor`, `queue`, `process`, `decision`,

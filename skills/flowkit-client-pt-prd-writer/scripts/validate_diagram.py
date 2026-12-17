@@ -17,7 +17,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diagram_core import (  # noqa: E402
-    MOCKUP_TYPES, ModelError, UNKNOWN, contrast, build_theme, load_model, sources_of, validate_model, visible_texts,
+    MOCKUP_TYPES, ModelError, UNKNOWN, contrast, build_theme, load_model, marked_elements, sources_of, validate_model,
+    visible_texts,
 )
 from docx_support import open_document  # noqa: E402
 from export_diagram import open_browser  # noqa: E402
@@ -164,7 +165,7 @@ def validate_one(path: Path, text: str | None, mode: str) -> tuple[dict | None, 
     if nodes > 12 or conns > 16:
         warnings.append(f"duża gęstość ({nodes} elementów, {conns} połączeń): rozważ podział na przegląd i szczegóły")
     if model.get("type") in MOCKUP_TYPES:
-        changed = sum(1 for n in model.get("nodes") or [] if n.get("status", "existing") != "existing")
+        changed = len(marked_elements(model))
         if nodes > 16:
             warnings.append(f"makieta ma {nodes} elementów: pokaż tylko fragment ekranu wokół zmiany")
         if changed > 3:

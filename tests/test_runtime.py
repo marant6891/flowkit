@@ -166,6 +166,19 @@ class TestLocalDocuments(unittest.TestCase):
     def test_word_document_is_read_locally(self):
         self.assertEqual(fx.word_lines(self.word()), ["# Zakres", "password=tajne123", "| FR-001 | Wymagane |"])
 
+    def test_word_code_paragraphs_become_fenced_block(self):
+        ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+        mono = '<w:rPr><w:rFonts w:ascii="Consolas"/></w:rPr>'
+        xml = (f'<w:document {ns}><w:body><w:p><w:r><w:t>Przykład:</w:t></w:r></w:p>'
+               f'<w:p><w:r>{mono}<w:t>{{"a": 1,</w:t></w:r></w:p>'
+               '<w:p><w:pPr><w:pStyle w:val="SourceCode"/></w:pPr><w:r><w:t>"b": 2}</w:t></w:r></w:p>'
+               f'<w:p><w:r><w:t>Pole </w:t></w:r><w:r>{mono}<w:t>a</w:t></w:r><w:r><w:t> to liczba.</w:t></w:r></w:p>'
+               '</w:body></w:document>')
+        path = self.dir / "kod.docx"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("word/document.xml", xml)
+        self.assertEqual(fx.word_lines(path), ["Przykład:", "```", '{"a": 1,', '"b": 2}', "```", "Pole a to liczba."])
+
     def test_excel_is_read_locally(self):
         ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
         rel = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'

@@ -28,6 +28,12 @@ diagram:
   screen:
     label: "[Nazwa ekranu jak na zrzucie]"
     source: SRC-001
+    # Makieta na zrzucie (domyślna dla PNG): odkomentuj i podaj położenie elementów w 'box'.
+    # image: ../zrzut.png             # ścieżka względem tego pliku
+    # crop: [x, y, szerokość, wysokość]   # wycinek zrzutu w pikselach
+    # extend: 0                       # piksele dopisane pod zrzutem (nowe sekcje)
+    # dim: false                      # true: przyciemnij ekran pod nowym oknem
+    # style: {page: "#EFEDE8", card: "#FFFFFF", primary: "#0B6B7D"}   # kolory odczytane ze zrzutu
 
   groups:                           # sekcje ekranu w kolejności z góry na dół
     - id: sekcja-a

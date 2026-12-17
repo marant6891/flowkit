@@ -53,6 +53,7 @@ class TestAssumptionsSection(unittest.TestCase):
     def test_final_mode_checks_assumptions_too(self):
         text = FIXTURE.read_text(encoding="utf-8")
         text = text.split("## 3. Kwestie")[0].replace(" Do ustalenia (K-01).", "")
+        text = text.replace("| Z-03 | Raport grupuje przychód według produktu. | K-01 |\n", "")
         text = text.replace("Akceptacja nie obejmuje kwestii z rozdziału 3: elementy, których dotyczą, "
                             "wymagają decyzji przed ich realizacją.\n", "")
         self.assertEqual(self.check(text, "final"), [])

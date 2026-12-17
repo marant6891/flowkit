@@ -182,7 +182,9 @@ Wariant pełny, z diagramem przepływu i sekwencji integracji.
 **Założenia realizacji:** gdy coś wymaga potwierdzenia, a masz propozycję (np. „tylko rozliczenia miesięczne”),
 skill pyta, czy przyjąć ją jako założenie. Założenia trafiają do rozdziału „Założenia realizacji” z klauzulą:
 akceptacja dokumentu w całości je zatwierdza. Klient akceptuje wtedy jeden dokument, a realizacja może ruszyć.
-Tematy bez propozycji zostają w „Kwestiach do wyjaśnienia” i akceptacja ich nie obejmuje.
+Każda kwestia z „Kwestii do wyjaśnienia” ma założenie. Bez Twojej propozycji skill dobiera wariant zgodny
+z aplikacją, najwęższy działający i sprawdzalny przy odbiorze. Faktów
+klienta (termin, budżet, osoby) nie zakłada. Rezygnacja z tej zasady: `check_client_version.py --no-assumptions`.
 
 **Przegląd gotowego dokumentu:** skill najpierw spisuje model procesu (ścieżki, stan obecny i docelowy),
 potem oddaje jedną listę ustaleń i poprawia ją w jednej partii. Po 2 rundach zatrzymuje się i pyta Cię

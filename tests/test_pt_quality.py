@@ -79,6 +79,81 @@ class TestPtQuality(unittest.TestCase):
         errors, _, _ = quality.check_document(FIXTURES / "pt-good-working.md")
         self.assertNotIn("słowo kluczowe", "\n".join(errors))
 
+    MESSAGE = ("## 9. API\n\nPrzykład:\n\n```json\n{\"chart_id\": 1, \"items\": [{\"label\": \"A\", \"value\": 2}]}\n```\n\n")
+    FIELDS = ("| Pole | Typ | Wymagane | Opis |\n|---|---|---|---|\n| `chart_id` | liczba | Tak | Numer wykresu |\n"
+              "| `items[]` | lista | Tak | Pozycje |\n| `items[].label` | tekst | Tak | Etykieta |\n")
+
+    def message_errors(self, text):
+        path = Path(self.tmp) / "api.md"
+        path.write_text("# PT\n\n" + text, encoding="utf-8")
+        errors, _, _ = quality.check_document(path)
+        return "\n".join(e for e in errors if "przykład" in e)
+
+    def test_message_example_needs_field_table(self):
+        self.assertIn("bez tabeli opisu pól", self.message_errors(self.MESSAGE))
+        self.assertIn("pola przykładu bez opisu w tabeli pól: value", self.message_errors(self.MESSAGE + self.FIELDS))
+        complete = self.FIELDS + "| `items[].value` | liczba | Tak | Liczba punktów |\n"
+        self.assertEqual(self.message_errors(self.MESSAGE + complete), "")
+
+    def test_xml_example_fields_and_plain_code_block(self):
+        xml = "## 9. API\n\n```xml\n<chart id=\"1\"><name>A</name></chart>\n```\n\n"
+        self.assertIn("pola przykładu bez opisu w tabeli pól: id", self.message_errors(
+            xml + "| Pole | Opis |\n|---|---|\n| `chart` | Wykres |\n| `name` | Nazwa |\n"))
+        self.assertEqual(self.message_errors("## 9. API\n\n```\npip install x\n```\n"), "")
+
+    def test_docx_message_example_is_checked(self):
+        try:
+            import docx
+        except ImportError:
+            self.skipTest("brak python-docx")
+        document = docx.Document()
+        document.add_heading("API", 2)
+        for line in ("{", '  "chart_id": 1', "}"):
+            document.add_paragraph().add_run(line).font.name = "Consolas"
+        path = Path(self.tmp) / "api.docx"
+        document.save(path)
+        errors, _, _ = quality.check_document(path)
+        self.assertTrue(any("bez tabeli opisu pól" in e for e in errors), errors)
+
+    def test_docx_adjacent_cells_with_equal_values_are_not_merged(self):
+        try:
+            import docx
+        except ImportError:
+            self.skipTest("brak python-docx")
+        document = docx.Document()
+        document.add_heading("Ryzyka", level=1)
+        table = document.add_table(rows=3, cols=4)
+        rows = [("ID", "Ryzyko", "Wpływ", "Prawdopodobieństwo"),
+                ("RISK-001", "Niejasny zakres", "Wysoki", "Wysoki"),
+                ("RISK-002", "Opis", "Średni", "Średni")]
+        for row, values in zip(table.rows, rows):
+            for cell, value in zip(row.cells, values):
+                cell.text = value
+        merged = document.add_table(rows=2, cols=3)
+        for cell, value in zip(merged.rows[0].cells, ("ID", "Zakres", "Opis")):
+            cell.text = value
+        merged.rows[1].cells[0].text = "SC-001"
+        merged.rows[1].cells[1].merge(merged.rows[1].cells[2]).text = "Element zakresu"
+        path = Path(self.tmp) / "pt.docx"
+        document.save(path)
+        elements, _ = quality.docx_elements(path)
+        tables = [e for e in elements if isinstance(e, quality.Table)]
+        self.assertEqual(tables[0].rows[0][1], ["RISK-001", "Niejasny zakres", "Wysoki", "Wysoki"])
+        self.assertEqual(tables[1].rows[0][1], ["SC-001", "Element zakresu"])
+        errors, _, _ = quality.check_document(path)
+        self.assertFalse([e for e in errors if "RISK-00" in e and "pusta kolumna" in e], errors)
+
+    def test_closing_section_is_not_counted_in_volume(self):
+        path = Path(self.tmp) / "pt.md"
+        closing = "\n".join(f"| Z-{n:02d} | " + "słowo " * 60 + f"| K-{n:02d} | Odbiór |" for n in range(1, 30))
+        path.write_text("# PT\n\n## Wymagania\n\n| ID | Wymaganie | Kryterium akceptacji |\n|---|---|---|\n"
+                        "| FR-001 | Zapis | Mając dane, gdy zapisze, wtedy zapis |\n\n## Kwestie do wyjaśnienia\n\n"
+                        "### Założenia do realizacji\n\n| Nr | Założenie | Dotyczy | Odbiór |\n|---|---|---|---|\n"
+                        + closing + "\n", encoding="utf-8")
+        _, warnings, summary = quality.check_document(path)
+        self.assertFalse([w for w in warnings if "objętość" in w], warnings)
+        self.assertIn("słów poza limitem", "\n".join(summary))
+
     def test_script_is_allowed_for_analyst_and_readonly_verifier(self):
         script = "skills/flowkit-client-pt-prd-writer/scripts/check_pt_quality.py"
         for role in ("analyst", "verifier", "orchestrator"):

@@ -1,5 +1,14 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.12 (17.12.2026)
+
+- **Założenia realizacji dla każdej kwestii:** rozdział „Założenia realizacji” (3.10) obejmuje teraz domyślnie każdą kwestię K-NN: gdy nie ma propozycji z materiałów, autor proponuje założenie (zgodne z aplikacją, najwęższe działające, bezpieczne, konkretne) albo wpisuje „Nie wpływa na realizację”. Tabela ma kolumnę „Jak sprawdzimy przy odbiorze”. Faktów klienta (termin, budżet, osoby) się nie zakłada. Akceptacja dokumentu w całości pozwala więc zrealizować całość bez poprawek. `check_client_version.py` w trybie `client` wymaga rozdziału, założenia dla każdej kwestii i wypełnionych komórek; rezygnacja: `--no-assumptions`.
+- `check_pt_quality.py`: rozdziały końcowe (założenia realizacji i kwestie) nie wliczają się do objętości dokumentu; podsumowanie podaje jej liczbę słów osobno.
+- **Opis pól przykładu komunikatu:** pod każdym przykładem JSON lub XML jest tabela `Pole | Typ | Wymagane | Opis` z każdym polem, także zagnieżdżonym (`items[].label`) i atrybutami XML. `check_pt_quality.py` zgłasza FAIL przy przykładzie bez tabeli pól albo z polem bez opisu (Markdown i DOCX, gdzie blok kodu to akapity w stylu kodu lub czcionce o stałej szerokości). Szablon pełny ma wzór tabeli. Powód: przykład odpowiedzi API w dokumencie nie wyjaśniał znaczenia pól.
+- **Bez kodu w wersji dla klienta:** `check_client_version.py` zgłasza ścieżki plików, nazwy z kodu (identyfikatory z podkreśleniem, wywołania funkcji), klucze uprawnień i konfiguracji oraz adresy stron poza sekcjami API, integracji, kontraktów i modelu danych oraz poza przykładami komunikatów. SKILL.md (tryb dla klienta, pkt 1a, i profil zrównoważony) każe zastąpić je nazwami biznesowymi, a szczegóły zapisać w rejestrze pochodzenia. Powód: test na dokumencie dla klienta pokazał ścieżki plików i nazwy funkcji w tabeli analizy wpływu.
+- **Makieta na zrzucie ekranu:** makieta może pokazywać wycinek prawdziwego zrzutu (`screen.image`, `crop`) z dorysowanymi nowymi elementami w stylu aplikacji (`screen.style`, `box` w pikselach), z kartami (`card`, schemat wykresu bez danych) i oknami (`modal`) na przyciemnionym ekranie (`dim`). Element w nowym oknie lub karcie nie dostaje osobnej obwódki, a uwaga o liczbie wyróżnień liczy tylko widoczne oznaczenia. Kopia modelu w katalogu wyjściowym ma przeliczoną ścieżkę zrzutu. Wcześniejszy szkic (sekcje i pola) zostaje dla zrzutów w innym formacie. Powód: szkic nie przypominał ekranu ze zrzutu i był nieczytelny dla klienta.
+- **Makieta z założeń do realizacji:** nowy element makiety z `placement: proposed` może mieć źródło `ASSUMPTION-NNN`, a nowa sekcja ekranu - gdy zawiera tylko takie elementy. Wcześniej silnik odrzucał każdy element bez `SRC-NNN`, więc przy dokumencie opartym na założeniach nie dało się narysować ani nowego przycisku, ani okna ustawień. Elementy istniejące nadal tylko ze zrzutu, `OPEN-NNN` nigdy na obrazie. Zasady nowego okna (`screen.source` = zrzut ekranu, z którego się otwiera) w `references/diagram-selection.md`.
+
 ## 3.11 (17.12.2026)
 
 - **Przegląd dokumentu bez pętli poprawek:** nowy rozdział w `SKILL.md`. Przed poprawkami skill spisuje raz model procesu (tabela ścieżek, stan obecny i docelowy), kończy przegląd jedną listą ustaleń, poprawia ją jedną partią i sprawdza tylko poprawione miejsca. Po 2 rundach albo gdy poprawka cofa wcześniejszą, zatrzymuje się i pyta użytkownika, także w `AUTO` i `FAST`.
@@ -9,6 +18,10 @@
 
 - **Rozdział „Założenia realizacji” z klauzulą akceptacji:** gdy dokument ma elementy do potwierdzenia, przed „Kwestiami do wyjaśnienia” jest rozdział z założeniami Z-NN. Pod nagłówkiem stoi klauzula: akceptacja dokumentu w całości zatwierdza założenia, więc można rozpocząć realizację bez osobnego potwierdzania każdego punktu. Założeniem zostaje tylko element z propozycją z materiałów albo od użytkownika; reszta to kwestie K-NN, których akceptacja nie obejmuje. Klauzula jest też w szablonie zapasowym i skróconym; w trybie końcowym rozdział powstaje, gdy szablon go przewiduje albo użytkownik się zgodzi.
 - `check_client_version.py`: gdy dokument ma założenia Z-NN, wymaga klauzuli akceptacji, zgłasza założenie zapisane jako pytanie i odwołanie Z-NN bez punktu.
+
+## 3.9.1 (17.12.2026)
+
+- `check_pt_quality.py`: w dokumencie DOCX sąsiednie komórki o tej samej treści (np. „Wysoki” | „Wysoki” w tabeli ryzyk) nie są już traktowane jak scalone. Wcześniej skrypt usuwał drugą komórkę, przesuwał kolumny i zgłaszał fałszywy `FAIL` „pusta kolumna”. Scalenie rozpoznaje teraz po tym samym elemencie komórki (`w:tc`), nie po treści.
 
 ## 3.9 (17.12.2026)
 

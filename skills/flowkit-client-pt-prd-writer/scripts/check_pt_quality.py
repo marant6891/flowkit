@@ -189,11 +189,13 @@ def docx_elements(path: Path) -> tuple[list, list[str]]:
             table_no += 1
             rows = []
             for row in DocxTable(element, doc).rows:
-                cells = []
+                cells, previous = [], None
                 for cell in row.cells:
-                    value = cell.text.strip()
-                    if not cells or value != cells[-1]:  # scalone komórki python-docx powtarza
-                        cells.append(value)
+                    # Scaloną komórkę (gridSpan) python-docx powtarza jako ten sam element w:tc.
+                    # Porównanie treści zgubiłoby sąsiednie komórki o tej samej wartości („Wysoki” | „Wysoki”).
+                    if cell._tc is not previous:
+                        cells.append(cell.text.strip())
+                    previous = cell._tc
                 rows.append(cells)
             if rows:
                 table = Table(f"tabela {table_no}", rows[0], section=tuple(t for _, t in stack))
@@ -470,15 +472,156 @@ def check_mockup(elements, definitions, warn) -> None:
                   "(screen-mockup): rozważ ją albo uzasadnij rezygnację")
 
 
+# Sekcja końcowa (kwestie i założenia do realizacji) rośnie z liczbą luk w źródłach, nie z wielkością zmiany:
+# nie wlicza się do objętości treści, a podsumowanie podaje ją osobno.
+CLOSING_SECTION = r"(kwestie|tematy) do wyjaśnienia|założenia (do )?realizacji"
+
+
 def check_volume(elements, definitions, warn) -> str:
-    words = sum(len(re.findall(r"\w+", text)) for _, text, _ in texts(elements))
+    words = closing = 0
+    for _, text, section in texts(elements):
+        count = len(re.findall(r"\w+", text))
+        if in_section(section, CLOSING_SECTION):
+            closing += count
+        else:
+            words += count
     pages = words / WORDS_PER_PAGE
     requirements = sum(1 for d in definitions if d.ident.startswith("FR-"))
     limit = 3 if requirements <= 3 else 8 if requirements <= 10 else 15
     if pages > limit:
         warn("-", f"objętość około {pages:.1f} stron przy {requirements} FR (orientacyjny limit {limit}): "
                   "skróć albo uzasadnij w odpowiedzi")
-    return f"Objętość: około {pages:.1f} stron ({words} słów), {requirements} FR, limit orientacyjny {limit}"
+    extra = f"; kwestie i założenia: {closing} słów poza limitem" if closing else ""
+    return f"Objętość: około {pages:.1f} stron ({words} słów), {requirements} FR, limit orientacyjny {limit}{extra}"
+
+
+MONOSPACE = {"consolas", "courier new", "courier", "cascadia code", "cascadia mono", "lucida console", "menlo",
+             "monaco", "source code pro", "jetbrains mono"}
+FIELD_HEADER = re.compile(r"^(pole|parametr|atrybut|field|nazwa pola|ścieżka)\b", re.I)
+
+
+@dataclass
+class CodeBlock:
+    where: str
+    text: str
+    section: tuple[str, ...] = ()
+
+
+def markdown_code_blocks(path: Path) -> list[CodeBlock]:
+    blocks, stack, current, start = [], [], None, 0
+    for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            if current is None:
+                current, start = [], number
+            else:
+                blocks.append(CodeBlock(f"wiersz {start}", "\n".join(current), tuple(t for _, t in stack)))
+                current = None
+            continue
+        if current is not None:
+            current.append(line)
+            continue
+        heading = re.match(r"^(#{1,6})\s+(.*)", stripped)
+        if heading:
+            while stack and stack[-1][0] >= len(heading.group(1)):
+                stack.pop()
+            stack.append((len(heading.group(1)), heading.group(2)))
+    return blocks
+
+
+def docx_code_blocks(path: Path) -> list[CodeBlock]:
+    """Kolejne akapity w stylu kodu albo pisane czcionką o stałej szerokości tworzą jeden blok."""
+    from docx.text.paragraph import Paragraph
+    from docx_support import open_document
+
+    doc = open_document(path)
+    blocks, stack, current, number = [], [], None, 0
+    for element in doc.element.body.iterchildren():
+        tag = element.tag.rsplit("}", 1)[-1]
+        if tag != "p":
+            current = None
+            continue
+        number += 1
+        paragraph = Paragraph(element, doc)
+        style = (paragraph.style.name if paragraph.style is not None else "") or ""
+        level = re.search(r"(?:heading|nag\w*)\s*(\d)", style, re.I)
+        runs = [r for r in paragraph.runs if r.text.strip()]
+        code = not level and (re.search(r"code|kod|preformat", style, re.I) is not None or (
+            bool(runs) and all((r.font.name or "").casefold() in MONOSPACE for r in runs)))
+        if code:
+            if current is None:
+                current = CodeBlock(f"akapit {number}", paragraph.text, tuple(t for _, t in stack))
+                blocks.append(current)
+            else:
+                current.text += "\n" + paragraph.text
+            continue
+        if paragraph.text.strip():
+            current = None
+        if level:
+            while stack and stack[-1][0] >= int(level.group(1)):
+                stack.pop()
+            stack.append((int(level.group(1)), paragraph.text.strip()))
+    return blocks
+
+
+def message_fields(text: str) -> list[str] | None:
+    """Nazwy pól przykładu JSON albo XML (elementy i atrybuty); None, gdy blok nie jest komunikatem."""
+    import json
+    import xml.etree.ElementTree as ET
+
+    try:
+        data = json.loads(text)
+    except ValueError:
+        data = None
+    if isinstance(data, (dict, list)):
+        names: list[str] = []
+
+        def walk(value) -> None:
+            if isinstance(value, dict):
+                for key, item in value.items():
+                    if key not in names:
+                        names.append(key)
+                    walk(item)
+            elif isinstance(value, list):
+                for item in value:
+                    walk(item)
+
+        walk(data)
+        return names
+    try:
+        root = ET.fromstring(text.strip())
+    except ET.ParseError:
+        return None
+    names = []
+    for node in root.iter():
+        for name in [node.tag.rsplit("}", 1)[-1], *(a.rsplit("}", 1)[-1] for a in node.attrib)]:
+            if name not in names:
+                names.append(name)
+    return names
+
+
+def check_message_fields(elements, blocks: list[CodeBlock], fail) -> None:
+    """Każde pole przykładu komunikatu ma opis w tabeli pól tej samej sekcji."""
+    for block in blocks:
+        fields = message_fields(block.text)
+        if not fields:
+            continue
+        described: set[str] = set()
+        for element in elements:
+            if not isinstance(element, Table) or element.section != block.section:
+                continue
+            if not element.header or not FIELD_HEADER.match(clean(element.header[0])):
+                continue
+            for _, cells in element.rows:
+                if cells:
+                    # „items[].label”, „items.label” albo „label” opisują pole „label”.
+                    described.update(re.split(r"[.\[\]/@\s`*]+", cells[0].strip()))
+        missing = [name for name in fields if name not in described]
+        if not described:
+            fail(block.where, "przykład komunikatu bez tabeli opisu pól (Pole | Typ | Wymagane | Opis) w tej samej "
+                              "sekcji")
+        elif missing:
+            fail(block.where, "pola przykładu bez opisu w tabeli pól: " + ", ".join(missing))
 
 
 def check_document(path: Path, mode: str = "auto") -> tuple[list[str], list[str], list[str]]:
@@ -505,6 +648,7 @@ def check_document(path: Path, mode: str = "auto") -> tuple[list[str], list[str]
     check_open_section(definitions, warn)
     check_style(elements, fail, warn)
     check_mockup(elements, definitions, warn)
+    check_message_fields(elements, docx_code_blocks(path) if docx else markdown_code_blocks(path), fail)
     volume = check_volume(elements, definitions, warn)
     from check_status_labels import find_issues as english_labels
     for issue in english_labels(path):

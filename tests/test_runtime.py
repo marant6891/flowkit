@@ -295,6 +295,42 @@ class TestDocxWriting(unittest.TestCase):
         self.assertTrue(report.warnings)
 
     @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
+    def test_title_page_from_title_and_header_table(self):
+        import md_to_docx as md
+        from docx import Document
+        source = ("# Dokument PT: Zmiana\n\n| Pole | Wartość |\n|---|---|\n| Projekt / system | System X |\n"
+                  "| Wersja dokumentu | 1.0 |\n\n## 1. Streszczenie\n\nTekst.\n")
+        title, rows, rest = md.split_title_block(source)
+        self.assertEqual(title, "Dokument PT: Zmiana")
+        self.assertEqual(len(rows), 3)
+        self.assertNotIn("Wersja dokumentu", rest)
+        output = self.dir / "a.docx"
+        md.convert_python_docx(source, output, None, None, md.Report(), title_page=True)
+        doc = Document(str(output))
+        texts = [p.text for p in doc.paragraphs]
+        self.assertIn("Dokument PT: Zmiana", texts)
+        self.assertIn("System X", texts)
+        self.assertLess(texts.index("Dokument PT: Zmiana"), texts.index("Spis treści"))
+        self.assertEqual(len(doc.tables), 1)
+        self.assertEqual(doc.tables[0].cell(0, 0).text, "Projekt / system")  # bez wiersza „Pole | Wartość”
+        self.assertTrue(doc.sections[0].different_first_page_header_footer)
+        xml = doc.element.xml
+        self.assertIn("TOC", xml)
+        self.assertIn("PAGE", doc.sections[0].footer._element.xml)
+        self.assertTrue(md.verify_output(rest, output, None, md.Report()))
+
+    def test_title_page_option_rules(self):
+        import md_to_docx as md
+        source = self.dir / "a.md"
+        source.write_text("# T\n", encoding="utf-8")
+        template = self.dir / "t.docx"
+        template.write_bytes(b"x")
+        args = md.parse_args([str(source), str(self.dir / "b.docx"), "--title-page", "--template", str(template)])
+        self.assertIn("--title-page", md.validate(args))
+        args = md.parse_args([str(source), str(self.dir / "b.docx"), "--title-page", "--engine", "pandoc"])
+        self.assertIn("python-docx", md.validate(args))
+
+    @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
     def test_docx_check_detects_lost_structure(self):
         import md_to_docx as md
         from docx import Document

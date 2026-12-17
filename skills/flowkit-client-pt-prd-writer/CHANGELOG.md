@@ -1,5 +1,10 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.17 (17.12.2026)
+
+- **Strona tytułowa bez szablonu:** dokument dla klienta bez szablonu Word konwertujesz z `md-to-docx --title-page`. Strona tytułowa powstaje z tytułu i metryczki, dalej jest spis treści (pole Worda, uzupełniane przy otwarciu) i stopka z numerem strony, bez stopki na stronie tytułowej.
+- Powód: dokument bez szablonu klienta zaczynał się od razu od metryczki i wyglądał jak notatka, a nie dokument do akceptacji.
+
 ## 3.16 (17.12.2026)
 
 - **Szkic aplikacji mobilnej:** `screen.device: mobile` rysuje ekran w pionowej obudowie telefonu (pasek z kamerą, wskaźnik u dołu, proporcja co najmniej 1,7). Kolory z kodu aplikacji w `screen.style` (`page`, `primary`, `field`). Pole z podpowiedzią w środku (`hint: true`, jak `android:hint`) z ikoną z zasobów (`icon`, `icon_fill`), przycisk na całą szerokość (`stretch`) w kolorze głównym (`variant: primary`).

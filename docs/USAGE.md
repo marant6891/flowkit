@@ -180,6 +180,19 @@ Wariant pełny, z diagramem przepływu i sekwencji integracji.
 **Wariant bez pytań:** `AUTO: Przygotuj PT ...` - skill przyjmuje rekomendacje i oddaje na końcu rejestr decyzji AUTO
 do potwierdzenia.
 
+**Makieta ekranu przy zmianie w interfejsie** (np. nowe pole): dołącz zrzut obecnego ekranu i, jeśli wiesz,
+zaznacz na nim miejsce zmiany.
+
+```text
+Przygotuj PT dla zmiany „Numer zamówienia na fakturze”. Źródła: materialy/zgloszenie-ZM-210.md
+i zrzut materialy/faktura-edycja.png (czerwona ramka: miejsce nowego pola). Dodaj makietę ekranu.
+```
+
+Skill rysuje szkic fragmentu ekranu: etykiety ze zrzutu, nowe pole wyróżnione i podpisane numerem wymagania
+(„Nowe · FR-003”). Gdy miejsca nie zaznaczysz ani nie opiszesz („pod polem Kontrahent”), skill może je
+zaproponować: rysunek ma wtedy dopisek „Propozycja układu do akceptacji”, a w wersji dla klienta pojawia się
+prośba o potwierdzenie. Bez zrzutu makiety nie ma: brak trafia do kwestii otwartych.
+
 ---
 
 ## 5. Podsumowanie spotkania: `flowkit-client-meeting-recap`

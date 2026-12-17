@@ -151,6 +151,91 @@ class TestModel(unittest.TestCase):
             self.assertEqual(gen.render(model)[1], [], theme)
 
 
+class TestScreenMockup(unittest.TestCase):
+
+    def mockup(self):
+        return deepcopy(fixture("D-08"))
+
+    def new_field(self, model):
+        return next(n for n in model["nodes"] if n.get("status") == "new")
+
+    def errors(self, model):
+        return " ".join(core.validate_model(model))
+
+    def test_skill_template_mockup_is_valid_and_renders(self):
+        model = core.load_model(SKILL / "templates" / "screen-mockup-model.yaml")
+        self.assertEqual(core.validate_model(model), [])
+        self.assertEqual(gen.render(model)[1], [])
+
+    def test_new_and_changed_elements_are_marked_with_requirement(self):
+        model = self.mockup()
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        svg = canvas.to_svg(model)
+        self.assertIn("Nowe · FR-007", svg)
+        self.assertIn("Zmiana · FR-008", svg)
+        self.assertNotIn(core.PROPOSAL_TEXT, svg)
+
+    def test_new_element_needs_requirement_and_placement_origin(self):
+        model = self.mockup()
+        node = self.new_field(model)
+        del node["requirement"], node["placement"]
+        errors = self.errors(model)
+        self.assertIn("wymaga 'requirement'", errors)
+        self.assertIn("wymaga 'placement'", errors)
+
+    def test_proposal_needs_assumption_and_caption(self):
+        model = self.mockup()
+        node = self.new_field(model)
+        node["placement"] = "proposed"
+        errors = self.errors(model)
+        self.assertIn("ASSUMPTION-NNN", errors)
+        self.assertIn(core.PROPOSAL_TEXT, errors)
+        node["placement_source"] = "ASSUMPTION-002"
+        model["caption"] += f". {core.PROPOSAL_TEXT}"
+        self.assertEqual(core.validate_model(model), [])
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        self.assertIn(core.PROPOSAL_TEXT, canvas.to_svg(model))
+
+    def test_marked_or_described_place_needs_confirmed_source(self):
+        model = self.mockup()
+        self.new_field(model)["placement_source"] = "ASSUMPTION-001"
+        self.assertIn("SRC-NNN", self.errors(model))
+
+    def test_existing_element_cannot_carry_requirement_or_connections(self):
+        model = self.mockup()
+        model["nodes"][0]["requirement"] = "FR-001"
+        model["connections"] = [{"from": "nip", "to": "data", "source": "SRC-005"}]
+        errors = self.errors(model)
+        self.assertIn("element istniejący", errors)
+        self.assertIn("nie ma połączeń", errors)
+
+    def test_layout_types_and_table_columns_are_checked(self):
+        model = self.mockup()
+        model["nodes"][0]["type"] = "service"
+        next(n for n in model["nodes"] if n["type"] == "table").pop("attributes")
+        model["groups"][0]["columns"] = 5
+        errors = self.errors(model)
+        for expected in ("nieznany typ 'service'", "listy kolumn", "'columns' musi być liczbą 1-3"):
+            self.assertIn(expected, errors)
+
+    def test_existing_screen_labels_come_from_screenshot_not_document(self):
+        text = (FIXTURES / "document.md").read_text(encoding="utf-8")
+        model = self.mockup()
+        self.assertEqual(val.check_against_document(model, text, "working"), [])
+        self.new_field(model)["requirement"] = "FR-099"
+        self.new_field(model)["label"] = "Kod magazynu"
+        errors = " ".join(val.check_against_document(model, text, "working"))
+        self.assertIn("FR-099", errors)
+        self.assertIn("Kod magazynu", errors)
+
+    def test_final_mode_rejects_working_markers_on_mockup(self):
+        model = self.mockup()
+        model["screen"]["label"] = "Faktura OPEN-001"
+        self.assertTrue(core.validate_model(model, "final"))
+
+
 class TestMarkdownIntegration(unittest.TestCase):
 
     def setUp(self):

@@ -1,5 +1,7 @@
 """Testy skryptu check_pt_quality.py (kompletność i spójność dokumentu PT/PRD)."""
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,6 +16,10 @@ FIXTURES = ROOT / "tests" / "fixtures" / "pt-quality"
 
 
 class TestPtQuality(unittest.TestCase):
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
 
     def test_good_working_document_has_no_errors(self):
         errors, warnings, summary = quality.check_document(FIXTURES / "pt-good-working.md")
@@ -48,6 +54,18 @@ class TestPtQuality(unittest.TestCase):
         self.assertIn("zostaw numerację klienta", notes)
         self.assertNotIn("UNCOVERED", notes)
         self.assertIn("Pokrycie: 3/3 FR ma scenariusz lub test", summary)
+
+    def test_screen_requirement_with_screenshot_but_without_mockup_is_noted(self):
+        path = Path(self.tmp) / "pt.md"
+        path.write_text("# PT\n\n## Źródła\n\n- Zrzut ekranu Faktura, edycja (12.12.2026)\n\n## Wymagania\n\n"
+                        "| ID | Wymaganie | Kryterium akceptacji |\n|---|---|---|\n"
+                        "| FR-001 | Nowe pole Numer zamówienia na ekranie faktury | Pole jest widoczne |\n",
+                        encoding="utf-8")
+        _, warnings, _ = quality.check_document(path)
+        self.assertIn("FR-001 dotyczą ekranu", "\n".join(warnings))
+        path.write_text(path.read_text(encoding="utf-8") + "\nRysunek 1. Makieta ekranu faktury\n", encoding="utf-8")
+        _, warnings, _ = quality.check_document(path)
+        self.assertNotIn("dotyczą ekranu", "\n".join(warnings))
 
     def test_script_is_allowed_for_analyst_and_readonly_verifier(self):
         script = "skills/flowkit-client-pt-prd-writer/scripts/check_pt_quality.py"

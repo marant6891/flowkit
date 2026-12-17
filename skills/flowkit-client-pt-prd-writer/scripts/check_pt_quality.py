@@ -18,7 +18,8 @@ Uwagi (WARN):
   - luka w numeracji, powtórzony scenariusz, OPEN lub założenie poza sekcją końcową;
   - streszczenie dłuższe niż 5 zdań, kontekst dłuższy niż akapit, tabela z mniej niż 3 wierszami
     (poza metryczką, historią zmian, źródłami, tematami do wyjaśnienia i scenariuszami Given-When-Then);
-  - wypełniacze i sformułowania bagatelizujące, objętość ponad tabelę z Etapu 5 SKILL.md.
+  - wypełniacze i sformułowania bagatelizujące, objętość ponad tabelę z Etapu 5 SKILL.md;
+  - wymaganie dotyczące ekranu przy zrzucie ekranu w źródłach, a w dokumencie brak makiety (screen-mockup).
 
 Kolumnę z identyfikatorami skrypt rozpoznaje po nagłówku (ID, Identyfikator, Nr, Numer, Kod), także gdy nie jest
 pierwsza, np. w szablonie klienta z kolumną „Lp.”.
@@ -448,6 +449,21 @@ def check_style(elements, fail, warn) -> None:
                                     "(chyba że tabelę narzuca szablon użytkownika)")
 
 
+SCREEN_SOURCE = re.compile(r"zrzut\w* ekranu|screenshot", re.I)
+SCREEN_CHANGE = re.compile(r"\b(pol[eai]\w*|przycisk\w*|kolumn\w*|formularz\w*|ekran\w*|zakładk\w*)\b", re.I)
+
+
+def check_mockup(elements, definitions, warn) -> None:
+    """Zrzut ekranu w źródłach i wymaganie dotyczące ekranu, a w dokumencie brak makiety."""
+    text = "\n".join(t for _, t, _ in texts(elements))
+    if not SCREEN_SOURCE.search(text) or re.search(r"makiet|screen-mockup", text, re.I):
+        return
+    screens = [d.ident for d in definitions if d.ident.startswith("FR-") and SCREEN_CHANGE.search(d.text)]
+    if screens:
+        warn("-", f"wymagania {', '.join(screens)} dotyczą ekranu, a dokument ma zrzut ekranu i nie ma makiety "
+                  "(screen-mockup): rozważ ją albo uzasadnij rezygnację")
+
+
 def check_volume(elements, definitions, warn) -> str:
     words = sum(len(re.findall(r"\w+", text)) for _, text, _ in texts(elements))
     pages = words / WORDS_PER_PAGE
@@ -482,6 +498,7 @@ def check_document(path: Path, mode: str = "auto") -> tuple[list[str], list[str]
     coverage = check_coverage(elements, definitions, warn)
     check_open_section(definitions, warn)
     check_style(elements, fail, warn)
+    check_mockup(elements, definitions, warn)
     volume = check_volume(elements, definitions, warn)
     from check_status_labels import find_issues as english_labels
     for issue in english_labels(path):

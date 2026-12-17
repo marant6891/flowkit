@@ -20,6 +20,13 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
   klienta (np. `FR-01`) nie traktuje jak błędu: przy aktualizacji istniejącego dokumentu numeracja i układ tabel
   zostają bez zmian.
 
+- **Makiety ekranu w dokumentach PT/PRD (`flowkit-client-pt-prd-writer` 3.9)**: nowy typ rysunku `screen-mockup`.
+  Ze zrzutu obecnego ekranu skill rysuje szkic fragmentu ekranu z wyróżnionym nowym lub zmienionym elementem
+  i plakietką z ID wymagania („Nowe · FR-003”). Miejsce nowego elementu ma pochodzenie: zaznaczone przez
+  użytkownika, wynikające z opisu albo zaproponowane (założenie i dopisek „Propozycja układu do akceptacji”).
+  Bez zrzutu makiety nie ma. Walidacja w `validate_diagram.py`, uwaga o brakującej makiecie
+  w `check_pt_quality.py`, przykład w `docs/USAGE.md`.
+
 ### Naprawiono
 
 - **Skrypty pomocnicze z pełną ścieżką**: executor odrzucał `python C:\projekt\agent-context\scripts\x.py`, bo

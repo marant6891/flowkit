@@ -27,7 +27,7 @@ body:
     id: component
     attributes:
       label: Skill, agent albo prefiks
-      placeholder: "np. flowkit-client-pt-prd-writer 3.8, TEST-AUDIT:, GRILL:"
+      placeholder: "np. flowkit-client-pt-prd-writer 3.9, TEST-AUDIT:, GRILL:"
     validations:
       required: true
 

@@ -22,6 +22,7 @@ Przed pisaniem dokumentu znajdź w materiałach poniższe tematy. Dla każdego z
 | Ścieżka użytkownika | Użytkownik przechodzi przez co najmniej 3 kroki | `user-journey` |
 | Powiązania wymagań | Macierz daje więcej niż zwykła tabela dokumentu | `requirement-traceability` |
 | Role i dostęp do zasobów | Macierz daje więcej niż zwykła tabela dokumentu | `security-matrix` |
+| Zmiana na ekranie aplikacji | Zmiana dodaje lub zmienia pole, przycisk, kolumnę albo sekcję, a użytkownik dostarczył zrzut obecnego ekranu | `screen-mockup` |
 
 Gdy temat spełnia kryterium, domyślną decyzją jest **diagram**. Jeden temat może wymagać dwóch diagramów tylko wtedy, gdy odpowiadają na różne pytania, np. architektura i sekwencja wywołań.
 
@@ -39,6 +40,28 @@ Rezygnację z diagramu uzasadnij w planie jednym z powodów:
 Gdy główna struktura jest potwierdzona, a brakuje szczegółu, narysuj tylko potwierdzone elementy, a brak opisz w uwagach pod rysunkiem z `OPEN-NNN`. Niewiadome nigdy nie trafiają na obraz.
 
 Dokument, w którym żaden temat nie spełnia kryteriów, poprawnie pozostaje bez diagramów.
+
+## Makieta ekranu (`screen-mockup`)
+
+Makieta to szkic fragmentu ekranu wokół zmiany, nie projekt graficzny. Powstaje tylko ze zrzutu obecnego
+ekranu dostarczonego przez użytkownika. Bez zrzutu makiety nie ma: brak zapisz jako `OPEN-NNN`
+(„Brak zrzutu ekranu …”). Nie rysuj ekranu z pamięci, z nazw pól w kodzie ani z opisu samego wymagania.
+
+1. **Zrzut to źródło.** Dodaj go do rejestru źródeł (`SRC-NNN`, nazwa ekranu i data). Etykiety elementów
+   istniejących przepisz dokładnie jak na zrzucie. Pomiń elementy, których nie da się odczytać.
+2. **Pokaż tylko fragment:** sekcję ze zmianą i sąsiednie elementy potrzebne do orientacji, do 16 elementów.
+3. **Nowy lub zmieniony element** ma `status: new` albo `changed` i `requirement` z ID wymagania z dokumentu.
+4. **Miejsce nowego elementu (`placement`)** ma pochodzenie:
+
+   | Skąd wiadomo, gdzie jest element | `placement` | `placement_source` | Dokument |
+   |---|---|---|---|
+   | Użytkownik zaznaczył miejsce na zrzucie | `marked` | `SRC-NNN` zrzutu | bez dopisków |
+   | Opis jasno wskazuje sąsiedni element lub sekcję („pod polem Kontrahent”) | `described` | `SRC-NNN` opisu | bez dopisków |
+   | Autor proponuje miejsce | `proposed` | `ASSUMPTION-NNN` | podpis zawiera „Propozycja układu do akceptacji”; w wersji dla klienta założenie Z-NN z prośbą o potwierdzenie |
+
+   Samo „dodać pole na formularzu” nie wskazuje miejsca: to propozycja. W trybie końcowym miejsce
+   rozstrzyga użytkownik przed generowaniem (wtedy `described` ze źródłem jego decyzji).
+5. **Bez danych przykładowych:** pola są puste, tabela ma tylko nagłówki kolumn.
 
 ## Plan diagramów
 
@@ -61,4 +84,5 @@ Jeden diagram to jedna myśl. Po przekroczeniu limitu podziel treść na przegl�
 | Sekwencja | 6 uczestników |
 | Swimlane | 5 ról |
 | Macierz | 8 kolumn, 14 wierszy |
+| Makieta ekranu | 16 elementów, 3 elementy nowe lub zmienione |
 | Wyróżnienie akcentem | 1-2 elementy |

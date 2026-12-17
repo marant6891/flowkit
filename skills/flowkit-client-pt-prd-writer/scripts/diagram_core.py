@@ -21,7 +21,8 @@ LAYERED_TYPES = {
 SEQUENCE_TYPES = {"sequence"}
 TIMELINE_TYPES = {"timeline", "user-journey"}
 MATRIX_TYPES = {"requirement-traceability", "security-matrix"}
-DIAGRAM_TYPES = LAYERED_TYPES | SEQUENCE_TYPES | TIMELINE_TYPES | MATRIX_TYPES
+MOCKUP_TYPES = {"screen-mockup"}
+DIAGRAM_TYPES = LAYERED_TYPES | SEQUENCE_TYPES | TIMELINE_TYPES | MATRIX_TYPES | MOCKUP_TYPES
 
 TYPE_LABELS = {
     "architecture": "Architektura", "component": "Komponenty", "flowchart": "Proces",
@@ -29,8 +30,16 @@ TYPE_LABELS = {
     "swimlane": "Proces i role", "deployment": "Wdrożenie", "dependency": "Zależności",
     "integration": "Integracje", "sequence": "Sekwencja", "timeline": "Oś czasu",
     "user-journey": "Ścieżka użytkownika", "requirement-traceability": "Śledzenie wymagań",
-    "security-matrix": "Macierz uprawnień",
+    "security-matrix": "Macierz uprawnień", "screen-mockup": "Makieta ekranu",
 }
+
+# Makieta ekranu: kontrolki, status elementu i pochodzenie miejsca nowego elementu.
+CONTROL_TYPES = {"text-field", "select", "date", "checkbox", "button", "table", "label"}
+ELEMENT_STATUSES = {"existing", "new", "changed"}
+PLACEMENTS = {"marked": "SRC", "described": "SRC", "proposed": "ASSUMPTION"}
+PROPOSAL_TEXT = "Propozycja układu do akceptacji"
+REQUIREMENT_RE = re.compile(r"^[A-Z]{1,6}-\d{1,4}$")
+MOCKUP_BADGES = {"new": "Nowe", "changed": "Zmiana"}
 
 NODE_TYPES = {
     "application", "service", "database", "external", "actor", "queue", "process",
@@ -149,8 +158,10 @@ def validate_model(model: dict, mode: str = "working") -> list[str]:
         seen.add(nid)
         if not str(node.get("label") or "").strip():
             errors.append(f"{where}: brak 'label'")
-        if node.get("type", "service") not in NODE_TYPES:
-            errors.append(f"{where}: nieznany typ '{node.get('type')}'")
+        allowed = CONTROL_TYPES if dtype in MOCKUP_TYPES else NODE_TYPES
+        if node.get("type", "service") not in allowed:
+            errors.append(f"{where}: nieznany typ '{node.get('type')}'"
+                          + (f" (makieta: {', '.join(sorted(CONTROL_TYPES))})" if dtype in MOCKUP_TYPES else ""))
         _check_source(node, where, errors)
         for field in ("label", "sublabel", "date"):
             _check_text(node.get(field), where, errors)
@@ -175,6 +186,9 @@ def validate_model(model: dict, mode: str = "working") -> list[str]:
         for node in nodes:
             if node.get("axis") not in ("row", "column"):
                 errors.append(f"węzeł '{node.get('id')}': macierz wymaga 'axis: row' lub 'axis: column'")
+
+    if dtype in MOCKUP_TYPES:
+        _validate_mockup(model, errors)
 
     for i, conn in enumerate(conns):
         where = f"połączenie {conn.get('from')}→{conn.get('to')}"
@@ -212,9 +226,73 @@ def validate_model(model: dict, mode: str = "working") -> list[str]:
     return errors
 
 
+def _validate_mockup(model: dict, errors: list[str]) -> None:
+    """Makieta: każdy element w sekcji ekranu, nowy lub zmieniony z wymaganiem, miejsce z pochodzeniem."""
+    screen = model.get("screen") if isinstance(model.get("screen"), dict) else None
+    if not screen or not str(screen.get("label") or "").strip():
+        errors.append("makieta wymaga 'screen.label' (nazwa ekranu jak na zrzucie)")
+    else:
+        _check_source(screen, "ekran", errors)
+        _check_text(screen.get("label"), "ekran", errors)
+    if model.get("connections"):
+        errors.append("makieta nie ma połączeń ('connections' musi być puste)")
+    if not model.get("groups"):
+        errors.append("makieta wymaga listy 'groups' (sekcje ekranu)")
+    for group in model.get("groups") or []:
+        columns = group.get("columns", 2)
+        if not isinstance(columns, int) or not 1 <= columns <= 3:
+            errors.append(f"sekcja '{group.get('id')}': 'columns' musi być liczbą 1-3")
+    proposed = False
+    for node in model.get("nodes") or []:
+        where = f"element '{node.get('id')}'"
+        status = node.get("status", "existing")
+        if status not in ELEMENT_STATUSES:
+            errors.append(f"{where}: 'status' musi mieć wartość existing, new albo changed")
+            continue
+        if not node.get("group"):
+            errors.append(f"{where}: makieta wymaga pola 'group' (sekcja ekranu)")
+        if node.get("type") == "table" and not node.get("attributes"):
+            errors.append(f"{where}: tabela wymaga listy kolumn w 'attributes'")
+        placement = node.get("placement")
+        if status == "existing":
+            if node.get("requirement") or placement:
+                errors.append(f"{where}: element istniejący nie ma 'requirement' ani 'placement'")
+            continue
+        if not REQUIREMENT_RE.match(str(node.get("requirement") or "")):
+            errors.append(f"{where}: element {status} wymaga 'requirement' z ID wymagania (np. FR-003)")
+        if status == "changed":
+            continue
+        if placement not in PLACEMENTS:
+            errors.append(f"{where}: nowy element wymaga 'placement': marked (zaznaczone na zrzucie), "
+                          "described (wynika z opisu) albo proposed (propozycja)")
+            continue
+        prefix = PLACEMENTS[placement]
+        ref = str(node.get("placement_source") or "")
+        if not re.match(rf"^{prefix}-\d{{3}}$", ref):
+            errors.append(f"{where}: 'placement_source' dla placement: {placement} musi mieć postać {prefix}-NNN")
+        proposed = proposed or placement == "proposed"
+    if proposed and PROPOSAL_TEXT.casefold() not in str(model.get("caption") or "").casefold():
+        errors.append(f"makieta z propozycją miejsca: podpis ('caption') musi zawierać „{PROPOSAL_TEXT}”")
+
+
+def mockup_badge(node: dict) -> str:
+    """Plakietka elementu nowego lub zmienionego, np. „Nowe · FR-003”."""
+    label = MOCKUP_BADGES.get(node.get("status", "existing"))
+    return f"{label} · {node.get('requirement')}" if label else ""
+
+
+def is_proposal(model: dict) -> bool:
+    return any(n.get("placement") == "proposed" for n in model.get("nodes") or [])
+
+
 def visible_texts(model: dict) -> list[str]:
     """Wszystkie teksty, które trafią na grafikę."""
     texts: list[str] = []
+    if isinstance(model.get("screen"), dict):
+        texts.append(model["screen"].get("label"))
+    if model.get("type") in MOCKUP_TYPES:
+        texts += [mockup_badge(n) for n in model.get("nodes") or []]
+        texts += [PROPOSAL_TEXT] if is_proposal(model) else []
     for node in model.get("nodes") or []:
         texts += [node.get("label"), node.get("sublabel"), node.get("date")]
         texts += [str(a) for a in node.get("attributes") or []]

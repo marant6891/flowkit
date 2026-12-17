@@ -20,9 +20,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diagram_core import (  # noqa: E402
-    LAYERED_TYPES, MATRIX_TYPES, SEQUENCE_TYPES, TIMELINE_TYPES, TYPE_LABELS, UNCERTAIN_RE,
-    ModelError, block_width, build_theme, load_model, snap, text_width,
-    validate_model, wrap,
+    LAYERED_TYPES, MATRIX_TYPES, MOCKUP_TYPES, PROPOSAL_TEXT, SEQUENCE_TYPES, TIMELINE_TYPES, TYPE_LABELS,
+    UNCERTAIN_RE, ModelError, block_width, build_theme, is_proposal, load_model, mockup_badge, snap,
+    text_width, validate_model, wrap,
 )
 
 MAX_WIDTH = 860          # powyżej tej szerokości tekst w Wordzie (A4) staje się nieczytelny
@@ -679,6 +679,124 @@ def layout_matrix(c: Canvas, model: dict, _gap: int) -> None:
     c.height = y
 
 
+# --- Makieta ekranu --------------------------------------------------------------
+# Szkic układu, nie projekt graficzny: szare ramki, prawdziwe etykiety, bez danych przykładowych.
+# Elementy nowe i zmienione mają kolor akcentu i plakietkę z ID wymagania.
+
+MOCK_W, MOCK_PAD, MOCK_BAR, CONTROL_H, FS_BADGE = 640, 20, 36, 32, 11
+
+
+def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float) -> float:
+    """Rysuje jeden element makiety w komórce (x, y, w) i zwraca jej wysokość."""
+    t = c.t
+    marked = node.get("status", "existing") != "existing"
+    fill, stroke, width = (t["accent_tint"], t["accent"], 2) if marked else (t["node"], t["rule"], 1)
+    ctype = node.get("type", "text-field")
+    label = wrap(node["label"], FS_SUB, w, True)
+    label_h = len(label) * LINE_SUB
+    if ctype == "checkbox":
+        lines = wrap(node["label"], FS_SUB, w - 26, True)
+        height = max(20, len(lines) * LINE_SUB + 4)
+        box = (x, y, w, height + 22 * marked)
+        c.rect(x, y + 2, 16, 16, rx=3, fill=fill, stroke=stroke, width=width)
+        c.nodes.append({"id": node["id"], "x": x, "y": y + 2, "w": 16, "h": 16, "group": node.get("group")})
+        c.text(lines, x + 26, y + 15, FS_SUB, weight=600, owner=node["id"], box=box, kind="node", line_h=LINE_SUB)
+        body_bottom = y + height
+    elif ctype == "label":
+        height = label_h
+        box = (x, y, w, height + 22 * marked)
+        c.text(label, x, y + 12, FS_SUB, fill=t["muted"], owner=node["id"], box=box, kind="node", line_h=LINE_SUB)
+        c.nodes.append({"id": node["id"], "x": x, "y": y, "w": w, "h": height, "group": node.get("group")})
+        body_bottom = y + height
+    elif ctype == "button":
+        lines = wrap(node["label"], FS_SUB, w - 24, True)
+        bw = min(w, block_width(lines, FS_SUB, True) + 32)
+        bh = max(CONTROL_H, len(lines) * LINE_SUB + 14)
+        box = (x, y, w, bh + 22 * marked)
+        c.rect(x, y, bw, bh, rx=6, fill=fill if marked else t["paper2"], stroke=stroke, width=width)
+        c.nodes.append({"id": node["id"], "x": x, "y": y, "w": bw, "h": bh, "group": node.get("group")})
+        c.text(lines, x + bw / 2, y + (bh - len(lines) * LINE_SUB) / 2 + 12, FS_SUB, anchor="middle", weight=600,
+               owner=node["id"], box=(x, y, bw, bh), kind="node", line_h=LINE_SUB)
+        body_bottom = y + bh
+    else:
+        top = y + label_h + 6
+        if ctype == "table":
+            columns = [str(a) for a in node.get("attributes") or []]
+            col_w = w / len(columns)
+            heads = [wrap(col, FS_SUB, col_w - 12, True) for col in columns]
+            head_h = max(len(h) for h in heads) * LINE_SUB + 12
+            control_h = head_h + 2 * 24
+        else:
+            control_h = CONTROL_H
+        box = (x, y, w, label_h + 6 + control_h + 22 * marked)
+        c.text(label, x, y + 12, FS_SUB, weight=600, owner=node["id"], box=box, kind="node", line_h=LINE_SUB)
+        c.rect(x, top, w, control_h, rx=4, fill=fill, stroke=stroke, width=width)
+        c.nodes.append({"id": node["id"], "x": x, "y": top, "w": w, "h": control_h, "group": node.get("group")})
+        if ctype == "select":
+            c.path(f"M{x + w - 24:g} {top + 13:g} l5 6 l5 -6", stroke=t["muted"], width=1.5, layer="text")
+        elif ctype == "date":
+            c.rect(x + w - 26, top + 9, 14, 14, rx=2, fill="none", stroke=t["muted"], layer="text")
+            c.path(f"M{x + w - 26:g} {top + 14:g} H{x + w - 12:g}", stroke=t["muted"], layer="text")
+        elif ctype == "table":
+            c.path(f"M{x:g} {top + head_h:g} H{x + w:g}", stroke=stroke, layer="text")
+            c.path(f"M{x:g} {top + head_h + 24:g} H{x + w:g}", stroke=t["rule"], layer="text")
+            for i, head in enumerate(heads):
+                cx = x + i * col_w
+                if i:
+                    c.path(f"M{cx:g} {top:g} V{top + control_h:g}", stroke=t["rule"], layer="text")
+                c.text(head, cx + 6, top + 18, FS_SUB, weight=600, fill=t["muted"], owner=node["id"],
+                       box=(cx, top, col_w, head_h), kind="node", line_h=LINE_SUB)
+        body_bottom = top + control_h
+    if marked:
+        c.text(mockup_badge(node), x, body_bottom + 16, FS_BADGE, weight=700, fill=t["accent"], owner=node["id"],
+               box=box, kind="node", spacing="0.3")
+        return body_bottom + 22 - y
+    return body_bottom - y
+
+
+def layout_screen_mockup(c: Canvas, model: dict, gap: int) -> None:
+    t = c.t
+    inner = MOCK_W - 2 * MOCK_PAD
+    col_gap = max(16, gap // 2)
+    c.rect(0, 0, MOCK_W, MOCK_BAR, rx=6, fill=t["paper2"], stroke=t["rule"], layer="back")
+    c.text(wrap(model["screen"]["label"], FS_NODE, inner, True)[0], MOCK_PAD, 23, FS_NODE, weight=600,
+           kind="group")
+    y = MOCK_BAR + 12
+    if is_proposal(model):
+        c.text(PROPOSAL_TEXT, MOCK_PAD, y + 12, FS_SUB, weight=700, fill=t["accent"], kind="note")
+        y += 24
+    by_group: dict = {}
+    for node in model["nodes"]:
+        by_group.setdefault(node.get("group"), []).append(node)
+    for group in model.get("groups") or []:
+        nodes = by_group.get(group["id"], [])
+        if not nodes:
+            continue
+        top = y + 8
+        c.text(wrap(group["label"], FS_SUB, inner, True)[0], MOCK_PAD, top + 12, FS_SUB, weight=700,
+               fill=t["muted"], kind="group", spacing="0.4")
+        c.path(f"M{MOCK_PAD:g} {top + 20:g} H{MOCK_W - MOCK_PAD:g}", stroke=t["rule"], layer="back")
+        cols = group.get("columns", 2)
+        cell_w = (inner - (cols - 1) * col_gap) / cols
+        row_y, col, row_h = top + 32, 0, 0.0
+        for node in nodes:
+            span = min(int(node.get("span") or (cols if node.get("type") == "table" else 1)), cols)
+            if col + span > cols:
+                row_y, col, row_h = row_y + row_h + 16, 0, 0.0
+            x = MOCK_PAD + col * (cell_w + col_gap)
+            height = _mock_control(c, node, x, row_y, cell_w * span + col_gap * (span - 1))
+            row_h = max(row_h, height)
+            col += span
+        bottom = row_y + row_h
+        c.groups.append({"id": group["id"], "x": MOCK_PAD, "y": top, "w": inner, "h": bottom - top})
+        y = bottom + 12
+    c.width = MOCK_W
+    c.height = y + MOCK_PAD - 12
+    # Rama okna pod paskiem tytułu: rysowana na początku warstwy tła.
+    c.layers["back"].insert(0, f'<rect x="0" y="0" width="{MOCK_W}" height="{c.height:g}" rx="6" '
+                               f'fill="{t["node"]}" stroke="{t["rule"]}" stroke-width="1"/>')
+
+
 # --- Elementy wspólne ----------------------------------------------------------
 
 def add_header_and_notes(c: Canvas, model: dict) -> None:
@@ -759,6 +877,7 @@ def check_scene(c: Canvas, model: dict) -> list[str]:
 LAYOUTS = (
     (LAYERED_TYPES, layout_layered), (SEQUENCE_TYPES, layout_sequence),
     (TIMELINE_TYPES, layout_timeline), (MATRIX_TYPES, layout_matrix),
+    (MOCKUP_TYPES, layout_screen_mockup),
 )
 
 

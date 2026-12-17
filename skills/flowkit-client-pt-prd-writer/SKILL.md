@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.8"
+version: "3.9"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -320,7 +320,9 @@ Zasady pisania:
    [zasad wyboru diagramów](./references/diagram-selection.md) przypisz każdemu tematowi decyzję „Diagram”
    z typem albo „Bez diagramu” z powodem. Gdy temat spełnia kryterium, domyślną decyzją jest diagram.
    Lista, tabela i pojedyncza informacja pozostają w tekście.
-2. **Przygotuj model** każdego diagramu na podstawie [wzoru](./templates/diagram-model.yaml). Każdy
+2. **Przygotuj model** każdego diagramu na podstawie [wzoru](./templates/diagram-model.yaml); makietę ekranu
+   na podstawie [wzoru makiety](./templates/screen-mockup-model.yaml), tylko ze zrzutu ekranu od użytkownika
+   i według [zasad makiety](./references/diagram-selection.md#makieta-ekranu-screen-mockup). Każdy
    element na obrazie musi być potwierdzony źródłem `SRC-NNN`. Niewiadomych i założeń nie rysuj: opisz je
    w polu `remarks`, które trafia do tekstu „Uwagi do rysunku” pod grafiką. Nie zgaduj elementów,
    kierunków ani mechanizmów.

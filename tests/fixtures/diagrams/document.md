@@ -31,3 +31,7 @@ Role: Konsultant, Administrator. Zasoby: Zamówienia, Raporty. Uprawnienia: odcz
 ## 7. Wdrożenie
 
 Etapy: Analiza (styczeń 2027), Implementacja (luty 2027), Testy akceptacyjne (marzec 2027), Uruchomienie.
+
+## 8. Ekran edycji faktury
+
+Na ekranie Faktura sprzedaży – edycja (SRC-005) w sekcji Dane kontrahenta pojawia się nowe pole Numer zamówienia (FR-007, SRC-006), w miejscu zaznaczonym na zrzucie. Pole Mechanizm podzielonej płatności staje się obowiązkowe dla kwot powyżej progu (FR-008, SRC-006).

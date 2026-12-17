@@ -22,12 +22,14 @@ Księgowość pobiera dziś faktury tylko jako PDF i przepisuje dane do arkusza.
 - Scenariusze z kryteriów akceptacji FR-001, FR-002 i FR-003 zaliczone na środowisku testowym.
 - Regresja: eksport PDF działa jak przed zmianą (FR-001).
 
-## 4. Kwestie do wyjaśnienia
+## 4. Założenia realizacji
+
+Akceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu. Akceptacja nie obejmuje kwestii z rozdziału 5.
+
+- Z-01 Separator pliku to średnik.
+
+## 5. Kwestie do wyjaśnienia
 
 | Nr | Kwestia | Czego dotyczy | Potrzebna decyzja lub informacja | Kto decyduje |
 |---|---|---|---|---|
 | K-01 | Limit liczby faktur | FR-001 | Ile faktur może zawierać jeden plik | Do wskazania |
-
-### Przyjęte założenia do potwierdzenia
-
-- Z-01 Separator pliku to średnik. Czy to potwierdzają Państwo?

@@ -63,7 +63,8 @@
 ## G. Wersja dla klienta (domyślna; pomijaj tylko w trybie roboczym lub końcowym)
 - [ ] Treść, tabele, streszczenie i podsumowania nie zawierają oznaczeń źródeł, identyfikatorów roboczych, „DO POTWIERDZENIA”, „Brak danych”, interpretacji ani kolumn „Źródło”.
 - [ ] Brakujące informacje w treści to wyłącznie odwołania „Do ustalenia (K-NN)”; streszczenie i podsumowania nie mają odwołań.
-- [ ] Ostatni rozdział „Kwestie do wyjaśnienia” zawiera każdą kwestię K-NN (i założenia Z-NN) w języku klienta, bez wewnętrznych obaw i identyfikatorów.
+- [ ] Ostatni rozdział „Kwestie do wyjaśnienia” zawiera każdą kwestię K-NN w języku klienta, bez wewnętrznych obaw i identyfikatorów.
+- [ ] Gdy są elementy do potwierdzenia z propozycją, dokument ma rozdział „Założenia realizacji” przed kwestiami: założenia Z-NN jako zdania oznajmujące i klauzula, że akceptacja dokumentu w całości zatwierdza założenia do realizacji.
 - [ ] Rejestr pochodzenia z mapowaniem K-NN ↔ OPEN-NNN i Z-NN ↔ ASSUMPTION-NNN oddano poza dokumentem.
 - [ ] `check_client_version.py --mode client` zwraca `PASS`.
 

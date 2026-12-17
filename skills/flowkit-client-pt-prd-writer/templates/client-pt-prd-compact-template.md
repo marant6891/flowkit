@@ -54,6 +54,9 @@ Given-When-Then: „Mając [stan], gdy [akcja], wtedy [wynik].”]
 - **OPEN-001** [Czego brakuje] - wpływa na [FR/obszar]. Decyduje: [rola lub DO POTWIERDZENIA].
 - **ASSUMPTION-001** [Założenie] - do potwierdzenia przez [rola].
 
+[Gdy są założenia: „Akceptacja tego dokumentu w całości oznacza zatwierdzenie powyższych założeń.
+Rozwiązanie zostanie zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu.”]
+
 [Brak tematów: „Brak otwartych tematów.”]
 
 ---

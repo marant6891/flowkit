@@ -1,5 +1,10 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.10 (17.12.2026)
+
+- **Rozdział „Założenia realizacji” z klauzulą akceptacji:** gdy dokument ma elementy do potwierdzenia, przed „Kwestiami do wyjaśnienia” jest rozdział z założeniami Z-NN. Pod nagłówkiem stoi klauzula: akceptacja dokumentu w całości zatwierdza założenia, więc można rozpocząć realizację bez osobnego potwierdzania każdego punktu. Założeniem zostaje tylko element z propozycją z materiałów albo od użytkownika; reszta to kwestie K-NN, których akceptacja nie obejmuje. Klauzula jest też w szablonie zapasowym i skróconym; w trybie końcowym rozdział powstaje, gdy szablon go przewiduje albo użytkownik się zgodzi.
+- `check_client_version.py`: gdy dokument ma założenia Z-NN, wymaga klauzuli akceptacji, zgłasza założenie zapisane jako pytanie i odwołanie Z-NN bez punktu.
+
 ## 3.9 (17.12.2026)
 
 - **Makieta ekranu (`screen-mockup`):** nowy typ rysunku w silniku diagramów. Szkic fragmentu ekranu ze zrzutu dostarczonego przez użytkownika: sekcje i pola z etykietami jak na ekranie, kontrolki `text-field`, `select`, `date`, `checkbox`, `button`, `table`, `label`, bez danych przykładowych. Element nowy lub zmieniony ma kolor akcentu i plakietkę z ID wymagania („Nowe · FR-003”, „Zmiana · FR-004”). Miejsce nowego elementu ma pochodzenie: `marked` (zaznaczone na zrzucie), `described` (wynika z opisu) albo `proposed` (propozycja autora: `ASSUMPTION-NNN` i dopisek „Propozycja układu do akceptacji”). Wzór `templates/screen-mockup-model.yaml`, zasady w `references/diagram-selection.md`, Etap 5a w `SKILL.md` i checklista diagramów.

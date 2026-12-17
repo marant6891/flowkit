@@ -198,6 +198,10 @@ Rollback: [Sposób wycofania - ze źródła lub OPEN.]
 
 ### 21.1 Założenia
 
+Akceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie
+zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu. Zmiana założenia po akceptacji
+wymaga aktualizacji dokumentu i może wpłynąć na zakres lub termin realizacji.
+
 | ID | Założenie | Do potwierdzenia przez | Status |
 |---|---|---|---|
 | ASSUMPTION-001 | [Założenie] | [Osoba/rola] | Do potwierdzenia |

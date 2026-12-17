@@ -1,0 +1,71 @@
+"""Testy check_client_version.py: założenia realizacji i klauzula akceptacji."""
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "skills" / "flowkit-client-pt-prd-writer" / "scripts"))
+
+import check_client_version as ccv  # noqa: E402
+
+FIXTURE = ROOT / "tests" / "fixtures" / "pt-client" / "zalozenia-realizacji.md"
+CLAUSE = "Akceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń."
+
+
+class TestAssumptionsSection(unittest.TestCase):
+    def check(self, text: str, mode: str = "client") -> list[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "dokument.md"
+            path.write_text(text, encoding="utf-8")
+            return ccv.find_issues(path, mode)
+
+    def test_fixture_with_clause_passes(self):
+        self.assertEqual(ccv.find_issues(FIXTURE, "client"), [])
+
+    def test_assumptions_without_clause_fail(self):
+        text = FIXTURE.read_text(encoding="utf-8").replace(CLAUSE, "Poniżej założenia.")
+        issues = self.check(text)
+        self.assertTrue(any("klauzuli" in issue for issue in issues), issues)
+
+    def test_clause_wrapped_over_lines_is_found(self):
+        text = FIXTURE.read_text(encoding="utf-8").replace(
+            CLAUSE, "Akceptacja tego dokumentu\nw całości oznacza zatwierdzenie poniższych założeń.")
+        self.assertEqual(self.check(text), [])
+
+    def test_assumption_written_as_question_fails(self):
+        text = FIXTURE.read_text(encoding="utf-8").replace(
+            "Rozliczenia obsługują wyłącznie okres miesięczny.", "Czy rozliczenia są miesięczne?")
+        issues = self.check(text)
+        self.assertTrue(any("Z-01 jest pytaniem" in issue for issue in issues), issues)
+
+    def test_reference_to_missing_assumption_fails(self):
+        text = FIXTURE.read_text(encoding="utf-8").replace("(założenie Z-01)", "(założenie Z-07)")
+        issues = self.check(text)
+        self.assertTrue(any("Z-07 bez punktu" in issue for issue in issues), issues)
+
+    def test_document_without_assumptions_needs_no_clause(self):
+        text = "# Dokument\n\n## 1. Cel\n\nSystem nalicza opłatę abonamentową.\n"
+        self.assertEqual(self.check(text), [])
+
+    def test_final_mode_checks_assumptions_too(self):
+        text = FIXTURE.read_text(encoding="utf-8")
+        text = text.split("## 3. Kwestie")[0].replace(" Do ustalenia (K-01).", "")
+        text = text.replace("Akceptacja nie obejmuje kwestii z rozdziału 3: elementy, których dotyczą, "
+                            "wymagają decyzji przed ich realizacją.\n", "")
+        self.assertEqual(self.check(text, "final"), [])
+        self.assertTrue(self.check(text.replace(CLAUSE, "Założenia:"), "final"))
+
+    def test_skill_templates_carry_the_clause(self):
+        skill = ROOT / "skills" / "flowkit-client-pt-prd-writer"
+        for name in ("SKILL.md", "templates/client-pt-prd-template.md",
+                     "templates/client-pt-prd-compact-template.md"):
+            with self.subTest(name=name):
+                text = " ".join((skill / name).read_text(encoding="utf-8").split())
+                self.assertIn("Akceptacja tego dokumentu w całości oznacza zatwierdzenie", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

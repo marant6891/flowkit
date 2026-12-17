@@ -399,6 +399,15 @@ class TestWorkspaceBoundary(unittest.TestCase):
         self.assertIsNone(fx.check("orchestrator", ["python", "agent-context/scripts/a.py"]))
         self.assertIsNone(fx.check("analyst", ["node", "agent-context/scripts/b.js"]))
         self.assertIsNone(fx.check("implementer", ["python", "agent-context\\scripts\\a.py", "dane.csv"]))
+        absolute = str((scripts / "a.py").resolve())
+        self.assertIsNone(fx.check("orchestrator", ["python", absolute]))
+        self.assertIsNone(fx.check("orchestrator", ["python", absolute.replace("/", "\\")]))
+        self.assertEqual(fx.agent_script_path(["python", absolute]), "agent-context/scripts/a.py")
+        outside = self.outside_dir / "agent-context" / "scripts"
+        outside.mkdir(parents=True)
+        (outside / "a.py").write_text("print(1)\n", encoding="utf-8")
+        self.assertIsNotNone(fx.check("orchestrator", ["python", str(outside / "a.py")]))
+        self.assertIn("skrypt pomocniczy", fx.rejection_hint("orchestrator", ["python", str(outside / "x_docx.py")]))
         for role, argv in (
             ("verifier", ["python", "agent-context/scripts/a.py"]),
             ("orchestrator", ["node", "agent-context/scripts/a.py"]),

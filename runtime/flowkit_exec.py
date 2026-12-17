@@ -204,14 +204,30 @@ AGENT_SCRIPT_ROLES = {"orchestrator", "analyst", "implementer"}
 AGENT_SCRIPT_TYPES = {"python": (".py",), "python3": (".py",), "py": (".py",), "node": (".js", ".mjs", ".cjs")}
 
 
-def is_agent_script(argv: list[str]) -> bool:
+def agent_script_path(argv: list[str]) -> str | None:
+    """Ścieżka agent-context/scripts/<plik> względem katalogu roboczego albo None.
+
+    Pełna ścieżka (np. C:\\projekt\\agent-context\\scripts\\x.py) jest przyjmowana tylko wtedy, gdy wskazuje ten
+    katalog w bieżącym katalogu roboczym."""
     if len(argv) < 2 or argv[0] not in AGENT_SCRIPT_TYPES:
-        return False
-    parts = argv[1].replace("\\", "/").split("/")
+        return None
+    raw = argv[1].replace("\\", "/")
+    if Path(raw).is_absolute() or re.match(r"^[A-Za-z]:/", raw):
+        try:
+            raw = Path(raw).resolve().relative_to(Path.cwd().resolve()).as_posix()
+        except (ValueError, OSError):
+            return None
+    parts = raw.split("/")
     if parts[:1] == ["."]:
         parts = parts[1:]
-    return (len(parts) == 3 and tuple(parts[:2]) == AGENT_SCRIPTS_DIR and parts[2] not in ("", ".", "..")
-            and parts[2].lower().endswith(AGENT_SCRIPT_TYPES[argv[0]]))
+    if (len(parts) == 3 and tuple(parts[:2]) == AGENT_SCRIPTS_DIR and parts[2] not in ("", ".", "..")
+            and parts[2].lower().endswith(AGENT_SCRIPT_TYPES[argv[0]])):
+        return "/".join(parts)
+    return None
+
+
+def is_agent_script(argv: list[str]) -> bool:
+    return agent_script_path(argv) is not None
 
 
 def agent_script_problem(role: str, argv: list[str]) -> str | None:
@@ -385,6 +401,9 @@ DOCX_TOOLS = ("pandoc", "pypandoc", "mmdc", "rsvg-convert")
 def rejection_hint(role: str, argv: list[str]) -> str:
     """Podpowiedź dopasowana do odrzuconego polecenia."""
     joined = " ".join(argv).lower()
+    if argv and argv[0] in AGENT_SCRIPT_TYPES and "agent-context" in joined.replace("\\", "/"):
+        return (" (skrypt pomocniczy: uruchom go z katalogu roboczego projektu poleceniem "
+                "python agent-context/scripts/<plik>.py albo node agent-context/scripts/<plik>.js)")
     if "md-to-docx" in ROLE_COMMANDS[role] and (argv[0] in DOCX_TOOLS or "docx" in joined or "pandoc" in joined):
         return " (zapis DOCX: md-to-docx <wejście.md> <wynik.docx> [--template szablon])"
     others = [r for r, prefixes in ROLE_COMMANDS.items() if r != role and any(matches(argv, p) for p in prefixes)]
@@ -1095,7 +1114,7 @@ def run(argv: list[str], role: str = "orchestrator") -> int:
         return env_setup(argv[1:])
     argv = with_limits(argv)
     if is_agent_script(name):
-        argv = [argv[0], argv[1].replace("\\", "/"), *argv[2:]]
+        argv = [argv[0], agent_script_path(name), *argv[2:]]
     skill_script = role in ROLE_SKILL_SCRIPTS and is_skill_script(name, ROLE_SKILL_SCRIPTS[role])
     env = None if skill_script else project_python_env()  # skrypty skilli działają w Pythonie FlowKit
     executable = resolve_executable(argv, name, env)

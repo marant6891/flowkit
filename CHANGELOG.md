@@ -20,6 +20,13 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
   klienta (np. `FR-01`) nie traktuje jak błędu: przy aktualizacji istniejącego dokumentu numeracja i układ tabel
   zostają bez zmian.
 
+### Naprawiono
+
+- **Skrypty pomocnicze z pełną ścieżką**: executor odrzucał `python C:\projekt\agent-context\scripts\x.py`, bo
+  rozpoznawał tylko ścieżkę względną, a przy nazwie z „docx” podpowiadał mylnie `md-to-docx`. Teraz pełna ścieżka
+  jest przyjmowana, gdy wskazuje `agent-context/scripts/` w katalogu roboczym (uruchamiana jako względna).
+  Skrypt spoza katalogu roboczego jest nadal odrzucany, z podpowiedzią, jak go uruchomić.
+
 ---
 
 ## [1.10.0] — 2026-12-16

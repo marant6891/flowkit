@@ -458,17 +458,9 @@ w jednej sekcji na końcu dokumentu.
      pytaniu z „Propozycją domyślną” zapytaj, czy przyjąć ją jako założenie realizacji. Bez propozycji
      zaproponuj założenie sam według reguł niżej. Wyjątek: kwestia, która nie zmienia zakresu prac (np. nazwa
      klienta w metryczce) - w kolumnie założenia wpisz „Nie wpływa na realizację”.
-   - **Jak wybierać założenie** (w tej kolejności):
-     1. zgodne z obecnym działaniem aplikacji i jej wzorcami z analizy kodu (np. uprawnienie jak
-        w sąsiednim module, podział danych między organizacje),
-     2. najwęższy wariant, który daje działającą całość od początku do końca,
-     3. bezpieczny i odwracalny: nie zmienia istniejących danych, nie odbiera uprawnień,
-        nie dodaje integracji zewnętrznych,
-     4. konkretny: wartość, lista lub limit, które da się zbudować i sprawdzić, bez „np.” i „lub”.
-   - **Spójność:** założenia nie przeczą sobie ani wymaganiom. Wymagania, scenariusze US i testy opisują
-     zachowanie według założeń. W treści dokumentu nadal jest odwołanie „Do ustalenia (K-NN)”.
-   - **Faktów klienta nie zakładasz:** terminu, budżetu, osób, nazw ani wartości prawnych. Gdy bez nich
-     realizacja nie ruszy, założenie brzmi: „Zamawiający wskaże przed startem prac”.
+   - **Jak wybierać założenie, spójność i fakty klienta:** zasady w
+     [założeniach realizacji](./references/acceptance-assumptions.md). Faktów klienta (termin, budżet, osoby)
+     nie zakładasz.
    - **Klauzula akceptacji** - akapit bezpośrednio pod nagłówkiem rozdziału:
 
      > Akceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie

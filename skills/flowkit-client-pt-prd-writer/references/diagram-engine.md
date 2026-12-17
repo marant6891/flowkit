@@ -2,6 +2,14 @@
 
 Skrypty znajdują się w folderze `scripts/` skilla. W poleceniach zastąp `<SKILL_DIR>` bezwzględną ścieżką katalogu zawierającego `SKILL.md`, a polecenia uruchamiaj z katalogu projektu. Wzór modelu: [`templates/diagram-model.yaml`](../templates/diagram-model.yaml).
 
+Spis treści:
+- [Przebieg](#przebieg)
+- [Model](#model)
+- [Osadzanie](#osadzanie)
+- [Artefakty](#artefakty)
+- [Zależności i tryby awaryjne](#zależności-i-tryby-awaryjne)
+- [Aktualizacja](#aktualizacja)
+
 ## Przebieg
 
 ```bash

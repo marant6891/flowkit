@@ -12,6 +12,7 @@ Uruchom diagnozę FlowKit i przedstaw wynik użytkownikowi.
    potem w `~/.claude/flowkit/runtime/`, i uruchom znaleziony plik.
 2. Pokaż podsumowanie: najpierw wiersze `BŁĄD`, potem `UWAGA`, każdy z podpowiedzią „→”. Wiersze `OK` i `INFO`
    streść jednym zdaniem. Nie zmieniaj żadnych plików. Brakujące biblioteki projektu podaj z podpowiedzią
-   `env-setup --project`. Nie instaluj ich bez zgody użytkownika.
+   `env-setup --project`. Nie instaluj ich bez zgody użytkownika. Sekrety w `agent-context/` podaj tak jak
+   w wyniku (plik, linia, typ): nie otwieraj tych plików i nie przepisuj wartości.
 3. Gdy brakuje pliku zgód, podaj polecenie `init` z wyniku do uruchomienia przez użytkownika. Nie uruchamiaj go sam
    i nie dopisuj zgód: plik zgód zmienia wyłącznie użytkownik.

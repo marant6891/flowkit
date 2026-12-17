@@ -335,7 +335,85 @@ def check_security() -> list[Check]:
             checks.append(Check(section, OK, "Dziennik audytu", f"{audit} ({state})"))
     mode = "włączony: bez zmian plików, DOCX, commit i push" if fx.readonly() else "wyłączony"
     checks.append(Check(section, INFO, fx.READONLY_ENV, mode))
-    return checks + check_pii()
+    return checks + check_pii() + check_agent_context()
+
+
+# Nazwy wzorców z flowkit_exec.SECRET_PATTERNS, w tej samej kolejności (pilnuje tego test).
+SECRET_LABELS = ("klucz prywatny", "nagłówek Authorization", "token Bearer", "hasło lub klucz w przypisaniu",
+                 "klucz AWS", "token GitHub/OpenAI/Slack", "adres z hasłem")
+# Wartość zastępcza zamiast sekretu: zakryta, pseudonim, zmienna, szablon albo wielokropek.
+SECRET_PLACEHOLDER = re.compile(r"\[UKRYTO\]|PII_[A-Z]+_\d+|<[^<>\s]*>|\$\{?[A-Za-z_]|\*{3,}|x{6,}|\.\.\.|…",
+                                re.IGNORECASE)
+CONTEXT_SCAN_SUFFIXES = {".md", ".txt", ".json", ".yaml", ".yml", ".py", ".ps1", ".sh", ".sql", ".js", ".mjs",
+                         ".cjs", ".log", ".csv"}
+CONTEXT_SCAN_MAX_FILES = 2000
+CONTEXT_SCAN_MAX_BYTES = 2_000_000
+CONTEXT_SCAN_MAX_REPORTED = 10
+
+
+def secret_lines(text: str) -> list[tuple[int, str]]:
+    """Numery linii z sekretem i nazwa wzorca. Wartości nie są zwracane."""
+    found: list[tuple[int, str]] = []
+    for number, line in enumerate(text.splitlines(), 1):
+        for (pattern, _), label in zip(fx.SECRET_PATTERNS, SECRET_LABELS):
+            if any(not SECRET_PLACEHOLDER.search(match.group(0)) for match in pattern.finditer(line)):
+                found.append((number, label))
+                break
+    return found
+
+
+def agent_context_ignored(base: Path) -> bool | None:
+    """Czy git pomija `agent-context/`. None: to nie repozytorium albo git jest niedostępny."""
+    if not (base / ".git").exists() or not shutil.which("git"):
+        return None
+    try:
+        result = subprocess.run(["git", "check-ignore", "-q", "agent-context/"], cwd=base, capture_output=True,
+                                timeout=15, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return {0: True, 1: False}.get(result.returncode)
+
+
+def check_agent_context(cwd: Path | None = None) -> list[Check]:
+    """Pliki agentów w `agent-context/`: wykluczenie z gita i sekrety (podaje plik, linię i typ, nigdy wartość)."""
+    section = "Bezpieczeństwo"
+    base = (cwd or Path.cwd()).resolve()
+    directory = base / "agent-context"
+    if not directory.is_dir():
+        return [Check(section, INFO, "Pliki agentów", f"{directory}: brak (powstanie przy pierwszym zadaniu)")]
+    checks: list[Check] = []
+    ignored = agent_context_ignored(base)
+    if ignored is False:
+        checks.append(Check(section, WARN, "Pliki agentów", "agent-context/ nie jest wykluczony z gita: pliki zadań "
+                            "i pamięci projektu mogą trafić do commita",
+                            "dopisz agent-context/ do .git/info/exclude (lokalnie) albo do .gitignore"))
+    files = sorted(path for path in directory.rglob("*") if path.is_file() and not path.is_symlink()
+                   and path.suffix.lower() in CONTEXT_SCAN_SUFFIXES and ".sessions" not in path.parts)
+    skipped = max(0, len(files) - CONTEXT_SCAN_MAX_FILES)
+    findings: list[str] = []
+    for path in files[:CONTEXT_SCAN_MAX_FILES]:
+        try:
+            if path.stat().st_size > CONTEXT_SCAN_MAX_BYTES:
+                skipped += 1
+                continue
+            lines = secret_lines(path.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            skipped += 1
+            continue
+        if lines:
+            numbers = ", ".join(str(number) for number, _ in lines[:5]) + (" …" if len(lines) > 5 else "")
+            labels = ", ".join(dict.fromkeys(label for _, label in lines))
+            findings.append(f"{path.relative_to(base).as_posix()}: linie {numbers} ({labels})")
+    note = f"; pominięto {skipped} plików (za duże lub nieczytelne)" if skipped else ""
+    if findings:
+        shown = findings[:CONTEXT_SCAN_MAX_REPORTED]
+        more = f"; i {len(findings) - len(shown)} kolejnych plików" if len(findings) > len(shown) else ""
+        checks.append(Check(section, WARN, "Sekrety w agent-context", "; ".join(shown) + more + note,
+                            "usuń wartość albo zastąp ją [UKRYTO]; sekret, który mógł wyjść poza komputer, wymień"))
+    else:
+        checks.append(Check(section, OK, "Sekrety w agent-context",
+                            f"sprawdzono {len(files) - skipped} plików, bez sekretów" + note))
+    return checks
 
 
 def check_pii(cwd: Path | None = None) -> list[Check]:

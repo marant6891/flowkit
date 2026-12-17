@@ -54,7 +54,9 @@ python ~/.claude/flowkit/runtime/flowkit_doctor.py
 
 Doctor pokazuje instalację i wersje, plik zgód, dziennik audytu i biblioteki FlowKit. Sprawdza też, czy środowisko
 projektu (`.venv` i `node_modules` w bieżącym katalogu) ma wszystkie biblioteki z `requirements*.txt`,
-`pyproject.toml` i `package.json` w zgodnych wersjach. Każdy problem ma podpowiedź „→”. Pusty plik zgód (`~/.flowkit/allow.json`) utworzysz poleceniem
+`pyproject.toml` i `package.json` w zgodnych wersjach. W katalogu `agent-context/` projektu sprawdza, czy git go
+pomija i czy w plikach zadań, pamięci projektu i skryptach pomocniczych nie zostały sekrety (tokeny, hasła,
+klucze). Podaje plik, linię i typ, nigdy samą wartość. Każdy problem ma podpowiedź „→”. Pusty plik zgód (`~/.flowkit/allow.json`) utworzysz poleceniem
 `python ~/.claude/flowkit/runtime/flowkit_doctor.py init`; polecenia, które agenci mają wykonywać sami, dopisujesz
 do niego ręcznie.
 

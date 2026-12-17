@@ -98,6 +98,25 @@ ekranu dostarczonego przez użytkownika. Bez zrzutu makiety nie ma: brak zapisz 
    ze zrzutu ekranu, z którego okno się otwiera, a wszystkie jej elementy są propozycjami z pkt 6.
    Uwaga o liczbie wyróżnionych elementów jest wtedy oczekiwana: uzasadnij ją jednym zdaniem w odpowiedzi.
 
+### Zrzut i grafiki: pytanie na starcie i inwentaryzacja
+
+Makieta zależy od materiałów, o które łatwo zapomnieć. Dlatego pytasz o nie na początku, nie po napisaniu dokumentu.
+
+1. **Pytanie Q-005 w Etapie 1** zadaj, gdy zmiana dodaje lub zmienia coś na ekranie. Zapytaj o zrzut obecnego
+   ekranu (PNG), o grafiki, które mają się pojawić (ikony, flagi, logotypy, projekt z Figmy) i o miejsce zasobów
+   graficznych w repozytorium. Zmiana bez ekranu: pytania nie zadawaj.
+2. **Inwentaryzacja w Etapie 3.** Przy dostępie do kodu wyszukaj zasoby zmienianego ekranu: obrazy użyte
+   w jego widoku i pliki w folderach zasobów (Android `res/drawable*`, `res/mipmap*`, `assets/`; web `public/`,
+   `assets/`, `static/`, `src/assets/`; iOS `*.xcassets`). Każdy znaleziony zestaw dopisz do rejestru źródeł
+   (`SRC-NNN`, ścieżki plików).
+3. **Co potwierdza grafika z repozytorium.** Potwierdza, że zasób istnieje (np. flagi sześciu języków), więc
+   może być podstawą wymagania lub założenia o jego użyciu. Nie potwierdza układu ekranu: makieta nadal
+   wymaga zrzutu.
+4. **Etap 4.** Pokaż użytkownikowi listę znalezionych grafik i zapytaj, czy użyć ich w rozwiązaniu. Brak
+   zrzutu przy zmianie ekranu zapisz jako `OPEN-NNN` („Brak zrzutu ekranu …”) i podaj, czego brakuje do makiety.
+5. **Grafiki na makiecie** pochodzą tylko ze zrzutu. Grafiki z repozytorium wymień w tekście dokumentu
+   nazwą biznesową („flagi języków”), a w wersji roboczej także ścieżką.
+
 ### Makieta na zrzucie (domyślna, gdy zrzut jest w PNG)
 
 Klient ma rozpoznać swój ekran. Dlatego domyślnie podstawą makiety jest **wycinek prawdziwego zrzutu**

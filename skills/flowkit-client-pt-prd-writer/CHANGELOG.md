@@ -1,5 +1,9 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.13 (17.12.2026)
+
+- **Zrzut i grafiki do makiety na starcie pracy:** w Etapie 1 nowe pytanie Q-005 (gdy zmiana dotyczy ekranu): zrzut obecnego ekranu, grafiki do wykorzystania i miejsce zasobów graficznych. W Etapie 3 skill wypisuje zasoby graficzne zmienianego ekranu (Android `res/drawable*`, `mipmap*`, `assets/`; web `public/`, `assets/`; iOS `*.xcassets`) i pokazuje je użytkownikowi w Etapie 4. Grafika z repozytorium potwierdza istnienie zasobu, nie układ ekranu: makieta nadal wymaga zrzutu. Zasady w `references/diagram-selection.md`, punkty w checkliście discovery. Powód: test na zmianie ekranu logowania aplikacji Android pokazał, że skill nie pytał o grafiki, a gotowe flagi języków w repozytorium znalazły się tylko dzięki ręcznej analizie layoutu.
+
 ## 3.12 (17.12.2026)
 
 - **Założenia realizacji dla każdej kwestii:** rozdział „Założenia realizacji” (3.10) obejmuje teraz domyślnie każdą kwestię K-NN: gdy nie ma propozycji z materiałów, autor proponuje założenie (zgodne z aplikacją, najwęższe działające, bezpieczne, konkretne) albo wpisuje „Nie wpływa na realizację”. Tabela ma kolumnę „Jak sprawdzimy przy odbiorze”. Faktów klienta (termin, budżet, osoby) się nie zakłada. Akceptacja dokumentu w całości pozwala więc zrealizować całość bez poprawek. `check_client_version.py` w trybie `client` wymaga rozdziału, założenia dla każdej kwestii i wypełnionych komórek; rezygnacja: `--no-assumptions`.

@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.12"
+version: "3.13"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -161,6 +161,7 @@ wymagania prawne, oczekiwania co do terminu i wdrożenia.
 | Q-002 | Które źródło jest nadrzędne, gdy informacje są sprzeczne? |
 | Q-003 | Czy są źródła, których nie wolno używać lub cytować (np. dane osobowe, materiały poufne)? |
 | Q-004 | Kto może potwierdzić niejasności (rola lub osoba)? |
+| Q-005 | Gdy zmiana dotyczy ekranu: czy masz zrzut obecnego ekranu (PNG) i grafiki do makiety (ikony, flagi, logotypy, projekt UI)? Gdzie są zasoby graficzne aplikacji? ([zasady](./references/diagram-selection.md#zrzut-i-grafiki-pytanie-na-starcie-i-inwentaryzacja)) |
 
 Pytania z Etapu 2 numeruj dalej. Wskazane źródła odczytaj (`read-document`, wyszukiwanie w repozytorium) i dopisz do rejestru źródeł.
 Gdy użytkownik nie zna źródeł albo pracujesz w trybie AUTO, pracuj na dostarczonych materiałach i zapisz
@@ -198,7 +199,7 @@ Gdy dostępny jest kod lub dokumentacja techniczna, ustal tylko to, czego dotycz
 zmiana:
 - moduły, komponenty, endpointy, tabele i konfiguracje dotknięte zmianą,
 - obecne zachowanie (as-is) - dokładnie tak, jak wynika z kodu,
-- zależności, integracje i dane, na które zmiana wpływa,
+- zależności, integracje, dane i zasoby graficzne ekranu (do pokazania w Etapie 4), na które zmiana wpływa,
 - obszary regresji.
 
 Każde stwierdzenie techniczne opatrz źródłem, np.

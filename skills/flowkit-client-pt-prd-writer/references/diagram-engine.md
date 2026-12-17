@@ -57,6 +57,7 @@ Pola zależne od typu:
 | `timeline`, `user-journey` | kolejność `nodes`, pole `date` |
 | macierze | węzły z `axis: row` lub `axis: column`; komórka to połączenie wiersz → kolumna |
 | `screen-mockup` na zrzucie | `screen.image` (PNG, ścieżka względem modelu), opcjonalnie `screen.crop`, `screen.extend`, `screen.dim`, `screen.style`; w węzłach `box` (piksele wycinka); dodatkowe typy `card`, `modal`. Kopia modelu w katalogu wyjściowym dostaje przeliczoną ścieżkę zrzutu |
+| `screen-mockup` z kodu | `screen.basis: code`, `screen.code` (pliki widoku), podpis z „Szkic na podstawie kodu ekranu”; typ `image` z `file` (PNG względem modelu), `height`, `show_label`; sekcja bez nazwy: pusty `label`; do 6 kolumn w sekcji z samych przycisków i grafik; `screen.device: mobile` (obudowa telefonu), `screen.style` (`page`, `primary`, `field`), w grafikach `align: center`, w polach `hint`, `icon`, `icon_fill`, w przyciskach `stretch`, `variant: primary`. Kopia modelu dostaje przeliczone ścieżki grafik |
 | `screen-mockup` | `screen` (nazwa ekranu i źródło), `groups` jako sekcje ekranu (`columns` 1-3), w węzłach `group`, `status` (`existing`, `new`, `changed`), dla nowych i zmienionych `requirement`, dla nowych `placement` i `placement_source`; bez `connections`. Wzór: [`templates/screen-mockup-model.yaml`](../templates/screen-mockup-model.yaml) |
 
 Typy węzłów: `application`, `service`, `database`, `external`, `actor`, `queue`, `process`, `decision`,

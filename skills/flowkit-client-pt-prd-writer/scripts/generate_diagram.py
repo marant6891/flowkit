@@ -25,6 +25,7 @@ from diagram_core import (  # noqa: E402
     LAYERED_TYPES, MATRIX_TYPES, MOCKUP_TYPES, PROPOSAL_TEXT, SEQUENCE_TYPES, TIMELINE_TYPES, TYPE_LABELS,
     UNCERTAIN_RE, ModelError, block_width, build_theme, image_size, is_proposal, load_model, marked_elements,
     mockup_badge, screen_frame, screen_image, snap, text_width, validate_model, wrap,
+    CODE_SKETCH_TEXT, node_image, screen_basis, screen_device, control_icon,
 )
 
 MAX_WIDTH = 860          # powyżej tej szerokości tekst w Wordzie (A4) staje się nieczytelny
@@ -692,17 +693,67 @@ def layout_matrix(c: Canvas, model: dict, _gap: int) -> None:
 # Elementy nowe i zmienione mają kolor akcentu i plakietkę z ID wymagania.
 
 MOCK_W, MOCK_PAD, MOCK_BAR, CONTROL_H, FS_BADGE = 640, 20, 36, 32, 11
+MOBILE_W, MOBILE_STATUS = 380, 26  # szkic aplikacji mobilnej: szerokość ekranu telefonu i pasek stanu
 
 
-def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float) -> float:
+def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float, model: dict | None = None) -> float:
     """Rysuje jeden element makiety w komórce (x, y, w) i zwraca jej wysokość."""
     t = c.t
     marked = node.get("status", "existing") != "existing"
     fill, stroke, width = (t["accent_tint"], t["accent"], 2) if marked else (t["node"], t["rule"], 1)
     ctype = node.get("type", "text-field")
+    style = ((model or {}).get("screen") or {}).get("style") or {}
     label = wrap(node["label"], FS_SUB, w, True)
     label_h = len(label) * LINE_SUB
-    if ctype == "checkbox":
+    if ctype in ("text-field", "select", "date") and node.get("hint"):
+        # Etykieta jako podpowiedź w polu (Android: android:hint), z ikoną z zasobów aplikacji.
+        field = style.get("field") or (fill if marked else t["node"])
+        c.rect(x, y, w, CONTROL_H + 6, rx=4, fill=field, stroke=stroke, width=width)
+        c.nodes.append({"id": node["id"], "x": x, "y": y, "w": w, "h": CONTROL_H + 6, "group": node.get("group")})
+        icon = control_icon(model or {}, node)
+        tx = x + 10
+        if icon is not None:
+            data = base64.b64encode(icon.read_bytes()).decode("ascii")
+            size = CONTROL_H - 6
+            if node.get("icon_fill"):  # tło ikony z kodu (np. kolorowy kwadrat pod białą ikoną)
+                c.rect(x, y, CONTROL_H + 6, CONTROL_H + 6, rx=4, fill=node["icon_fill"], stroke=node["icon_fill"],
+                       layer="text")
+                size = CONTROL_H - 6
+            c.raw(f'<image href="data:image/png;base64,{data}" x="{x + 6:g}" y="{y + 6:g}" width="{size}" '
+                  f'height="{size}" preserveAspectRatio="xMidYMid meet"/>', layer="text")
+            tx = x + CONTROL_H + 16
+        hint = wrap(node["label"], FS_SUB, w - (tx - x) - 8, True)[0]
+        box = (x, y, w, CONTROL_H + 6 + 22 * marked)
+        c.text(hint, tx, y + (CONTROL_H + 6) / 2 + 4, FS_SUB, fill=t["muted"], owner=node["id"], box=box,
+               kind="node")
+        body_bottom = y + CONTROL_H + 6
+    elif ctype == "image":
+        # Grafika z zasobów aplikacji (np. flaga, logo) z podpisem; bez pliku: ramka z nazwą.
+        path = node_image(model or {}, node)
+        img_h = int(node.get("height") or 44)
+        if path is not None:
+            iw, ih = image_size(path)
+            img_w = min(w, iw * img_h / ih)
+            if node.get("align") == "center":  # np. logo wyśrodkowane na ekranie
+                x += (w - img_w) / 2
+                w = img_w
+            data = base64.b64encode(path.read_bytes()).decode("ascii")
+            c.raw(f'<image href="data:image/png;base64,{data}" x="{x:g}" y="{y:g}" width="{img_w:g}" '
+                  f'height="{img_h:g}" preserveAspectRatio="xMinYMid meet"/>', layer="text")
+        else:
+            img_w = w
+            c.rect(x, y, w, img_h, rx=4, fill=t["paper2"], stroke=t["rule"], width=1, dash="5 4")
+        if marked:
+            c.rect(x - 4, y - 4, img_w + 8, img_h + 8, rx=6, fill="none", stroke=stroke, width=width)
+        # show_label: false - grafika bez podpisu (np. logo); 'label' zostaje w tekście alternatywnym.
+        lines = wrap(node["label"], FS_SUB, max(img_w, 60), True) if node.get("show_label", True) else []
+        box = (x, y, w, img_h + 6 + len(lines) * LINE_SUB + 22 * marked)
+        if lines:
+            c.text(lines, x, y + img_h + 18, FS_SUB, fill=t["muted"], owner=node["id"], box=box, kind="node",
+                   line_h=LINE_SUB)
+        c.nodes.append({"id": node["id"], "x": x, "y": y, "w": img_w, "h": img_h, "group": node.get("group")})
+        body_bottom = y + img_h + 6 + len(lines) * LINE_SUB
+    elif ctype == "checkbox":
         lines = wrap(node["label"], FS_SUB, w - 26, True)
         height = max(20, len(lines) * LINE_SUB + 4)
         box = (x, y, w, height + 22 * marked)
@@ -718,13 +769,18 @@ def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float) -> float:
         body_bottom = y + height
     elif ctype == "button":
         lines = wrap(node["label"], FS_SUB, w - 24, True)
-        bw = min(w, block_width(lines, FS_SUB, True) + 32)
+        # stretch: przycisk na całą szerokość (np. „Zaloguj” w aplikacji mobilnej).
+        bw = w if node.get("stretch") else min(w, block_width(lines, FS_SUB, True) + 32)
         bh = max(CONTROL_H, len(lines) * LINE_SUB + 14)
         box = (x, y, w, bh + 22 * marked)
-        c.rect(x, y, bw, bh, rx=6, fill=fill if marked else t["paper2"], stroke=stroke, width=width)
+        # Kolor przycisku głównego z kodu aplikacji (screen.style.primary), gdy jest podany.
+        primary = style.get("primary") if node.get("variant") == "primary" and not marked else None
+        c.rect(x, y, bw, bh, rx=6, fill=primary or (fill if marked else t["paper2"]),
+               stroke=primary or stroke, width=width)
         c.nodes.append({"id": node["id"], "x": x, "y": y, "w": bw, "h": bh, "group": node.get("group")})
         c.text(lines, x + bw / 2, y + (bh - len(lines) * LINE_SUB) / 2 + 12, FS_SUB, anchor="middle", weight=600,
-               owner=node["id"], box=(x, y, bw, bh), kind="node", line_h=LINE_SUB)
+               fill="#FFFFFF" if primary else None, owner=node["id"], box=(x, y, bw, bh), kind="node",
+               line_h=LINE_SUB)
         body_bottom = y + bh
     else:
         top = y + label_h + 6
@@ -755,10 +811,16 @@ def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float) -> float:
                 c.text(head, cx + 6, top + 18, FS_SUB, weight=600, fill=t["muted"], owner=node["id"],
                        box=(cx, top, col_w, head_h), kind="node", line_h=LINE_SUB)
         body_bottom = top + control_h
+    if marked and node.get("_shared_badge"):
+        return body_bottom - y  # jedna wspólna plakietka pod sekcją (layout_screen_mockup)
     if marked:
-        c.text(mockup_badge(node), x, body_bottom + 16, FS_BADGE, weight=700, fill=t["accent"], owner=node["id"],
-               box=box, kind="node", spacing="0.3")
-        return body_bottom + 22 - y
+        # W wąskiej komórce (np. pasek flag) plakietka łamie się na dwa wiersze.
+        badge = wrap(mockup_badge(node), FS_BADGE, w, True)
+        extra = (len(badge) - 1) * LINE_SUB
+        # +1 px: pogrubiona pierwsza litera (np. „Z”) ma ujemny odstęp z lewej i wychodziła poza element.
+        c.text(badge, x + 1, body_bottom + 16, FS_BADGE, weight=700, fill=t["accent"], owner=node["id"],
+               box=(x, body_bottom, w, 22 + extra), kind="node", spacing="0.3", line_h=LINE_SUB)
+        return body_bottom + 22 + extra - y
     return body_bottom - y
 
 
@@ -898,14 +960,29 @@ def layout_screen_mockup(c: Canvas, model: dict, gap: int) -> None:
         layout_screen_on_image(c, model, gap)
         return
     t = c.t
-    inner = MOCK_W - 2 * MOCK_PAD
-    col_gap = max(16, gap // 2)
-    c.rect(0, 0, MOCK_W, MOCK_BAR, rx=6, fill=t["paper2"], stroke=t["rule"], layer="back")
-    c.text(wrap(model["screen"]["label"], FS_NODE, inner, True)[0], MOCK_PAD, 23, FS_NODE, weight=600,
-           kind="group")
-    y = MOCK_BAR + 12
+    mobile = screen_device(model) == "mobile"
+    style = (model["screen"].get("style") or {})
+    mw = MOBILE_W if mobile else MOCK_W
+    inner = mw - 2 * MOCK_PAD
+    col_gap = max(16, gap // 2) if not mobile else 10
+    label = wrap(model["screen"]["label"], FS_NODE, inner, True)[0]
+    if mobile:
+        # Telefon: nazwa ekranu nad urządzeniem, pasek stanu, ekran w kolorze tła aplikacji.
+        c.text(label, 0, 16, FS_NODE, weight=600, kind="group")
+        frame_top = 30
+        c.raw(f'<circle cx="{mw / 2:g}" cy="{frame_top + MOBILE_STATUS / 2:g}" r="4" fill="{t["ink"]}"/>',
+              layer="back")
+        y = frame_top + MOBILE_STATUS + 10
+    else:
+        c.rect(0, 0, mw, MOCK_BAR, rx=6, fill=t["paper2"], stroke=t["rule"], layer="back")
+        c.text(label, MOCK_PAD, 23, FS_NODE, weight=600, kind="group")
+        frame_top = 0
+        y = MOCK_BAR + 12
     if is_proposal(model):
         c.text(PROPOSAL_TEXT, MOCK_PAD, y + 12, FS_SUB, weight=700, fill=t["accent"], kind="note")
+        y += 24
+    if screen_basis(model) == "code":
+        c.text(CODE_SKETCH_TEXT, MOCK_PAD, y + 12, FS_SUB, weight=600, fill=t["muted"], kind="note")
         y += 24
     by_group: dict = {}
     for node in model["nodes"]:
@@ -915,28 +992,51 @@ def layout_screen_mockup(c: Canvas, model: dict, gap: int) -> None:
         if not nodes:
             continue
         top = y + 8
-        c.text(wrap(group["label"], FS_SUB, inner, True)[0], MOCK_PAD, top + 12, FS_SUB, weight=700,
-               fill=t["muted"], kind="group", spacing="0.4")
-        c.path(f"M{MOCK_PAD:g} {top + 20:g} H{MOCK_W - MOCK_PAD:g}", stroke=t["rule"], layer="back")
+        if str(group.get("label") or "").strip():
+            c.text(wrap(group["label"], FS_SUB, inner, True)[0], MOCK_PAD, top + 12, FS_SUB, weight=700,
+                   fill=t["muted"], kind="group", spacing="0.4")
+            c.path(f"M{MOCK_PAD:g} {top + 20:g} H{mw - MOCK_PAD:g}", stroke=t["rule"], layer="back")
+            head = 32
+        else:
+            head = 8  # sekcja bez nazwy na ekranie (szkic z kodu): tylko odstęp
         cols = group.get("columns", 2)
         cell_w = (inner - (cols - 1) * col_gap) / cols
-        row_y, col, row_h = top + 32, 0, 0.0
+        row_y, col, row_h = top + head, 0, 0.0
+        # Kilka elementów sekcji z tą samą zmianą (np. pasek flag): jedna plakietka pod sekcją.
+        badges = {mockup_badge(n) for n in nodes if n.get("status", "existing") != "existing"}
+        marked_count = sum(n.get("status", "existing") != "existing" for n in nodes)
+        shared = next(iter(badges)) if len(badges) == 1 and marked_count > 1 else None
+        nodes = [dict(n, _shared_badge=True) if shared and n.get("status", "existing") != "existing" else n
+                 for n in nodes]
         for node in nodes:
             span = min(int(node.get("span") or (cols if node.get("type") == "table" else 1)), cols)
             if col + span > cols:
                 row_y, col, row_h = row_y + row_h + 16, 0, 0.0
             x = MOCK_PAD + col * (cell_w + col_gap)
-            height = _mock_control(c, node, x, row_y, cell_w * span + col_gap * (span - 1))
+            height = _mock_control(c, node, x, row_y, cell_w * span + col_gap * (span - 1), model)
             row_h = max(row_h, height)
             col += span
         bottom = row_y + row_h
+        if shared:
+            c.text(shared, MOCK_PAD + 1, bottom + 18, FS_BADGE, weight=700, fill=t["accent"], kind="note",
+                   spacing="0.3")
+            bottom += 24
         c.groups.append({"id": group["id"], "x": MOCK_PAD, "y": top, "w": inner, "h": bottom - top})
         y = bottom + 12
-    c.width = MOCK_W
-    c.height = y + MOCK_PAD - 12
-    # Rama okna pod paskiem tytułu: rysowana na początku warstwy tła.
-    c.layers["back"].insert(0, f'<rect x="0" y="0" width="{MOCK_W}" height="{c.height:g}" rx="6" '
-                               f'fill="{t["node"]}" stroke="{t["rule"]}" stroke-width="1"/>')
+    c.width = mw
+    page = style.get("page") or t["node"]
+    if mobile:
+        # Proporcje telefonu: ekran pionowy, co najmniej 1,7 jego szerokości (mniej pustego miejsca w dokumencie).
+        c.height = max(y + MOCK_PAD + 24, frame_top + 1.7 * mw)
+        c.path(f"M{mw / 2 - 50:g} {c.height - 14:g} H{mw / 2 + 50:g}", stroke=t["ink"], width=4, layer="text")
+        # Obudowa telefonu: gruba ramka z zaokrąglonymi rogami wokół ekranu.
+        c.layers["back"].insert(0, f'<rect x="0" y="{frame_top}" width="{mw}" height="{c.height - frame_top:g}" '
+                                   f'rx="26" fill="{page}" stroke="{t["ink"]}" stroke-width="8"/>')
+    else:
+        c.height = y + MOCK_PAD - 12
+        # Rama okna pod paskiem tytułu: rysowana na początku warstwy tła.
+        c.layers["back"].insert(0, f'<rect x="0" y="0" width="{mw}" height="{c.height:g}" rx="6" '
+                                   f'fill="{page}" stroke="{t["rule"]}" stroke-width="1"/>')
 
 
 # --- Elementy wspólne ----------------------------------------------------------
@@ -1107,6 +1207,16 @@ def generate(path: Path, out: Path, mode: str, brand: dict | None) -> list[str]:
             text = target.read_text(encoding="utf-8")
             text = re.sub(r"(?m)^(\s*image:\s*).*$", lambda m: f'{m.group(1)}"{relative}"', text, count=1)
             target.write_text(text, encoding="utf-8")
+        for node in model.get("nodes") or []:
+            for key, source in (("file", node_image(model, node)), ("icon", control_icon(model, node))):
+                if source is None or Path(str(node[key])).is_absolute():
+                    continue
+                # Grafiki kontrolek ('file', 'icon') też muszą wskazywać te same pliki z kopii modelu.
+                relative = Path(os.path.relpath(source.resolve(), target.parent.resolve())).as_posix()
+                text = target.read_text(encoding="utf-8")
+                text = re.sub(rf"({key}:\s*)[\"']?{re.escape(str(node[key]))}[\"']?",
+                              lambda m: f'{m.group(1)}"{relative}"', text, count=1)
+                target.write_text(text, encoding="utf-8")
     return []
 
 

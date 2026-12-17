@@ -10,6 +10,11 @@ Pytaj tylko o punkty `BRAK`, które dotyczą tej zmiany.
 - [ ] Jaki jest odbiorca (biznes / IT klienta / oba)?
 - [ ] Wersja i status dokumentu, autor, klient, projekt.
 
+## Ekran i grafiki (gdy zmiana dotyczy ekranu)
+- [ ] Czy jest zrzut obecnego ekranu (PNG) do makiety? (brak → Q-005 lub OPEN-NNN)
+- [ ] Jakie grafiki ma wykorzystać zmiana (ikony, flagi, logotypy, projekt UI) i kto je dostarcza?
+- [ ] Jakie zasoby graficzne zmienianego ekranu są już w repozytorium (foldery zasobów)?
+
 ## Źródła
 - [ ] Jakie materiały są dostępne (ticket, mail, notatka, oferta, dokumentacja, kod)?
 - [ ] Czy materiały są aktualne i niesprzeczne? (sprzeczności → OPEN)

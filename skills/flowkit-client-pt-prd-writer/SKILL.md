@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.12"
+version: "3.17"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -134,7 +134,7 @@ Claude Code: `AskUserQuestion`):
    Wybór podaj jednym zdaniem w Etapie 4 („Wariant skrócony - zmiana obejmuje 2 wymagania w jednym
    ekranie”). Użytkownik może go zmienić. Gdy w trakcie pracy zakres urośnie ponad kryteria, przejdź na
    wariant pełny i powiedz o tym. Wariant skrócony nie zwalnia z zasad 1-3, 6 i 7: brakujące
-   informacje nadal są `OPEN-NNN`.
+   informacje nadal są `OPEN-NNN`. Wynik .docx bez szablonu konwertuj z `--title-page` (strona tytułowa, spis treści).
 4. Gdy użytkownik dostarczy poprzedni dokument jako wzór - przejmij z niego
    strukturę, styl i poziom szczegółowości, **nie treść merytoryczną**.
 5. Ustal tryb wyniku (zasada 12):
@@ -161,6 +161,7 @@ wymagania prawne, oczekiwania co do terminu i wdrożenia.
 | Q-002 | Które źródło jest nadrzędne, gdy informacje są sprzeczne? |
 | Q-003 | Czy są źródła, których nie wolno używać lub cytować (np. dane osobowe, materiały poufne)? |
 | Q-004 | Kto może potwierdzić niejasności (rola lub osoba)? |
+| Q-005 | Gdy zmiana dotyczy ekranu: czy masz zrzut obecnego ekranu (PNG) i grafiki do makiety (ikony, flagi, logotypy, projekt UI)? Gdzie są zasoby graficzne aplikacji? ([zasady](./references/diagram-selection.md#zrzut-i-grafiki-pytanie-na-starcie-i-inwentaryzacja)) |
 
 Pytania z Etapu 2 numeruj dalej. Wskazane źródła odczytaj (`read-document`, wyszukiwanie w repozytorium) i dopisz do rejestru źródeł.
 Gdy użytkownik nie zna źródeł albo pracujesz w trybie AUTO, pracuj na dostarczonych materiałach i zapisz
@@ -198,7 +199,7 @@ Gdy dostępny jest kod lub dokumentacja techniczna, ustal tylko to, czego dotycz
 zmiana:
 - moduły, komponenty, endpointy, tabele i konfiguracje dotknięte zmianą,
 - obecne zachowanie (as-is) - dokładnie tak, jak wynika z kodu,
-- zależności, integracje i dane, na które zmiana wpływa,
+- zależności, integracje, dane i zasoby graficzne ekranu (do pokazania w Etapie 4), na które zmiana wpływa,
 - obszary regresji.
 
 Każde stwierdzenie techniczne opatrz źródłem, np.
@@ -326,8 +327,8 @@ Rozdziały końcowe (założenia realizacji i kwestie do wyjaśnienia) nie wlicz
    z typem albo „Bez diagramu” z powodem. Gdy temat spełnia kryterium, domyślną decyzją jest diagram.
    Lista, tabela i pojedyncza informacja pozostają w tekście.
 2. **Przygotuj model** każdego diagramu na podstawie [wzoru](./templates/diagram-model.yaml); makietę ekranu
-   na podstawie [wzoru makiety](./templates/screen-mockup-model.yaml), tylko ze zrzutu ekranu od użytkownika
-   i według [zasad makiety](./references/diagram-selection.md#makieta-ekranu-screen-mockup). Każdy
+   według [wzoru makiety](./templates/screen-mockup-model.yaml): ze zrzutu ekranu, a bez zrzutu na prośbę jako szkic
+   z kodu widoku, według [zasad makiety](./references/diagram-selection.md#makieta-ekranu-screen-mockup). Każdy
    element na obrazie musi być potwierdzony źródłem `SRC-NNN`. Niewiadomych i założeń nie rysuj: opisz je
    w polu `remarks`, które trafia do tekstu „Uwagi do rysunku” pod grafiką. Nie zgaduj elementów,
    kierunków ani mechanizmów. Wyjątek: w makiecie nowy element w miejscu zaproponowanym przez autora
@@ -427,8 +428,8 @@ w jednej sekcji na końcu dokumentu.
    „Integracje”, „Swagger”, „Model danych”) oraz przykłady komunikatów. Tam endpointy, pola i kody
    odpowiedzi są treścią dokumentu. `check_client_version.py` zgłasza takie elementy poza tymi sekcjami.
 2. **Brakująca informacja w treści** to krótkie odwołanie do punktu na końcu: „Do ustalenia (K-03)”.
-   W tabeli - tylko w komórce, której dotyczy luka. Streszczenie zarządcze i podsumowania nie zawierają
-   odwołań; wolno w nich jedno zdanie: „Kwestie wymagające decyzji opisano w rozdziale <numer>.”
+   W tabeli - tylko w komórce, której dotyczy luka. Metryczka i streszczenie zarządcze są czyste: bez K-NN, Z-NN,
+   „Do ustalenia” i zdań o kwestiach (nieznane pole metryczki: „Do wskazania”). Streszczenie opisuje rozwiązanie.
    Element, który bez brakującej informacji nie ma sensu, opisz tylko w sekcji końcowej.
 3. **Sekcja końcowa „Kwestie do wyjaśnienia”** - ostatni rozdział dokumentu (albo sekcja szablonu
    przeznaczona na otwarte tematy), w języku klienta, bez wewnętrznych identyfikatorów:

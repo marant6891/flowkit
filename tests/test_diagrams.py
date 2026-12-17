@@ -26,7 +26,7 @@ import validate_diagram as val  # noqa: E402
 
 HAS_DOCX = importlib.util.find_spec("docx") is not None
 WORKING_DOC = '# Zmiana formularza\n\n## Streszczenie\n\nZmiana dotyczy formularza zamówienia (SRC-001). Termin DO POTWIERDZENIA (OPEN-002).\n\n| ID | Wymaganie | Priorytet | Źródło |\n|---|---|---|---|\n| FR-001 | Walidacja pola e-mail | Wysoki | SRC-001, src/Orders/Form.cs:42 |\n'
-CLEAN_DOC = '# Zmiana formularza\n\n## Streszczenie\n\nZmiana dotyczy walidacji formularza zamówienia. Kwestie wymagające decyzji opisano w rozdziale 4.\n\n## Wymagania\n\n| ID | Wymaganie | Priorytet |\n|---|---|---|\n| FR-001 | Walidacja pola e-mail | Wysoki |\n| FR-002 | Komunikat błędu | Do ustalenia (K-01) |\n\n## Założenia realizacji\n\nAkceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu.\n\n| Nr | Założenie | Czego dotyczy | Jak sprawdzimy przy odbiorze |\n|---|---|---|---|\n| Z-01 | Komunikat brzmi: „Podaj poprawny adres e-mail”. | K-01, FR-002 | Komunikat widoczny pod polem |\n\n## Kwestie do wyjaśnienia\n\n| Nr | Kwestia | Czego dotyczy | Potrzebna decyzja lub informacja | Kto decyduje |\n|---|---|---|---|---|\n| K-01 | Treść komunikatu | FR-002 | Brzmienie komunikatu o błędnym adresie | Do wskazania |\n'
+CLEAN_DOC = '# Zmiana formularza\n\n## Streszczenie\n\nZmiana dotyczy walidacji formularza zamówienia.\n\n## Wymagania\n\n| ID | Wymaganie | Priorytet |\n|---|---|---|\n| FR-001 | Walidacja pola e-mail | Wysoki |\n| FR-002 | Komunikat błędu | Do ustalenia (K-01) |\n\n## Założenia realizacji\n\nAkceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu.\n\n| Nr | Założenie | Czego dotyczy | Jak sprawdzimy przy odbiorze |\n|---|---|---|---|\n| Z-01 | Komunikat brzmi: „Podaj poprawny adres e-mail”. | K-01, FR-002 | Komunikat widoczny pod polem |\n\n## Kwestie do wyjaśnienia\n\n| Nr | Kwestia | Czego dotyczy | Potrzebna decyzja lub informacja | Kto decyduje |\n|---|---|---|---|---|\n| K-01 | Treść komunikatu | FR-002 | Brzmienie komunikatu o błędnym adresie | Do wskazania |\n'
 
 
 def fixture(name):
@@ -348,6 +348,105 @@ class TestScreenMockupOnImage(unittest.TestCase):
         copy = out / f"{gen.base_name(model)}.yaml"
         self.assertIn('image: "../../../zrzut.png"', copy.read_text(encoding="utf-8"))
         self.assertEqual(core.validate_model(core.load_model(copy)), [])
+
+
+class TestScreenMockupFromCode(unittest.TestCase):
+    """Szkic z kodu: makieta bez zrzutu, odczytana z plików widoku, z grafikami z zasobów aplikacji."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        tiny_png(self.tmp / "lg_pl.png", width=64, height=64)
+
+    def model(self):
+        model = deepcopy(fixture("D-08"))
+        model["_dir"] = str(self.tmp)
+        model["screen"].update({"basis": "code", "code": ["res/layout/activity_login.xml"]})
+        model["caption"] += ". " + core.CODE_SKETCH_TEXT
+        group = model["groups"][0]["id"]
+        model["groups"].append({"id": "flagi", "label": "", "columns": 6, "source": "SRC-001"})
+        model["nodes"].append({"id": "pl", "label": "PL", "type": "image", "file": "lg_pl.png", "group": "flagi",
+                               "status": "changed", "requirement": "FR-008", "source": "SRC-001"})
+        self.assertTrue(group)
+        return model
+
+    def test_code_sketch_is_valid_and_embeds_graphics(self):
+        model = self.model()
+        self.assertEqual(core.validate_model(model), [])
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        svg = canvas.to_svg(model)
+        self.assertIn("data:image/png;base64,", svg)
+        self.assertIn(core.CODE_SKETCH_TEXT, svg)
+
+    def test_code_sketch_needs_caption_and_code_files(self):
+        model = self.model()
+        model["caption"] = "Ekran logowania"
+        model["screen"].pop("code")
+        errors = " ".join(core.validate_model(model))
+        self.assertIn(core.CODE_SKETCH_TEXT, errors)
+        self.assertIn("screen.code", errors)
+
+    def test_code_sketch_rejects_screenshot_and_bad_basis(self):
+        model = self.model()
+        model["screen"]["image"] = "lg_pl.png"
+        self.assertIn("basis: screenshot", " ".join(core.validate_model(model)))
+        model = self.model()
+        model["screen"]["basis"] = "pamięć"
+        self.assertIn("screenshot albo code", " ".join(core.validate_model(model)))
+
+    def test_missing_graphic_and_unnamed_section_on_screenshot_basis(self):
+        model = self.model()
+        model["nodes"][-1]["file"] = "brak.png"
+        self.assertIn("brak.png", " ".join(core.validate_model(model)))
+        model = deepcopy(fixture("D-08"))
+        model["groups"][0]["label"] = ""
+        self.assertIn("brak 'label'", " ".join(core.validate_model(model)))
+
+    def test_mobile_sketch_has_phone_frame_hint_fields_and_one_shared_badge(self):
+        model = self.model()
+        model["screen"].update({"device": "mobile", "style": {"page": "#FFFFFF", "primary": "#033789"}})
+        tiny_png(self.tmp / "ikona.png", width=48, height=48)
+        for node in model["nodes"]:
+            if node.get("group") == "flagi":
+                node["requirement"] = "FR-009"
+        model["nodes"].append({"id": "en", "label": "EN", "type": "image", "file": "lg_pl.png", "group": "flagi",
+                               "status": "changed", "requirement": "FR-009", "source": "SRC-001"})
+        field = next(n for n in model["nodes"] if n.get("type") == "text-field" and n.get("status", "existing") == "existing")
+        field.update({"hint": True, "icon": "ikona.png", "icon_fill": "#034694"})
+        model["nodes"].append({"id": "ok", "label": "Zaloguj", "type": "button", "variant": "primary", "stretch": True,
+                               "group": "flagi", "source": "SRC-001"})
+        self.assertEqual(core.validate_model(model), [])
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        svg = canvas.to_svg(model)
+        self.assertIn('rx="26"', svg)  # obudowa telefonu
+        self.assertGreaterEqual(canvas.height, 1.7 * gen.MOBILE_W)
+        self.assertEqual(svg.count("Zmiana · FR-009"), 1)  # dwie flagi, jedna wspólna plakietka
+        self.assertIn("#033789", svg)
+
+    def test_centered_graphic(self):
+        model = self.model()
+        model["nodes"][-1].update({"align": "center", "show_label": False})
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        image = next(n for n in canvas.nodes if n["id"] == "pl")
+        self.assertGreater(image["x"], gen.MOCK_PAD)
+        model["nodes"][-1]["align"] = "right"
+        self.assertIn("left albo center", " ".join(core.validate_model(model)))
+
+    def test_device_and_icon_rules(self):
+        model = self.model()
+        model["screen"]["device"] = "zegarek"
+        self.assertIn("desktop albo mobile", " ".join(core.validate_model(model)))
+        model = self.model()
+        model["nodes"][0]["icon"] = "lg_pl.png"
+        self.assertIn("'hint: true'", " ".join(core.validate_model(model)))
+
+    def test_six_columns_only_for_buttons_and_graphics(self):
+        model = self.model()
+        model["groups"][0]["columns"] = 6
+        self.assertIn("1-3", " ".join(core.validate_model(model)))
 
 
 class TestMarkdownIntegration(unittest.TestCase):

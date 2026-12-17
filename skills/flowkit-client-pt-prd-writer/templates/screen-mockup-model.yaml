@@ -28,6 +28,10 @@ diagram:
   screen:
     label: "[Nazwa ekranu jak na zrzucie]"
     source: SRC-001
+    # basis: screenshot              # code: szkic z kodu bez zrzutu (references/diagram-selection.md);
+    # code: ["res/layout/ekran.xml"]  #   wtedy podpis zawiera „Szkic na podstawie kodu ekranu”, kontrolki 'image'
+    #                                 #   osadzają grafiki aplikacji: {type: image, file: ../grafiki/logo.png}
+    # device: mobile                  # aplikacja mobilna: ekran w obudowie telefonu (szkic bez zrzutu)
     # Makieta na zrzucie (domyślna dla PNG): odkomentuj i podaj położenie elementów w 'box'.
     # image: ../zrzut.png             # ścieżka względem tego pliku
     # crop: [x, y, szerokość, wysokość]   # wycinek zrzutu w pikselach

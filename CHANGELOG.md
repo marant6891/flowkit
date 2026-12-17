@@ -8,6 +8,14 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Dodano
 
+- **PT/PRD: zrzut i grafiki do makiety na starcie (`flowkit-client-pt-prd-writer` 3.13)**: przy zmianie ekranu
+  skill pyta w Etapie 1 o zrzut i grafiki do makiety, a w analizie kodu wypisuje zasoby graficzne zmienianego ekranu
+  i pokazuje je użytkownikowi przed pisaniem dokumentu. Od 3.14 metryczka i streszczenie zarządcze w wersji dla klienta
+  są bez odwołań do kwestii i założeń (`check_client_version.py` to sprawdza). Od 3.15 makieta bez zrzutu
+  jako szkic z kodu widoku (`screen.basis: code`), z grafikami aplikacji osadzanymi kontrolką `image`. Od 3.16 szkic
+  aplikacji mobilnej w obudowie telefonu (`screen.device: mobile`), z kolorami i ikonami z kodu. Od 3.17
+  dokument bez szablonu Word dostaje stronę tytułową i spis treści (`md-to-docx --title-page`).
+
 - **PT/PRD dla klienta (`flowkit-client-pt-prd-writer` 3.12)**: założenie realizacji dla każdej kwestii K-NN
   (propozycja autora, gdy brak propozycji w materiałach) z kolumną sprawdzenia przy odbiorze, więc akceptacja dokumentu
   w całości pozwala zrealizować całość. Wersja dla klienta bez elementów kodu (ścieżki plików, nazwy z kodu, klucze

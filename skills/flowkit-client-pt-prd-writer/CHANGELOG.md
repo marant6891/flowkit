@@ -1,5 +1,32 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.17 (17.12.2026)
+
+- **Strona tytułowa bez szablonu:** dokument dla klienta bez szablonu Word konwertujesz z `md-to-docx --title-page`. Strona tytułowa powstaje z tytułu i metryczki, dalej jest spis treści (pole Worda, uzupełniane przy otwarciu) i stopka z numerem strony, bez stopki na stronie tytułowej.
+- Powód: dokument bez szablonu klienta zaczynał się od razu od metryczki i wyglądał jak notatka, a nie dokument do akceptacji.
+
+## 3.16 (17.12.2026)
+
+- **Szkic aplikacji mobilnej:** `screen.device: mobile` rysuje ekran w pionowej obudowie telefonu (pasek z kamerą, wskaźnik u dołu, proporcja co najmniej 1,7). Kolory z kodu aplikacji w `screen.style` (`page`, `primary`, `field`). Pole z podpowiedzią w środku (`hint: true`, jak `android:hint`) z ikoną z zasobów (`icon`, `icon_fill`), przycisk na całą szerokość (`stretch`) w kolorze głównym (`variant: primary`).
+- Grafika w szkicu może być wyśrodkowana (`align: center`, np. logo na ekranie logowania).
+- Kilka elementów jednej sekcji z tą samą zmianą dostaje jedną wspólną plakietkę pod sekcją, a uwaga walidatora o liczbie wyróżnień liczy takie elementy jako jedną zmianę.
+- Powód: szkic ekranu logowania aplikacji Android wyglądał jak okno aplikacji desktopowej, z etykietami nad polami zamiast podpowiedzi w polach i sześcioma powtórzonymi plakietkami.
+
+## 3.15 (17.12.2026)
+
+- **Szkic z kodu (makieta bez zrzutu):** `screen.basis: code` i `screen.code` z plikami widoku. Na prośbę użytkownika, gdy zrzutu nie ma, makieta powstaje z kodu ekranu (layout XML, szablon, komponent). Podpis i rysunek zawierają „Szkic na podstawie kodu ekranu”. Etykiety pochodzą z tekstów aplikacji, a nie z identyfikatorów. Sekcja bez nazwy na ekranie ma pusty `label`, a sekcja z samych przycisków i grafik może mieć do 6 kolumn.
+- **Kontrolka `image`:** osadza w makiecie bez zrzutu grafikę z zasobów aplikacji (PNG z `file`, `height`, `show_label: false` bez podpisu), np. logo i flagi. Kopia modelu w katalogu wyjściowym ma przeliczone ścieżki grafik.
+- Plakietka „Zmiana · FR-NNN” w wąskiej komórce łamie się na dwa wiersze; tekst plakietki przesunięty o 1 px, bo pogrubione „Z” wychodziło poza element w kontroli po wyrenderowaniu.
+- Powód: test prośby o makietę ekranu logowania bez zrzutu. Zasada „tylko ze zrzutu” była wyłącznie w instrukcji, a silnik przyjmował szkic oparty na kodzie bez żadnego oznaczenia.
+
+## 3.14 (17.12.2026)
+
+- **Czysta metryczka i streszczenie zarządcze w wersji dla klienta:** bez odwołań K-NN i Z-NN, bez „Do ustalenia” i bez zdania „Kwestie wymagające decyzji opisano w rozdziale …” (wcześniej dozwolonego). Nieznane pole metryczki to „Do wskazania”. Streszczenie opisuje rozwiązanie, a kwestie zaczynają się dopiero w treści dokumentu. `check_client_version.py` zgłasza takie odwołania od początku dokumentu do końca streszczenia. Powód: czytelnik zarządczy zaczynał lekturę od listy niewiadomych.
+
+## 3.13 (17.12.2026)
+
+- **Zrzut i grafiki do makiety na starcie pracy:** w Etapie 1 nowe pytanie Q-005 (gdy zmiana dotyczy ekranu): zrzut obecnego ekranu, grafiki do wykorzystania i miejsce zasobów graficznych. W Etapie 3 skill wypisuje zasoby graficzne zmienianego ekranu (Android `res/drawable*`, `mipmap*`, `assets/`; web `public/`, `assets/`; iOS `*.xcassets`) i pokazuje je użytkownikowi w Etapie 4. Grafika z repozytorium potwierdza istnienie zasobu, nie układ ekranu: makieta nadal wymaga zrzutu. Zasady w `references/diagram-selection.md`, punkty w checkliście discovery. Powód: test na zmianie ekranu logowania aplikacji Android pokazał, że skill nie pytał o grafiki, a gotowe flagi języków w repozytorium znalazły się tylko dzięki ręcznej analizie layoutu.
+
 ## 3.12 (17.12.2026)
 
 - **Założenia realizacji dla każdej kwestii:** rozdział „Założenia realizacji” (3.10) obejmuje teraz domyślnie każdą kwestię K-NN: gdy nie ma propozycji z materiałów, autor proponuje założenie (zgodne z aplikacją, najwęższe działające, bezpieczne, konkretne) albo wpisuje „Nie wpływa na realizację”. Tabela ma kolumnę „Jak sprawdzimy przy odbiorze”. Faktów klienta (termin, budżet, osoby) się nie zakłada. Akceptacja dokumentu w całości pozwala więc zrealizować całość bez poprawek. `check_client_version.py` w trybie `client` wymaga rozdziału, założenia dla każdej kwestii i wypełnionych komórek; rezygnacja: `--no-assumptions`.

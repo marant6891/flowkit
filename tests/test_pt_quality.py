@@ -1,0 +1,50 @@
+"""Testy skryptu check_pt_quality.py (kompletność i spójność dokumentu PT/PRD)."""
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "skills" / "flowkit-client-pt-prd-writer" / "scripts"))
+sys.path.insert(0, str(ROOT / "runtime"))
+
+import check_pt_quality as quality  # noqa: E402
+import flowkit_exec as fx  # noqa: E402
+
+FIXTURES = ROOT / "tests" / "fixtures" / "pt-quality"
+
+
+class TestPtQuality(unittest.TestCase):
+
+    def test_good_working_document_has_no_errors(self):
+        errors, warnings, summary = quality.check_document(FIXTURES / "pt-good-working.md")
+        self.assertEqual((errors, warnings), ([], []))
+        self.assertIn("Tryb: working", summary)
+        self.assertIn("Pokrycie: 3/3 FR ma scenariusz lub test", summary)
+
+    def test_good_client_document_passes_without_warnings(self):
+        errors, warnings, summary = quality.check_document(FIXTURES / "pt-good-client.md")
+        self.assertEqual((errors, warnings), ([], []))
+        self.assertIn("Tryb: client", summary)
+
+    def test_bad_document_reports_each_problem(self):
+        errors, warnings, _ = quality.check_document(FIXTURES / "pt-bad-working.md")
+        text = "\n".join(errors)
+        for expected in ("komentarz szablonu", "FR-001 zdefiniowano drugi raz", "FR-4: identyfikator ma mieć trzy",
+                         "SRC-009: odwołanie bez definicji", "OPEN-002: odwołanie bez definicji",
+                         "FR-003: pusta kolumna „Kryterium akceptacji”", "US-001: brak scenariusza",
+                         "US-002: scenariusz z pustym krokiem", "„[Nazwa zmiany]”", "Proponowane / Zaakceptowane",
+                         "'High' → 'Wysoki'"):
+            self.assertIn(expected, text)
+        notes = "\n".join(warnings)
+        for expected in ("brak FR-002", "UNCOVERED: FR-003", "ORPHAN: TEST-001", "US-002: user story bez odwołania",
+                         "wypełniacz", "bagatelizujące", "streszczenie ma 7 zdań"):
+            self.assertIn(expected, notes)
+
+    def test_script_is_allowed_for_analyst_and_readonly_verifier(self):
+        script = "skills/flowkit-client-pt-prd-writer/scripts/check_pt_quality.py"
+        for role in ("analyst", "verifier", "orchestrator"):
+            self.assertIsNone(fx.check(role, ["python", script, "d.md"]), role)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -6,6 +6,17 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Dodano
+
+- **Kontrola jakości dokumentu PT/PRD (`flowkit-client-pt-prd-writer` 3.8)**: skrypt
+  `scripts/check_pt_quality.py` sprawdza gotowy dokument `.md` lub `.docx` w wersji roboczej i dla klienta.
+  Błędy: ID w złym formacie lub zdefiniowane dwa razy, odwołania do ID bez definicji, puste komórki w wierszach
+  z ID, FR bez kryterium akceptacji (w wersji roboczej także bez źródła), user story bez scenariusza
+  Given-When-Then, placeholdery i komentarze szablonu, angielskie nazwy statusów. Uwagi: FR bez scenariusza
+  lub testu (`UNCOVERED`), test bez wymagania (`ORPHAN`), luki w numeracji, powtórzone scenariusze, za długie
+  streszczenie, wypełniacze, sformułowania bagatelizujące i objętość ponad limit. Skill uruchamia go przed
+  oddaniem dokumentu, a executor pozwala na to orkiestratorowi, analitykowi i verifierowi (tylko odczyt).
+
 ---
 
 ## [1.10.0] — 2026-12-16

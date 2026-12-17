@@ -182,6 +182,10 @@ skill pyta, czy przyjąć ją jako założenie. Założenia trafiają do rozdzia
 akceptacja dokumentu w całości je zatwierdza. Klient akceptuje wtedy jeden dokument, a realizacja może ruszyć.
 Tematy bez propozycji zostają w „Kwestiach do wyjaśnienia” i akceptacja ich nie obejmuje.
 
+**Przegląd gotowego dokumentu:** skill najpierw spisuje model procesu (ścieżki, stan obecny i docelowy),
+potem oddaje jedną listę ustaleń i poprawia ją w jednej partii. Po 2 rundach zatrzymuje się i pyta Cię
+o decyzję, zamiast poprawiać bez końca. Na diagramie procesu podpis mówi, czy to stan obecny, czy docelowy.
+
 **Wariant bez pytań:** `AUTO: Przygotuj PT ...` - skill przyjmuje rekomendacje i oddaje na końcu rejestr decyzji AUTO
 do potwierdzenia.
 

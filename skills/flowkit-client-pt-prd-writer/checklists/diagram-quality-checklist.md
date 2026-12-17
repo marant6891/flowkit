@@ -10,6 +10,8 @@
 - [ ] Każdy element i połączenie na obrazie ma źródło `SRC-NNN`.
 - [ ] Obraz nie zawiera słów „do potwierdzenia”, „do ustalenia” ani elementów niepewnych.
 - [ ] Nie dodano systemów, mechanizmów, ról ani kierunków spoza źródeł.
+- [ ] Diagram procesu pokazuje jeden stan, a podpis zaczyna się od „Stan obecny:” albo „Stan docelowy:”. Propozycja rozwiązania nie występuje na diagramie stanu obecnego.
+- [ ] Każda ścieżka z tabeli ścieżek (warunek, krok, wynik, `plik:linia`) jest na diagramie albo w uwagach jako pominięta z powodem; różnie obsługiwanych ścieżek nie połączono bez analizy.
 - [ ] Niewiadome są opisane w „Uwagach do rysunku” pod grafiką i mają pozycję w „Tematach do wyjaśnienia”.
 - [ ] Każdy węzeł występuje w tekście dokumentu pod tą samą nazwą, a etykiety połączeń, grup, ról i atrybutów wynikają z dokumentu.
 - [ ] Makieta ekranu: elementy istniejące i sekcje pochodzą ze zrzutu (etykiety jak na ekranie), nowe i zmienione wskazują wymaganie z dokumentu, miejsce nowego elementu ma pochodzenie (`marked`, `described`, `proposed`), a propozycja ma w podpisie „Propozycja układu do akceptacji”.

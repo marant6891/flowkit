@@ -3,6 +3,14 @@
 Skill zawsze ocenia, czy procesy, przepływy i relacje opisane w dokumencie warto pokazać graficznie.
 Diagram powstaje, gdy poprawia zrozumienie. Jakość dokumentu ma pierwszeństwo przed liczbą diagramów.
 
+Spis treści:
+- [Obowiązkowy przegląd tematów](#obowiązkowy-przegląd-tematów)
+- [Kiedy nie dodawać diagramu](#kiedy-nie-dodawać-diagramu)
+- [Proces: stan obecny i docelowy, wszystkie ścieżki](#proces-stan-obecny-i-docelowy-wszystkie-ścieżki)
+- [Makieta ekranu (`screen-mockup`)](#makieta-ekranu-screen-mockup)
+- [Plan diagramów](#plan-diagramów)
+- [Limity czytelności](#limity-czytelności)
+
 ## Obowiązkowy przegląd tematów
 
 Przed pisaniem dokumentu znajdź w materiałach poniższe tematy. Dla każdego znalezionego tematu zapisz decyzję w planie diagramów.
@@ -40,6 +48,25 @@ Rezygnację z diagramu uzasadnij w planie jednym z powodów:
 Gdy główna struktura jest potwierdzona, a brakuje szczegółu, narysuj tylko potwierdzone elementy, a brak opisz w uwagach pod rysunkiem z `OPEN-NNN`. Niewiadome nigdy nie trafiają na obraz.
 
 Dokument, w którym żaden temat nie spełnia kryteriów, poprawnie pozostaje bez diagramów.
+
+## Proces: stan obecny i docelowy, wszystkie ścieżki
+
+Diagram procesu (`flowchart`, `swimlane`, `sequence`, `state-machine`, `user-journey`) pokazuje **jeden stan**:
+
+| Stan | Co pokazuje | Źródło | Podpis zaczyna się od |
+|---|---|---|---|
+| Obecny | Co system robi dziś | Kod lub dokumentacja obecnego działania | „Stan obecny:” |
+| Docelowy | Co system będzie robić po zmianie | Wymagania, decyzje użytkownika, przyjęte założenia | „Stan docelowy:” |
+
+- Propozycja rozwiązania (nowy krok, nowa kolejność sprawdzeń), której źródła nie potwierdzają jako decyzji,
+  należy tylko do stanu docelowego, jako założenie albo kwestia do wyjaśnienia. Nigdy nie trafia do stanu obecnego.
+- Gdy zmiana dotyczy procesu, a różnicy nie da się opisać jednym zdaniem, narysuj dwa diagramy: obecny i docelowy.
+- **Tabela ścieżek przed rysowaniem.** Dla procesu z kodu spisz w planie diagramów każde rozgałęzienie:
+  warunek, następny krok, wynik i `plik:linia`. Każda ścieżka z tabeli jest na diagramie albo w uwagach
+  pod rysunkiem jako pominięta, z powodem. Krok wykonywany w kilku gałęziach (np. sprawdzenie kolejki
+  po dopasowaniu i bez dopasowania) rysuj w każdej z nich.
+- Dwóch ścieżek obsługiwanych różnym kodem nie łącz w jedną, dopóki nie przeanalizujesz obu. Bez analizy
+  narysuj je osobno albo zapisz różnicę jako kwestię do wyjaśnienia.
 
 ## Makieta ekranu (`screen-mockup`)
 

@@ -8,6 +8,12 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Dodano
 
+- **Przegląd PT/PRD bez pętli poprawek (`flowkit-client-pt-prd-writer` 3.11)**: przed poprawkami skill spisuje raz
+  model procesu (tabela ścieżek, stan obecny i docelowy). Kończy przegląd jedną listą ustaleń i sprawdza tylko
+  poprawione miejsca. Po 2 rundach zatrzymuje się i pyta użytkownika. Diagram procesu pokazuje jeden stan
+  („Stan obecny:” albo „Stan docelowy:”), a propozycja rozwiązania nie trafia na diagram stanu obecnego.
+  Orkiestrator: `DOC-AUDIT:` po poprawce sprawdza tylko wcześniejsze błędy i zmienione sekcje, bez trzeciej rundy.
+
 - **Założenia realizacji w PT/PRD (`flowkit-client-pt-prd-writer` 3.10)**: gdy dokument ma elementy do potwierdzenia,
   powstaje rozdział „Założenia realizacji” z klauzulą akceptacji. Akceptacja dokumentu w całości zatwierdza założenia,
   więc realizacja może ruszyć bez osobnego potwierdzania każdego punktu. Kwestie bez propozycji zostają w „Kwestiach

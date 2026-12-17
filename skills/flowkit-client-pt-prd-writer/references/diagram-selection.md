@@ -70,9 +70,10 @@ Diagram procesu (`flowchart`, `swimlane`, `sequence`, `state-machine`, `user-jou
 
 ## Makieta ekranu (`screen-mockup`)
 
-Makieta to szkic fragmentu ekranu wokół zmiany, nie projekt graficzny. Powstaje tylko ze zrzutu obecnego
-ekranu dostarczonego przez użytkownika. Bez zrzutu makiety nie ma: brak zapisz jako `OPEN-NNN`
-(„Brak zrzutu ekranu …”). Nie rysuj ekranu z pamięci, z nazw pól w kodzie ani z opisu samego wymagania.
+Makieta to szkic fragmentu ekranu wokół zmiany, nie projekt graficzny. Podstawą jest zrzut obecnego ekranu
+od użytkownika (`screen.basis: screenshot`, domyślnie). Bez zrzutu zapisz brak jako `OPEN-NNN` („Brak zrzutu
+ekranu …”). Na prośbę użytkownika możesz wtedy narysować [szkic z kodu](#szkic-z-kodu-bez-zrzutu). Nie rysuj
+ekranu z pamięci ani z opisu samego wymagania.
 
 1. **Zrzut to źródło.** Dodaj go do rejestru źródeł (`SRC-NNN`, nazwa ekranu i data). Etykiety elementów
    istniejących przepisz dokładnie jak na zrzucie. Pomiń elementy, których nie da się odczytać.
@@ -114,8 +115,25 @@ Makieta zależy od materiałów, o które łatwo zapomnieć. Dlatego pytasz o ni
    wymaga zrzutu.
 4. **Etap 4.** Pokaż użytkownikowi listę znalezionych grafik i zapytaj, czy użyć ich w rozwiązaniu. Brak
    zrzutu przy zmianie ekranu zapisz jako `OPEN-NNN` („Brak zrzutu ekranu …”) i podaj, czego brakuje do makiety.
-5. **Grafiki na makiecie** pochodzą tylko ze zrzutu. Grafiki z repozytorium wymień w tekście dokumentu
-   nazwą biznesową („flagi języków”), a w wersji roboczej także ścieżką.
+5. **Grafiki na makiecie:** na zrzucie są już widoczne. W szkicu z kodu osadzasz pliki z repozytorium
+   kontrolką `image`. W tekście dokumentu nazywaj je po biznesowemu („flagi języków”), a w wersji roboczej podaj też ścieżkę.
+
+### Szkic z kodu (bez zrzutu)
+
+Gdy zrzutu nie ma, a użytkownik prosi o makietę, odczytaj ekran z kodu widoku (layout XML, szablon HTML,
+komponent). Szkic pokazuje układ i grafiki aplikacji, ale nie wygląd ekranu: kolory, rozmiary i odstępy są umowne.
+
+- Model ma `screen.basis: code` i `screen.code` z listą plików widoku. Podpis zawiera „Szkic na podstawie kodu
+  ekranu”, a ten sam napis jest na rysunku. Zrzutu (`screen.image`) w szkicu nie ma.
+- Elementy istniejące mają źródło w kodzie (`SRC-NNN`). Etykiety bierz z tekstów aplikacji (np. `strings.xml`),
+  nie z identyfikatorów (`edittext_username`). Elementy niewidoczne (`visibility="gone"`) pomiń.
+- Grafiki z repozytorium (logo, flagi, ikony) pokazuj kontrolką `type: image` z `file` (PNG, ścieżka względem
+  modelu). Skopiuj pliki do folderu dokumentu, aby dokument nie zależał od repozytorium. `show_label: false`
+  ukrywa podpis grafiki (np. logo). Bez pliku kontrolka jest ramką z nazwą.
+- Sekcja, której nazwy nie ma na ekranie, ma pusty `label`: nie wymyślaj nazw sekcji. Sekcja tylko z przycisków
+  i grafik (np. pasek flag) może mieć do 6 kolumn.
+- Zasady elementów nowych i zmienionych (`status`, `requirement`, `placement`) są takie same jak na zrzucie.
+- Gdy zrzut się pojawi, zastąp szkic makietą na zrzucie.
 
 ### Makieta na zrzucie (domyślna, gdy zrzut jest w PNG)
 

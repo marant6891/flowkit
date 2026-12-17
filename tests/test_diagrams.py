@@ -350,6 +350,65 @@ class TestScreenMockupOnImage(unittest.TestCase):
         self.assertEqual(core.validate_model(core.load_model(copy)), [])
 
 
+class TestScreenMockupFromCode(unittest.TestCase):
+    """Szkic z kodu: makieta bez zrzutu, odczytana z plików widoku, z grafikami z zasobów aplikacji."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        tiny_png(self.tmp / "lg_pl.png", width=64, height=64)
+
+    def model(self):
+        model = deepcopy(fixture("D-08"))
+        model["_dir"] = str(self.tmp)
+        model["screen"].update({"basis": "code", "code": ["res/layout/activity_login.xml"]})
+        model["caption"] += ". " + core.CODE_SKETCH_TEXT
+        group = model["groups"][0]["id"]
+        model["groups"].append({"id": "flagi", "label": "", "columns": 6, "source": "SRC-001"})
+        model["nodes"].append({"id": "pl", "label": "PL", "type": "image", "file": "lg_pl.png", "group": "flagi",
+                               "status": "changed", "requirement": "FR-008", "source": "SRC-001"})
+        self.assertTrue(group)
+        return model
+
+    def test_code_sketch_is_valid_and_embeds_graphics(self):
+        model = self.model()
+        self.assertEqual(core.validate_model(model), [])
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        svg = canvas.to_svg(model)
+        self.assertIn("data:image/png;base64,", svg)
+        self.assertIn(core.CODE_SKETCH_TEXT, svg)
+
+    def test_code_sketch_needs_caption_and_code_files(self):
+        model = self.model()
+        model["caption"] = "Ekran logowania"
+        model["screen"].pop("code")
+        errors = " ".join(core.validate_model(model))
+        self.assertIn(core.CODE_SKETCH_TEXT, errors)
+        self.assertIn("screen.code", errors)
+
+    def test_code_sketch_rejects_screenshot_and_bad_basis(self):
+        model = self.model()
+        model["screen"]["image"] = "lg_pl.png"
+        self.assertIn("basis: screenshot", " ".join(core.validate_model(model)))
+        model = self.model()
+        model["screen"]["basis"] = "pamięć"
+        self.assertIn("screenshot albo code", " ".join(core.validate_model(model)))
+
+    def test_missing_graphic_and_unnamed_section_on_screenshot_basis(self):
+        model = self.model()
+        model["nodes"][-1]["file"] = "brak.png"
+        self.assertIn("brak.png", " ".join(core.validate_model(model)))
+        model = deepcopy(fixture("D-08"))
+        model["groups"][0]["label"] = ""
+        self.assertIn("brak 'label'", " ".join(core.validate_model(model)))
+
+    def test_six_columns_only_for_buttons_and_graphics(self):
+        model = self.model()
+        model["groups"][0]["columns"] = 6
+        self.assertIn("1-3", " ".join(core.validate_model(model)))
+
+
 class TestMarkdownIntegration(unittest.TestCase):
 
     def setUp(self):

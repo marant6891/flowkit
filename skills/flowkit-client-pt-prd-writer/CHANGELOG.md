@@ -1,5 +1,12 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.15 (17.12.2026)
+
+- **Szkic z kodu (makieta bez zrzutu):** `screen.basis: code` i `screen.code` z plikami widoku. Na prośbę użytkownika, gdy zrzutu nie ma, makieta powstaje z kodu ekranu (layout XML, szablon, komponent). Podpis i rysunek zawierają „Szkic na podstawie kodu ekranu”. Etykiety pochodzą z tekstów aplikacji, a nie z identyfikatorów. Sekcja bez nazwy na ekranie ma pusty `label`, a sekcja z samych przycisków i grafik może mieć do 6 kolumn.
+- **Kontrolka `image`:** osadza w makiecie bez zrzutu grafikę z zasobów aplikacji (PNG z `file`, `height`, `show_label: false` bez podpisu), np. logo i flagi. Kopia modelu w katalogu wyjściowym ma przeliczone ścieżki grafik.
+- Plakietka „Zmiana · FR-NNN” w wąskiej komórce łamie się na dwa wiersze; tekst plakietki przesunięty o 1 px, bo pogrubione „Z” wychodziło poza element w kontroli po wyrenderowaniu.
+- Powód: test prośby o makietę ekranu logowania bez zrzutu. Zasada „tylko ze zrzutu” była wyłącznie w instrukcji, a silnik przyjmował szkic oparty na kodzie bez żadnego oznaczenia.
+
 ## 3.14 (17.12.2026)
 
 - **Czysta metryczka i streszczenie zarządcze w wersji dla klienta:** bez odwołań K-NN i Z-NN, bez „Do ustalenia” i bez zdania „Kwestie wymagające decyzji opisano w rozdziale …” (wcześniej dozwolonego). Nieznane pole metryczki to „Do wskazania”. Streszczenie opisuje rozwiązanie, a kwestie zaczynają się dopiero w treści dokumentu. `check_client_version.py` zgłasza takie odwołania od początku dokumentu do końca streszczenia. Powód: czytelnik zarządczy zaczynał lekturę od listy niewiadomych.

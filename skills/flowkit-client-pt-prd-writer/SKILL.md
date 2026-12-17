@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.14"
+version: "3.15"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -327,8 +327,8 @@ Rozdziały końcowe (założenia realizacji i kwestie do wyjaśnienia) nie wlicz
    z typem albo „Bez diagramu” z powodem. Gdy temat spełnia kryterium, domyślną decyzją jest diagram.
    Lista, tabela i pojedyncza informacja pozostają w tekście.
 2. **Przygotuj model** każdego diagramu na podstawie [wzoru](./templates/diagram-model.yaml); makietę ekranu
-   na podstawie [wzoru makiety](./templates/screen-mockup-model.yaml), tylko ze zrzutu ekranu od użytkownika
-   i według [zasad makiety](./references/diagram-selection.md#makieta-ekranu-screen-mockup). Każdy
+   według [wzoru makiety](./templates/screen-mockup-model.yaml): ze zrzutu ekranu, a bez zrzutu na prośbę jako szkic
+   z kodu widoku, według [zasad makiety](./references/diagram-selection.md#makieta-ekranu-screen-mockup). Każdy
    element na obrazie musi być potwierdzony źródłem `SRC-NNN`. Niewiadomych i założeń nie rysuj: opisz je
    w polu `remarks`, które trafia do tekstu „Uwagi do rysunku” pod grafiką. Nie zgaduj elementów,
    kierunków ani mechanizmów. Wyjątek: w makiecie nowy element w miejscu zaproponowanym przez autora

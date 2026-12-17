@@ -25,6 +25,7 @@ from diagram_core import (  # noqa: E402
     LAYERED_TYPES, MATRIX_TYPES, MOCKUP_TYPES, PROPOSAL_TEXT, SEQUENCE_TYPES, TIMELINE_TYPES, TYPE_LABELS,
     UNCERTAIN_RE, ModelError, block_width, build_theme, image_size, is_proposal, load_model, marked_elements,
     mockup_badge, screen_frame, screen_image, snap, text_width, validate_model, wrap,
+    CODE_SKETCH_TEXT, node_image, screen_basis,
 )
 
 MAX_WIDTH = 860          # powyżej tej szerokości tekst w Wordzie (A4) staje się nieczytelny
@@ -694,7 +695,7 @@ def layout_matrix(c: Canvas, model: dict, _gap: int) -> None:
 MOCK_W, MOCK_PAD, MOCK_BAR, CONTROL_H, FS_BADGE = 640, 20, 36, 32, 11
 
 
-def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float) -> float:
+def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float, model: dict | None = None) -> float:
     """Rysuje jeden element makiety w komórce (x, y, w) i zwraca jej wysokość."""
     t = c.t
     marked = node.get("status", "existing") != "existing"
@@ -702,7 +703,30 @@ def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float) -> float:
     ctype = node.get("type", "text-field")
     label = wrap(node["label"], FS_SUB, w, True)
     label_h = len(label) * LINE_SUB
-    if ctype == "checkbox":
+    if ctype == "image":
+        # Grafika z zasobów aplikacji (np. flaga, logo) z podpisem; bez pliku: ramka z nazwą.
+        path = node_image(model or {}, node)
+        img_h = int(node.get("height") or 44)
+        if path is not None:
+            iw, ih = image_size(path)
+            img_w = min(w, iw * img_h / ih)
+            data = base64.b64encode(path.read_bytes()).decode("ascii")
+            c.raw(f'<image href="data:image/png;base64,{data}" x="{x:g}" y="{y:g}" width="{img_w:g}" '
+                  f'height="{img_h:g}" preserveAspectRatio="xMinYMid meet"/>', layer="text")
+        else:
+            img_w = w
+            c.rect(x, y, w, img_h, rx=4, fill=t["paper2"], stroke=t["rule"], width=1, dash="5 4")
+        if marked:
+            c.rect(x - 4, y - 4, img_w + 8, img_h + 8, rx=6, fill="none", stroke=stroke, width=width)
+        # show_label: false - grafika bez podpisu (np. logo); 'label' zostaje w tekście alternatywnym.
+        lines = wrap(node["label"], FS_SUB, max(img_w, 60), True) if node.get("show_label", True) else []
+        box = (x, y, w, img_h + 6 + len(lines) * LINE_SUB + 22 * marked)
+        if lines:
+            c.text(lines, x, y + img_h + 18, FS_SUB, fill=t["muted"], owner=node["id"], box=box, kind="node",
+                   line_h=LINE_SUB)
+        c.nodes.append({"id": node["id"], "x": x, "y": y, "w": img_w, "h": img_h, "group": node.get("group")})
+        body_bottom = y + img_h + 6 + len(lines) * LINE_SUB
+    elif ctype == "checkbox":
         lines = wrap(node["label"], FS_SUB, w - 26, True)
         height = max(20, len(lines) * LINE_SUB + 4)
         box = (x, y, w, height + 22 * marked)
@@ -756,9 +780,13 @@ def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float) -> float:
                        box=(cx, top, col_w, head_h), kind="node", line_h=LINE_SUB)
         body_bottom = top + control_h
     if marked:
-        c.text(mockup_badge(node), x, body_bottom + 16, FS_BADGE, weight=700, fill=t["accent"], owner=node["id"],
-               box=box, kind="node", spacing="0.3")
-        return body_bottom + 22 - y
+        # W wąskiej komórce (np. pasek flag) plakietka łamie się na dwa wiersze.
+        badge = wrap(mockup_badge(node), FS_BADGE, w, True)
+        extra = (len(badge) - 1) * LINE_SUB
+        # +1 px: pogrubiona pierwsza litera (np. „Z”) ma ujemny odstęp z lewej i wychodziła poza element.
+        c.text(badge, x + 1, body_bottom + 16, FS_BADGE, weight=700, fill=t["accent"], owner=node["id"],
+               box=(x, body_bottom, w, 22 + extra), kind="node", spacing="0.3", line_h=LINE_SUB)
+        return body_bottom + 22 + extra - y
     return body_bottom - y
 
 
@@ -907,6 +935,9 @@ def layout_screen_mockup(c: Canvas, model: dict, gap: int) -> None:
     if is_proposal(model):
         c.text(PROPOSAL_TEXT, MOCK_PAD, y + 12, FS_SUB, weight=700, fill=t["accent"], kind="note")
         y += 24
+    if screen_basis(model) == "code":
+        c.text(CODE_SKETCH_TEXT, MOCK_PAD, y + 12, FS_SUB, weight=600, fill=t["muted"], kind="note")
+        y += 24
     by_group: dict = {}
     for node in model["nodes"]:
         by_group.setdefault(node.get("group"), []).append(node)
@@ -915,18 +946,22 @@ def layout_screen_mockup(c: Canvas, model: dict, gap: int) -> None:
         if not nodes:
             continue
         top = y + 8
-        c.text(wrap(group["label"], FS_SUB, inner, True)[0], MOCK_PAD, top + 12, FS_SUB, weight=700,
-               fill=t["muted"], kind="group", spacing="0.4")
-        c.path(f"M{MOCK_PAD:g} {top + 20:g} H{MOCK_W - MOCK_PAD:g}", stroke=t["rule"], layer="back")
+        if str(group.get("label") or "").strip():
+            c.text(wrap(group["label"], FS_SUB, inner, True)[0], MOCK_PAD, top + 12, FS_SUB, weight=700,
+                   fill=t["muted"], kind="group", spacing="0.4")
+            c.path(f"M{MOCK_PAD:g} {top + 20:g} H{MOCK_W - MOCK_PAD:g}", stroke=t["rule"], layer="back")
+            head = 32
+        else:
+            head = 8  # sekcja bez nazwy na ekranie (szkic z kodu): tylko odstęp
         cols = group.get("columns", 2)
         cell_w = (inner - (cols - 1) * col_gap) / cols
-        row_y, col, row_h = top + 32, 0, 0.0
+        row_y, col, row_h = top + head, 0, 0.0
         for node in nodes:
             span = min(int(node.get("span") or (cols if node.get("type") == "table" else 1)), cols)
             if col + span > cols:
                 row_y, col, row_h = row_y + row_h + 16, 0, 0.0
             x = MOCK_PAD + col * (cell_w + col_gap)
-            height = _mock_control(c, node, x, row_y, cell_w * span + col_gap * (span - 1))
+            height = _mock_control(c, node, x, row_y, cell_w * span + col_gap * (span - 1), model)
             row_h = max(row_h, height)
             col += span
         bottom = row_y + row_h
@@ -1107,6 +1142,15 @@ def generate(path: Path, out: Path, mode: str, brand: dict | None) -> list[str]:
             text = target.read_text(encoding="utf-8")
             text = re.sub(r"(?m)^(\s*image:\s*).*$", lambda m: f'{m.group(1)}"{relative}"', text, count=1)
             target.write_text(text, encoding="utf-8")
+        for node in model.get("nodes") or []:
+            source = node_image(model, node)
+            if source is not None and not Path(str(node["file"])).is_absolute():
+                # Grafiki kontrolek 'image' też muszą wskazywać te same pliki z kopii modelu.
+                relative = Path(os.path.relpath(source.resolve(), target.parent.resolve())).as_posix()
+                text = target.read_text(encoding="utf-8")
+                text = re.sub(rf"(file:\s*)[\"']?{re.escape(str(node['file']))}[\"']?",
+                              lambda m: f'{m.group(1)}"{relative}"', text, count=1)
+                target.write_text(text, encoding="utf-8")
     return []
 
 

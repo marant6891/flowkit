@@ -35,7 +35,7 @@ TYPE_LABELS = {
 }
 
 # Makieta ekranu: kontrolki, status elementu i pochodzenie miejsca nowego elementu.
-CONTROL_TYPES = {"text-field", "select", "date", "checkbox", "button", "table", "label"}
+CONTROL_TYPES = {"text-field", "select", "date", "checkbox", "button", "table", "label", "image"}
 # Tylko w makiecie na zrzucie (screen.image): karta z wykresem lub listą i okno modalne.
 IMAGE_CONTROL_TYPES = {"card", "modal"}
 CHART_PLACEHOLDERS = {"bar", "hbar", "doughnut", "none"}
@@ -43,6 +43,11 @@ BUTTON_VARIANTS = {"primary", "secondary"}
 ELEMENT_STATUSES = {"existing", "new", "changed"}
 PLACEMENTS = {"marked": "SRC", "described": "SRC", "proposed": "ASSUMPTION"}
 PROPOSAL_TEXT = "Propozycja układu do akceptacji"
+# Podstawa makiety: zrzut ekranu (domyślnie) albo kod widoku, gdy zrzutu nie ma (szkic z kodu).
+SCREEN_BASES = {"screenshot", "code"}
+CODE_SKETCH_TEXT = "Szkic na podstawie kodu ekranu"
+# Sekcja złożona wyłącznie z przycisków i grafik (np. pasek flag) może mieć do 6 kolumn.
+COMPACT_TYPES = {"button", "image"}
 REQUIREMENT_RE = re.compile(r"^[A-Z]{1,6}-\d{1,4}$")
 MOCKUP_BADGES = {"new": "Nowe", "changed": "Zmiana"}
 
@@ -116,6 +121,18 @@ def screen_image(model: dict) -> Path | None:
     if not screen.get("image"):
         return None
     return Path(model.get("_dir") or ".") / str(screen["image"])
+
+
+def screen_basis(model: dict) -> str:
+    screen = model.get("screen") if isinstance(model.get("screen"), dict) else {}
+    return str(screen.get("basis") or "screenshot")
+
+
+def node_image(model: dict, node: dict) -> Path | None:
+    """Plik grafiki kontrolki 'image' (PNG z zasobów aplikacji) albo None."""
+    if node.get("type") != "image" or not node.get("file"):
+        return None
+    return Path(model.get("_dir") or ".") / str(node["file"])
 
 
 def image_size(path: Path) -> tuple[int, int]:
@@ -356,14 +373,38 @@ def _validate_mockup(model: dict, errors: list[str]) -> None:
     if model.get("connections"):
         errors.append("makieta nie ma połączeń ('connections' musi być puste)")
     image = screen_image(model)
+    basis = screen_basis(model)
+    if basis not in SCREEN_BASES:
+        errors.append("makieta: 'screen.basis' musi mieć wartość screenshot albo code")
+    if basis == "code":
+        if image is not None:
+            errors.append("szkic z kodu nie ma 'screen.image': ze zrzutem użyj basis: screenshot")
+        if not (screen or {}).get("code"):
+            errors.append("szkic z kodu wymaga 'screen.code' (pliki widoku, z których odczytano ekran)")
+        if CODE_SKETCH_TEXT.casefold() not in str(model.get("caption") or "").casefold():
+            errors.append(f"szkic z kodu: podpis ('caption') musi zawierać „{CODE_SKETCH_TEXT}”")
+    for node in model.get("nodes") or []:
+        if node.get("type") == "image":
+            if image is not None:
+                errors.append(f"element '{node.get('id')}': 'image' tylko w makiecie bez zrzutu (grafika jest na zrzucie)")
+            path = node_image(model, node)
+            if path is not None:
+                try:
+                    image_size(path)
+                except (OSError, ValueError) as exc:
+                    errors.append(f"element '{node.get('id')}': grafika '{node['file']}': {exc}")
     if image is not None:
         _validate_screen_image(model, image, errors)
     elif not model.get("groups"):
         errors.append("makieta wymaga listy 'groups' (sekcje ekranu)")
     for group in model.get("groups") or []:
+        members = [n for n in model.get("nodes") or [] if n.get("group") == group.get("id")]
+        limit = 6 if members and all(n.get("type") in COMPACT_TYPES for n in members) else 3
         columns = group.get("columns", 2)
-        if not isinstance(columns, int) or not 1 <= columns <= 3:
-            errors.append(f"sekcja '{group.get('id')}': 'columns' musi być liczbą 1-3")
+        if not isinstance(columns, int) or not 1 <= columns <= limit:
+            errors.append(f"sekcja '{group.get('id')}': 'columns' musi być liczbą 1-{limit}")
+        if not str(group.get("label") or "").strip() and basis != "code":
+            errors.append(f"sekcja '{group.get('id')}': brak 'label' (nazwa sekcji jak na zrzucie)")
     proposed = False
     for node in model.get("nodes") or []:
         where = f"element '{node.get('id')}'"
@@ -415,6 +456,7 @@ def visible_texts(model: dict) -> list[str]:
     if model.get("type") in MOCKUP_TYPES:
         texts += [mockup_badge(n) for n in model.get("nodes") or []]
         texts += [PROPOSAL_TEXT] if is_proposal(model) else []
+        texts += [CODE_SKETCH_TEXT] if screen_basis(model) == "code" else []
     for node in model.get("nodes") or []:
         texts += [node.get("label"), node.get("sublabel"), node.get("date")]
         texts += [str(a) for a in node.get("attributes") or []]

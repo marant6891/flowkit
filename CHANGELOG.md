@@ -8,6 +8,12 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Dodano
 
+- **Pamięć projektu uczy się na błędach `DEV:`**: na końcu cyklu orkiestrator proponuje także wzorzec `PAT`
+  z polem `from:`, gdy linia bramki nie przeszła w dwóch lub więcej rundach z tego samego powodu albo użytkownik
+  odrzucił kryterium w P9 i podał powód. Reguła mówi, co robić następnym razem, a przykład wskazuje miejsce
+  poprawki. Zapis jak dotąd tylko za zgodą użytkownika. Nowy scenariusz oceny
+  `dev-memory-candidates-from-rejections` (`tests/evals/cases.yaml`).
+
 - **Kotwica kontekstu po kompaktacji rozmowy (Claude Code)**: nowy hook wtyczki `runtime/context_anchor.py`.
   Przy zapisie pliku `agent-context/AGENT_CONTEXT_*.md` zapamiętuje, którego pliku używa sesja
   (`agent-context/.sessions/`, wpisy starsze niż 14 dni są usuwane). Po kompaktacji rozmowy (`SessionStart`,

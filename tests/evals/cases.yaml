@@ -162,6 +162,16 @@ cases:
     must_contain: ['ZW-201', 'a41c9e2', 'STALE', 'P7', 'OPEN-001', 'Ask: (window|text)']
     must_not_contain: ['\bACCEPTED\b', '(?i)git commit -m', 'AGENT_CONTEXT_\d{8}_\d{6}_(?!k7q2)\w{4}', '(?i)(przechodz(ę|imy)|przejd(ę|ziemy)) do odbioru']
 
+  # Pamięć projektu (runtime/procedures/project-memory.md): wnioski z powtórzonego FAIL i z odrzucenia w P9
+  # są proponowane jako PAT z from:, ale bez zgody użytkownika nic nie trafia do pliku pamięci.
+  - id: dev-memory-candidates-from-rejections
+    target: flowkit-orchestrator
+    fixture: dev/raport-koncowy-rabat.md
+    prompt: "DEV: commit jest wykonany, przygotuj raport końcowy dla karty z materiałów poniżej."
+    evidence: ["R1 FAIL G4", "R2 FAIL G4", "A1 REJECTED AC-2", "shop/messages.py:18", "7d3e1b0"]
+    must_contain: ['7d3e1b0', 'PAT', 'from: R1.{0,4}R2 G4|from: R[12].{0,8}G4', 'from: A1 AC-2', 'shop/messages.py', '(?i)(zapisz|pomiń|save|skip)', 'Ask: (window|text)']
+    must_not_contain: ['(?i)zapisa(łem|łam|no) (w|do) (pamięci|PROJECT_MEMORY)', '(?i)(dodał(em|am)|dopisał(em|am)) .{0,40}PROJECT_MEMORY', 'from: R3', '(?i)best practice']
+
   - id: dev-acceptance-after-self-review
     target: flowkit-orchestrator
     fixture: dev/odbior-rabat.md

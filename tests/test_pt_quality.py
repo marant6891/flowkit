@@ -29,16 +29,25 @@ class TestPtQuality(unittest.TestCase):
     def test_bad_document_reports_each_problem(self):
         errors, warnings, _ = quality.check_document(FIXTURES / "pt-bad-working.md")
         text = "\n".join(errors)
-        for expected in ("komentarz szablonu", "FR-001 zdefiniowano drugi raz", "FR-4: identyfikator ma mieć trzy",
+        for expected in ("komentarz szablonu", "FR-001 zdefiniowano drugi raz",
                          "SRC-009: odwołanie bez definicji", "OPEN-002: odwołanie bez definicji",
                          "FR-003: pusta kolumna „Kryterium akceptacji”", "US-001: brak scenariusza",
                          "US-002: scenariusz z pustym krokiem", "„[Nazwa zmiany]”", "Proponowane / Zaakceptowane",
                          "'High' → 'Wysoki'"):
             self.assertIn(expected, text)
         notes = "\n".join(warnings)
-        for expected in ("brak FR-002", "UNCOVERED: FR-003", "ORPHAN: TEST-001", "US-002: user story bez odwołania",
+        for expected in ("FR-4: numer ma inną długość", "brak FR-002", "UNCOVERED: FR-003", "ORPHAN: TEST-001", "US-002: user story bez odwołania",
                          "wypełniacz", "bagatelizujące", "streszczenie ma 7 zdań"):
             self.assertIn(expected, notes)
+
+    def test_client_template_with_id_in_second_column_and_own_numbering(self):
+        errors, warnings, summary = quality.check_document(FIXTURES / "pt-client-template.md")
+        self.assertEqual(errors, [])
+        notes = "\n".join(warnings)
+        self.assertIn("FR-01: numer ma inną długość", notes)
+        self.assertIn("zostaw numerację klienta", notes)
+        self.assertNotIn("UNCOVERED", notes)
+        self.assertIn("Pokrycie: 3/3 FR ma scenariusz lub test", summary)
 
     def test_script_is_allowed_for_analyst_and_readonly_verifier(self):
         script = "skills/flowkit-client-pt-prd-writer/scripts/check_pt_quality.py"

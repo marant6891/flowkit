@@ -6,7 +6,7 @@ Skrypt tylko czyta plik. Błąd (FAIL) trzeba poprawić przed oddaniem dokumentu
 uzasadnij w odpowiedzi; brak pokrycia testem zostaje luką albo staje się OPEN-NNN, bez dopisywania powiązań.
 
 Błędy (FAIL):
-  - identyfikator w złym formacie (FR-1, FR-0001; K-NN i Z-NN mają dwie cyfry) albo zdefiniowany dwa razy;
+  - identyfikator zdefiniowany dwa razy;
   - odwołanie do identyfikatora, którego dokument nie definiuje (np. OPEN-004 w treści bez wiersza w tabeli);
   - pusta komórka w wierszu z identyfikatorem (zamiast niej „Brak danych”, „Do wskazania” albo OPEN);
   - FR bez kryterium akceptacji, a w wersji roboczej także bez źródła;
@@ -14,10 +14,14 @@ Błędy (FAIL):
   - placeholder lub komentarz szablonu, angielska nazwa statusu w tabeli (check_status_labels.py).
 Uwagi (WARN):
   - FR bez scenariusza lub testu (UNCOVERED), test bez wymagania (ORPHAN), user story bez FR;
+  - numer o innej długości niż NNN (K-NN i Z-NN: NN): w istniejącym dokumencie numeracja klienta zostaje;
   - luka w numeracji, powtórzony scenariusz, OPEN lub założenie poza sekcją końcową;
   - streszczenie dłuższe niż 5 zdań, kontekst dłuższy niż akapit, tabela z mniej niż 3 wierszami
     (poza metryczką, historią zmian, źródłami, tematami do wyjaśnienia i scenariuszami Given-When-Then);
   - wypełniacze i sformułowania bagatelizujące, objętość ponad tabelę z Etapu 5 SKILL.md.
+
+Kolumnę z identyfikatorami skrypt rozpoznaje po nagłówku (ID, Identyfikator, Nr, Numer, Kod), także gdy nie jest
+pierwsza, np. w szablonie klienta z kolumną „Lp.”.
 
 Tryb `auto` (domyślny) rozpoznaje wersję roboczą po oznaczeniach SRC-NNN; w pozostałych przypadkach
 przyjmuje wersję dla klienta. Kody wyjścia: 0 = brak błędów, 1 = są błędy, 3 = brak python-docx.
@@ -37,7 +41,7 @@ WORKING_PREFIXES = ("FR", "NFR", "US", "AC", "TEST", "RISK", "OPEN", "ASSUMPTION
                     "DATA", "REC", "SRC")
 CLIENT_PREFIXES = ("K", "Z")
 ID_RE = re.compile(r"(?<![\w-])(" + "|".join(WORKING_PREFIXES + CLIENT_PREFIXES) + r")-(\d+)(?![\w])")
-ID_HEADER = re.compile(r"^(id|identyfikator|nr\.?|numer|kod)$", re.I)
+ID_HEADER = re.compile(r"^(?:id|identyfikator|nr\.?|numer|kod)(?:\s+\w+)?$", re.I)
 LEADING_ID = re.compile(r"^\s*(?:[-*•]\s+|\d+[.)]\s+)?(?:\*\*|__)?\s*(" + "|".join(WORKING_PREFIXES + CLIENT_PREFIXES)
                         + r")-(\d+)\b")
 SOURCES_LINE = re.compile(r"^\s*(?:\*\*)?Źródła:", re.I)
@@ -79,6 +83,7 @@ class Definition:
     table: Table | None = None
     cells: list[str] | None = None
     index: int = 0
+    id_col: int = 0
 
 
 def clean(cell: str) -> str:
@@ -201,6 +206,11 @@ def template_placeholders() -> set[str]:
     return found
 
 
+def id_column(table: Table) -> int | None:
+    """Kolumna z identyfikatorami: pierwsza, której nagłówek to ID, Identyfikator, Nr, Numer albo Kod."""
+    return next((i for i, header in enumerate(table.header) if ID_HEADER.match(clean(header))), None)
+
+
 def column(table: Table, *names: str) -> int | None:
     for index, header in enumerate(table.header):
         value = clean(header).casefold()
@@ -229,13 +239,14 @@ def collect_definitions(elements) -> list[Definition]:
     found = []
     for element in elements:
         if isinstance(element, Table):
-            if not element.header or not ID_HEADER.match(clean(element.header[0])):
+            col = id_column(element)
+            if col is None:
                 continue
             for index, (where, cells) in enumerate(element.rows):
-                match = ID_RE.fullmatch(clean(cells[0])) if cells else None
+                match = ID_RE.fullmatch(clean(cells[col])) if col < len(cells) else None
                 if match:
                     found.append(Definition(match.group(0), where, " | ".join(cells), element.section, element,
-                                            cells, index))
+                                            cells, index, col))
         elif SOURCES_LINE.match(element.text):
             for match in ID_RE.finditer(element.text):
                 if match.group(1) == "SRC":
@@ -255,16 +266,17 @@ def check_ids(elements, definitions, fail, warn) -> None:
             fail(definition.where, f"{definition.ident} zdefiniowano drugi raz (pierwszy raz: {seen[definition.ident]})")
         else:
             seen[definition.ident] = definition.where
-    reported = set()
+    reported, format_reported = set(), set()
     for where, text, _ in texts(elements):
         for match in ID_RE.finditer(text):
             prefix, digits = match.groups()
             ident = match.group(0)
             expected = (2, 3) if prefix in CLIENT_PREFIXES else (3,)
-            if len(digits) not in expected and ident not in reported:
-                fail(where, f"{ident}: identyfikator ma mieć {'dwie' if expected[0] == 2 else 'trzy'} cyfry")
-                reported.add(ident)
-            elif ident not in seen and ident not in reported:
+            if len(digits) not in expected and ident not in format_reported:
+                warn(where, f"{ident}: numer ma inną długość niż {'NN' if expected[0] == 2 else 'NNN'}; w istniejącym "
+                            "dokumencie zostaw numerację klienta, w nowym użyj formatu FlowKit")
+                format_reported.add(ident)
+            if ident not in seen and ident not in reported:
                 fail(where, f"{ident}: odwołanie bez definicji (brak wiersza tabeli, nagłówka lub punktu z tym ID)")
                 reported.add(ident)
     by_prefix: dict[str, set[int]] = {}
@@ -288,7 +300,9 @@ def check_rows(definitions, working: bool, fail) -> None:
                     fail(definition.where, f"{definition.ident}: brak źródła (SRC-NNN albo plik:linia)")
             continue
         table, cells = definition.table, definition.cells or []
-        for index, header in enumerate(table.header[1:], 1):
+        for index, header in enumerate(table.header):
+            if index == definition.id_col:
+                continue
             if index >= len(cells) or not clean(cells[index]):
                 fail(definition.where, f"{definition.ident}: pusta kolumna „{clean(header)}”")
         if definition.ident.startswith("FR-"):
@@ -354,6 +368,7 @@ def check_coverage(elements, definitions, warn) -> str:
     if not requirements:
         return "Pokrycie: brak wymagań FR"
     covering: list[str] = [d.text for d in tests]
+    test_section = False
     current_story = None
     for element in elements:
         if isinstance(element, Para):
@@ -367,12 +382,13 @@ def check_coverage(elements, definitions, warn) -> str:
         else:
             if current_story or in_section(element.section, r"test|odbi[oó]r|macierz|śledzeni"):
                 covering.extend(" | ".join(cells) for _, cells in element.rows)
+                test_section = test_section or not current_story
     for definition in definitions:
         if definition.ident.startswith("FR-"):
             covering.extend(definition.text for us in re.findall(r"\bUS-\d+", definition.text) if us in stories)
     joined = "\n".join(covering)
     uncovered = [fr for fr in requirements if not re.search(rf"(?<![\w-]){fr}(?!\d)", joined)]
-    if not tests and not stories:
+    if not tests and not stories and not test_section:
         return f"Pokrycie: {len(requirements)} FR, dokument nie ma scenariuszy ani testów"
     for fr in uncovered:
         warn("-", f"UNCOVERED: {fr} bez scenariusza lub testu")
@@ -421,8 +437,9 @@ def check_style(elements, fail, warn) -> None:
         if isinstance(element, Table):
             first = clean(element.header[0]).casefold() if element.header else ""
             rows = [r for _, r in element.rows if r is not element.header]
-            prefix = ID_RE.fullmatch(clean(rows[0][0])).group(1) if rows and rows[0] and ID_RE.fullmatch(
-                clean(rows[0][0])) else ""
+            col = id_column(element)
+            match = ID_RE.fullmatch(clean(rows[0][col])) if rows and col is not None and col < len(rows[0]) else None
+            prefix = match.group(1) if match else ""
             scenarios = any(GIVEN.search(h) for h in element.header)
             exempt = scenarios or first in ("pole", "wersja") or prefix in ("SRC", "OPEN", "ASSUMPTION", "K", "Z") \
                 or in_section(element.section, r"historia|metryczk")

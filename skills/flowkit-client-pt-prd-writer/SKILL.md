@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.10"
+version: "3.11"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -334,12 +334,29 @@ Zasady pisania:
    z `--mode final`. **Wersja dla klienta:** także `--mode final`, a niewiadome dotyczące diagramu trafiają
    do sekcji „Kwestie do wyjaśnienia”. Uwagi pod rysunkiem mogą zawierać tylko neutralne sformułowania zaakceptowane przez użytkownika.
 
+# Przegląd dokumentu bez pętli poprawek
+
+Dotyczy Etapu 6 i prośby o przegląd gotowego dokumentu. Pętla „poprawka → audyt → nowa poprawka” zwykle oznacza,
+że nie ustalono jednego modelu tego, co dokument opisuje. Dlatego:
+
+1. **Najpierw model, potem poprawki.** Zanim cokolwiek zmienisz, spisz raz model opisywanego procesu: tabelę
+   ścieżek (warunek, krok, wynik, źródło) oraz podział na stan obecny (z kodu lub dokumentacji) i docelowy
+   (wymagania, decyzje, założenia). Zasady: [diagram-selection.md](./references/diagram-selection.md#proces-stan-obecny-i-docelowy-wszystkie-ścieżki).
+   Gdy źródła nie rozstrzygają, która ścieżka lub kolejność obowiązuje, zapytaj użytkownika, zanim poprawisz.
+2. **Jedna lista ustaleń.** Przegląd kończy się pełną listą ustaleń z ważnością (błąd, uwaga). Poprawiaj je
+   jedną partią, nie po jednym z nowym audytem po każdej poprawce.
+3. **Kontrola po poprawkach jest wąska.** Sprawdź tylko ustalenia z listy i zmienione fragmenty. Nowe uwagi
+   spoza nich zapisz na liście; nie otwieraj nimi kolejnej rundy.
+4. **Najwyżej 2 rundy.** Po drugiej rundzie z błędami albo gdy poprawka przywraca stan sprzed wcześniejszej
+   poprawki, zatrzymaj się. Pokaż użytkownikowi model procesu, pozostałe ustalenia i pytania. Trzeciej
+   rundy nie zaczynaj bez jego decyzji, także w trybach `AUTO` i `FAST`.
+
 # Etap 6: Weryfikacja przed oddaniem
 
 Najpierw wykonaj **krytyczny przegląd** dokumentu z perspektywy osoby, która ma go podważyć: przypadki
 brzegowe, sprzeczności, wymagania niesprawdzalne, niejawne założenia, treści wykraczające poza źródła,
 sformułowania bagatelizujące pracochłonność oraz zgodność sekcji technicznych z wybranym profilem stylu.
-Znalezione braki popraw albo zapisz jako `OPEN-NNN`.
+Znalezione braki popraw albo zapisz jako `OPEN-NNN`, według zasad „Przeglądu dokumentu bez pętli poprawek”.
 
 W wersji dla klienta uruchom `${CLAUDE_SKILL_DIR}/scripts/check_client_version.py <dokument> --mode client`,
 a w trybie końcowym z `--mode final`; wynik musi być `PASS`.

@@ -1,5 +1,10 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.11 (17.12.2026)
+
+- **Przegląd dokumentu bez pętli poprawek:** nowy rozdział w `SKILL.md`. Przed poprawkami skill spisuje raz model procesu (tabela ścieżek, stan obecny i docelowy), kończy przegląd jedną listą ustaleń, poprawia ją jedną partią i sprawdza tylko poprawione miejsca. Po 2 rundach albo gdy poprawka cofa wcześniejszą, zatrzymuje się i pyta użytkownika, także w `AUTO` i `FAST`.
+- **Diagram procesu: jeden stan i wszystkie ścieżki** (`references/diagram-selection.md`, checklista diagramów): podpis „Stan obecny:” albo „Stan docelowy:”, propozycja rozwiązania nigdy na diagramie stanu obecnego, tabela ścieżek z `plik:linia` przed rysowaniem, krok wspólny dla kilku gałęzi rysowany w każdej z nich, różnie obsługiwane ścieżki nie łączone bez analizy.
+
 ## 3.10 (17.12.2026)
 
 - **Rozdział „Założenia realizacji” z klauzulą akceptacji:** gdy dokument ma elementy do potwierdzenia, przed „Kwestiami do wyjaśnienia” jest rozdział z założeniami Z-NN. Pod nagłówkiem stoi klauzula: akceptacja dokumentu w całości zatwierdza założenia, więc można rozpocząć realizację bez osobnego potwierdzania każdego punktu. Założeniem zostaje tylko element z propozycją z materiałów albo od użytkownika; reszta to kwestie K-NN, których akceptacja nie obejmuje. Klauzula jest też w szablonie zapasowym i skróconym; w trybie końcowym rozdział powstaje, gdy szablon go przewiduje albo użytkownik się zgodzi.

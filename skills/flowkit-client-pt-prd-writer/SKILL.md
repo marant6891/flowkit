@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.13"
+version: "3.14"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -428,8 +428,8 @@ w jednej sekcji na końcu dokumentu.
    „Integracje”, „Swagger”, „Model danych”) oraz przykłady komunikatów. Tam endpointy, pola i kody
    odpowiedzi są treścią dokumentu. `check_client_version.py` zgłasza takie elementy poza tymi sekcjami.
 2. **Brakująca informacja w treści** to krótkie odwołanie do punktu na końcu: „Do ustalenia (K-03)”.
-   W tabeli - tylko w komórce, której dotyczy luka. Streszczenie zarządcze i podsumowania nie zawierają
-   odwołań; wolno w nich jedno zdanie: „Kwestie wymagające decyzji opisano w rozdziale <numer>.”
+   W tabeli - tylko w komórce, której dotyczy luka. Metryczka i streszczenie zarządcze są czyste: bez K-NN, Z-NN,
+   „Do ustalenia” i zdań o kwestiach (nieznane pole metryczki: „Do wskazania”). Streszczenie opisuje rozwiązanie.
    Element, który bez brakującej informacji nie ma sensu, opisz tylko w sekcji końcowej.
 3. **Sekcja końcowa „Kwestie do wyjaśnienia”** - ostatni rozdział dokumentu (albo sekcja szablonu
    przeznaczona na otwarte tematy), w języku klienta, bez wewnętrznych identyfikatorów:

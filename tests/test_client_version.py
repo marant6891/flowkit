@@ -59,6 +59,20 @@ class TestAssumptionsSection(unittest.TestCase):
         self.assertEqual(self.check(text, "final"), [])
         self.assertTrue(self.check(text.replace(CLAUSE, "Założenia:"), "final"))
 
+    def test_summary_and_header_stay_clean(self):
+        base = FIXTURE.read_text(encoding="utf-8")
+        title = base.splitlines()[0]
+        summary = title + "\n\n| Pole | Wartość |\n|---|---|\n| Klient | {meta} |\n\n## Streszczenie zarządcze\n\nZmiana dotyczy rozliczeń.{extra}\n"
+        self.assertEqual(self.check(base.replace(title, summary.format(meta="Do wskazania", extra=""), 1)), [])
+        cases = [("Do wskazania", " Kwestie wymagające decyzji opisano w rozdziale 3."),
+                 ("Do wskazania", " Okres rozliczeń: do ustalenia (K-01)."),
+                 ("Do wskazania", " Rozliczenia są miesięczne (założenie Z-01)."),
+                 ("Zamawiający (K-01)", "")]
+        for meta, extra in cases:
+            with self.subTest(meta=meta, extra=extra):
+                issues = self.check(base.replace(title, summary.format(meta=meta, extra=extra), 1))
+                self.assertTrue(any("streszczeniu" in issue for issue in issues), issues)
+
     def test_skill_templates_carry_the_clause(self):
         skill = ROOT / "skills" / "flowkit-client-pt-prd-writer"
         for name in ("SKILL.md", "templates/client-pt-prd-template.md",

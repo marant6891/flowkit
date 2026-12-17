@@ -42,7 +42,7 @@ Oznaczenia w dokumencie: `SRC-NNN` - informacja potwierdzona źródłem;
 ## 1. Streszczenie zarządcze
 
 [Najwyżej 5 zdań, pisane na końcu, tylko z treści dokumentu: problem, co się zmienia,
-efekt dla klienta, kluczowe ryzyka i decyzje oczekujące.]
+efekt dla klienta, kluczowe ryzyka. W wersji dla klienta bez odwołań do kwestii i założeń.]
 
 ## 2. Kontekst i cel zmiany
 

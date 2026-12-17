@@ -159,6 +159,32 @@ def split_questions(blocks: list[Block], heading_text: str | None) -> tuple[list
     return blocks[:start] + blocks[end:], blocks[start:end]
 
 
+SUMMARY_HEADING = re.compile(r"streszczenie|executive summary|podsumowanie zarządcze", re.I)
+SUMMARY_FORBIDDEN = [
+    (QUESTION_REF, "odwołanie do kwestii"),
+    (ASSUMPTION_REF, "odwołanie do założenia"),
+    (re.compile(r"\bdo ustalenia\b", re.I), "luka"),
+    (re.compile(r"\bkwesti\w*\s+(?:wymagaj\w*\s+decyzji|do\s+wyjaśnienia|otwart\w*)", re.I), "zdanie o kwestiach"),
+]
+
+
+def front_issues(blocks: list[Block]) -> list[str]:
+    """Metryczka i streszczenie zarządcze bez odwołań do kwestii i założeń (wersja dla klienta)."""
+    start = next((i for i, b in enumerate(blocks) if b.heading and SUMMARY_HEADING.search(b.text)), None)
+    if start is None:
+        return []
+    level = blocks[start].heading
+    end = next((i for i in range(start + 1, len(blocks)) if 0 < blocks[i].heading <= level), len(blocks))
+    issues = []
+    for block in blocks[:end]:
+        for pattern, label in SUMMARY_FORBIDDEN:
+            match = pattern.search(block.text)
+            if match:
+                issues.append(f"{block.where}: {label} „{match.group(0)}” w metryczce lub streszczeniu "
+                              "(ta część ma być czysta; nieznane pole: „Do wskazania”)")
+    return issues
+
+
 def find_issues(path: Path, mode: str = "client", heading_text: str | None = None,
                 assumptions: bool = True) -> list[str]:
     blocks = docx_blocks(path) if path.suffix.lower() in (".docx", ".dotx") else markdown_blocks(path)
@@ -193,6 +219,7 @@ def find_issues(path: Path, mode: str = "client", heading_text: str | None = Non
                     issues.append(f"{block.where}: odwołanie {ref} bez punktu w sekcji wątpliwości")
         if assumptions:
             issues += assumption_coverage(blocks, defined)
+        issues += front_issues(blocks)
     issues.extend(assumption_issues(blocks))
     return issues
 

@@ -64,7 +64,7 @@
 
 ## G. Wersja dla klienta (domyślna; pomijaj tylko w trybie roboczym lub końcowym)
 - [ ] Treść, tabele, streszczenie i podsumowania nie zawierają oznaczeń źródeł, identyfikatorów roboczych, „DO POTWIERDZENIA”, „Brak danych”, interpretacji ani kolumn „Źródło”.
-- [ ] Brakujące informacje w treści to wyłącznie odwołania „Do ustalenia (K-NN)”; streszczenie i podsumowania nie mają odwołań.
+- [ ] Brakujące informacje w treści to wyłącznie odwołania „Do ustalenia (K-NN)”; metryczka i streszczenie zarządcze nie mają odwołań K-NN/Z-NN, „Do ustalenia” ani zdań o kwestiach.
 - [ ] Ostatni rozdział „Kwestie do wyjaśnienia” zawiera każdą kwestię K-NN w języku klienta, bez wewnętrznych obaw i identyfikatorów.
 - [ ] Rozdział „Założenia realizacji” przed kwestiami ma klauzulę, że akceptacja dokumentu w całości zatwierdza założenia. Każda kwestia K-NN ma założenie Z-NN (zdanie oznajmujące) albo wpis „Nie wpływa na realizację”. Założenia są konkretne, spójne z wymaganiami, scenariuszami i testami, a razem dają działającą całość (chyba że użytkownik z tego zrezygnował).
 - [ ] Rejestr pochodzenia z mapowaniem K-NN ↔ OPEN-NNN i Z-NN ↔ ASSUMPTION-NNN oddano poza dokumentem.

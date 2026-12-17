@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.9"
+version: "3.10"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -406,15 +406,36 @@ w jednej sekcji na końcu dokumentu.
    |---|---|---|---|---|
    | K-01 | Model rozliczeń | Rozdział 6, FR-003 | Czy obsługiwać rozliczenia miesięczne, roczne czy oba warianty | Zamawiający |
 
-   „Kto decyduje” wpisuj tylko ze źródła; bez źródła wpisz „Do wskazania”. Przyjęte założenia wypisz
-   w podsekcji „Przyjęte założenia do potwierdzenia” (numeracja Z-01, Z-02…) z pytaniem o potwierdzenie.
-   Wewnętrzne obawy, ryzyka relacji z klientem i uwagi o jakości materiałów nie trafiają do dokumentu.
+   „Kto decyduje” wpisuj tylko ze źródła; bez źródła wpisz „Do wskazania”. Przyjęte założenia trafiają
+   do rozdziału z pkt 3a. Wewnętrzne obawy, ryzyka relacji z klientem i uwagi o jakości materiałów nie
+   trafiają do dokumentu.
+
+   3a. **Rozdział „Założenia realizacji”** - gdy dokument ma choć jeden element do potwierdzenia, przed
+   rozdziałem „Kwestie do wyjaśnienia” (albo w sekcji szablonu na założenia) jest rozdział z założeniami.
+   Dzięki niemu akceptacja dokumentu w całości wystarcza do rozpoczęcia realizacji.
+   - **Co staje się założeniem (Z-NN):** element do potwierdzenia, dla którego jest propozycja
+     z materiałów albo od użytkownika (`ASSUMPTION-NNN`, w tym `ASSUMPTION-NNN (AUTO)`). W Etapie 4
+     przy każdym pytaniu z „Propozycją domyślną” zapytaj, czy przyjąć ją jako założenie realizacji.
+     Element bez propozycji zostaje kwestią K-NN; nie wymyślaj założenia, żeby zamknąć lukę.
+   - **Forma:** tabela `Nr | Założenie | Czego dotyczy` (Z-01, Z-02…). Założenie to zdanie oznajmujące
+     o tym, jak rozwiązanie zostanie zrealizowane („Rozliczenia obsługują wyłącznie okres miesięczny.”),
+     nie pytanie. W treści możesz odesłać do założenia: „(założenie Z-02)”.
+   - **Klauzula akceptacji** - akapit bezpośrednio pod nagłówkiem rozdziału:
+
+     > Akceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie
+     > zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu. Zmiana założenia po
+     > akceptacji wymaga aktualizacji dokumentu i może wpłynąć na zakres lub termin realizacji.
+
+     Gdy dokument ma też kwestie K-NN, dodaj zdanie: „Akceptacja nie obejmuje kwestii z rozdziału
+     <numer>: elementy, których dotyczą, wymagają decyzji przed ich realizacją.” Gdy szablon lub umowa
+     klienta mają własną klauzulę akceptacji, użyj jej brzmienia.
+   - Rozdział nie zmienia statusu dokumentu: status „Zaakceptowany” nadaje tylko użytkownik.
 4. **Treść nadal wyłącznie ze źródeł.** Pochodzenie każdej informacji prowadź w **rejestrze pochodzenia**
    poza dokumentem (`<nazwa-dokumentu>-rejestr-pochodzenia.md`): sekcja → źródła `SRC-NNN`, mapowanie
    K-NN ↔ OPEN-NNN i Z-NN ↔ ASSUMPTION-NNN. Zasady 1, 3, 6 i 7 obowiązują bez zmian.
 5. **Struktura:** szablon użytkownika ma pierwszeństwo; sekcję końcową dołącz jako ostatni rozdział
    w stylu szablonu. Szablon zapasowy: sekcje „Materiały źródłowe” i „Założenia i tematy do wyjaśnienia”
-   zastępuje sekcja z pkt 3.
+   zastępują rozdziały z pkt 3a i 3.
 6. **Diagramy:** generuj z `--mode final`; wątpliwości dotyczące diagramu przenieś do sekcji końcowej
    zamiast „Uwag do rysunku”.
 7. **Kontrola:** uruchom `${CLAUDE_SKILL_DIR}/scripts/check_client_version.py <dokument> --mode client`

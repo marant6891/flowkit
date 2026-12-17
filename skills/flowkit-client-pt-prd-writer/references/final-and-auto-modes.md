@@ -35,6 +35,10 @@ użyj szablonu zapasowego z tymi samymi regułami.
    - (d) neutralne sformułowanie w języku klienta, bez identyfikatorów
      (np. „Do ustalenia z Zamawiającym przed rozpoczęciem prac”).
 
+   Założenia zatwierdzone w (b) wpisz w treść jako ustalenia. Gdy klient ma je jeszcze zatwierdzić,
+   a szablon ma sekcję na założenia albo użytkownik zgodzi się ją dodać, użyj rozdziału „Założenia
+   realizacji” z klauzulą akceptacji (`SKILL.md`, tryb „Wersja dla klienta”, pkt 3a).
+
    Nigdy nie wypełniaj luki samodzielnie „typową” treścią. Jeśli użytkownik
    każe generować bez odpowiedzi, zastosuj (d), a gdy element bez tej
    informacji nie ma sensu - (c), i wypisz te miejsca pod dokumentem.
@@ -56,7 +60,7 @@ zatrzymywania się, a każde pytanie rozstrzyga swoją rekomendacją:
    merytorycznej: zasady 1, 3, 6 i 7 obowiązują bez zmian.
 3. Plan sekcji i plan diagramów z Etapu 4 realizuj w wersji rekomendowanej (diagram tam, gdzie spełnia
    kryterium).
-4. Domyślnie oddaj **Wersję dla klienta** (status dokumentu: „Roboczy” lub zgodnie z szablonem): luki i założenia trafiają do sekcji „Kwestie do wyjaśnienia” (K-NN, Z-NN), a rejestr pochodzenia powstaje poza dokumentem. W trybie końcowym bez dopisków luki rozstrzygaj według pkt 4 tego trybu: (d) neutralne sformułowanie, a gdy element bez informacji nie ma sensu - (c) pominięcie. W trybie roboczym (tylko na prośbę) zostaw `OPEN-NNN` i `ASSUMPTION-NNN (AUTO)` w treści.
+4. Domyślnie oddaj **Wersję dla klienta** (status dokumentu: „Roboczy” lub zgodnie z szablonem): założenia trafiają do rozdziału „Założenia realizacji” (Z-NN) z klauzulą akceptacji, a luki do sekcji „Kwestie do wyjaśnienia” (K-NN), a rejestr pochodzenia powstaje poza dokumentem. W trybie końcowym bez dopisków luki rozstrzygaj według pkt 4 tego trybu: (d) neutralne sformułowanie, a gdy element bez informacji nie ma sensu - (c) pominięcie. W trybie roboczym (tylko na prośbę) zostaw `OPEN-NNN` i `ASSUMPTION-NNN (AUTO)` w treści.
 5. Zapis: jeśli jest szablon, `md-to-docx` z `--template` lub `--reference-doc`; potem Etap 6 w całości.
 6. Zatrzymaj się tylko, gdy: brak materiałów źródłowych, szablon wspomniany, ale niedostępny, polecenie
    zostało odrzucone dwa razy, albo działanie wymaga zgody (usunięcie plików, wysyłka, publikacja).

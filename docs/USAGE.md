@@ -177,6 +177,11 @@ Wariant pełny, z diagramem przepływu i sekwencji integracji.
 4. Pod wynikiem: lista luk pokrycia (wymagania bez testów), przyjęte założenia i - po orkiestratorze - wynik
    niezależnego audytu `DOC-AUDIT:` (źródła, sprzeczności `CONTRADICTION-NNN`, styl).
 
+**Założenia realizacji:** gdy coś wymaga potwierdzenia, a masz propozycję (np. „tylko rozliczenia miesięczne”),
+skill pyta, czy przyjąć ją jako założenie. Założenia trafiają do rozdziału „Założenia realizacji” z klauzulą:
+akceptacja dokumentu w całości je zatwierdza. Klient akceptuje wtedy jeden dokument, a realizacja może ruszyć.
+Tematy bez propozycji zostają w „Kwestiach do wyjaśnienia” i akceptacja ich nie obejmuje.
+
 **Wariant bez pytań:** `AUTO: Przygotuj PT ...` - skill przyjmuje rekomendacje i oddaje na końcu rejestr decyzji AUTO
 do potwierdzenia.
 

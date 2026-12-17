@@ -8,6 +8,11 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Dodano
 
+- **Założenia realizacji w PT/PRD (`flowkit-client-pt-prd-writer` 3.10)**: gdy dokument ma elementy do potwierdzenia,
+  powstaje rozdział „Założenia realizacji” z klauzulą akceptacji. Akceptacja dokumentu w całości zatwierdza założenia,
+  więc realizacja może ruszyć bez osobnego potwierdzania każdego punktu. Kwestie bez propozycji zostają w „Kwestiach
+  do wyjaśnienia” i nie są objęte akceptacją. `check_client_version.py` sprawdza klauzulę i formę założeń.
+
 - **Styl naturalny bez znamion tekstu AI (`plain-check`, standard `plain-language.md`)**: nowe reguły NS-5 do NS-13
   dla tekstów po polsku i po angielsku, oparte na hasłach Wikipedii o wykrywaniu treści AI i „Signs of AI writing”.
   Błędy: pozostałości rozmowy z czatem („Oczywiście!”, „Mam nadzieję, że to pomoże”, „I hope this helps”)

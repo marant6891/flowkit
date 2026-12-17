@@ -8,6 +8,8 @@ kolumna „Źródło”), identyfikatorów roboczych (ASSUMPTION, OPEN, Q, REC),
 „Brak danych”, „Nie analizowano”, interpretacji ani placeholderów. Wątpliwości są wyłącznie w sekcji
 końcowej („Kwestie do wyjaśnienia”) jako K-01, K-02…; każde odwołanie (K-NN) w treści ma tam swój punkt.
 Tryb `final` (dokument końcowy bez dopisków): te same zakazy w całym dokumencie, bez odwołań K-NN.
+W obu trybach: gdy dokument ma założenia Z-01, Z-02…, ma też klauzulę, że akceptacja dokumentu w całości
+zatwierdza założenia do realizacji; założenie jest zdaniem oznajmującym, a każde odwołanie Z-NN ma swój punkt.
 
 Kody wyjścia: 0 = dokument czysty, 1 = znaleziono dopiski, 3 = brak python-docx dla pliku .docx.
 """
@@ -41,6 +43,9 @@ WORKING_MARKERS = (
 SOURCE_HEADER = re.compile(r"^\s*źródł[oa]\s*$", re.I)
 QUESTION_REF = re.compile(r"\bK-\d{2,3}\b")
 QUESTION_ITEM = re.compile(r"^\W*(K-\d{2,3})\b")
+ASSUMPTION_REF = re.compile(r"\bZ-\d{2,3}\b")
+ASSUMPTION_ITEM = re.compile(r"^\W*(Z-\d{2,3})\b\W*(.*)$")
+ACCEPTANCE_CLAUSE = re.compile(r"akceptacj\w*\b.{0,80}\bw całości|w całości\b.{0,80}\bakceptacj", re.I | re.S)
 
 
 class Block:
@@ -135,6 +140,33 @@ def find_issues(path: Path, mode: str = "client", heading_text: str | None = Non
             for ref in QUESTION_REF.findall(block.text):
                 if ref not in defined:
                     issues.append(f"{block.where}: odwołanie {ref} bez punktu w sekcji wątpliwości")
+    issues.extend(assumption_issues(blocks))
+    return issues
+
+
+def assumption_issues(blocks: list[Block]) -> list[str]:
+    """Założenia Z-NN: klauzula akceptacji, forma oznajmująca, odwołania z punktem."""
+    issues, defined, items = [], set(), []
+    for block in blocks:
+        first = block.cells[0] if block.cells else block.text
+        match = ASSUMPTION_ITEM.match(first)
+        if not match:
+            continue
+        defined.add(match.group(1))
+        statement = block.cells[1] if len(block.cells) > 1 else match.group(2)
+        items.append(block)
+        if statement.rstrip().endswith("?"):
+            issues.append(f"{block.where}: założenie {match.group(1)} jest pytaniem (zapisz jako ustalenie albo K-NN)")
+    if not items:
+        return issues
+    if not ACCEPTANCE_CLAUSE.search(" ".join(b.text for b in blocks if b not in items)):
+        issues.append(f"{items[0].where}: założenia bez klauzuli, że akceptacja dokumentu w całości je zatwierdza")
+    for block in blocks:
+        if block in items:
+            continue
+        for ref in ASSUMPTION_REF.findall(block.text):
+            if ref not in defined:
+                issues.append(f"{block.where}: odwołanie {ref} bez punktu w założeniach")
     return issues
 
 

@@ -734,6 +734,9 @@ def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float, model: di
         if path is not None:
             iw, ih = image_size(path)
             img_w = min(w, iw * img_h / ih)
+            if node.get("align") == "center":  # np. logo wyśrodkowane na ekranie
+                x += (w - img_w) / 2
+                w = img_w
             data = base64.b64encode(path.read_bytes()).decode("ascii")
             c.raw(f'<image href="data:image/png;base64,{data}" x="{x:g}" y="{y:g}" width="{img_w:g}" '
                   f'height="{img_h:g}" preserveAspectRatio="xMinYMid meet"/>', layer="text")

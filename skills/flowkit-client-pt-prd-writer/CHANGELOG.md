@@ -3,6 +3,7 @@
 ## 3.16 (17.12.2026)
 
 - **Szkic aplikacji mobilnej:** `screen.device: mobile` rysuje ekran w pionowej obudowie telefonu (pasek z kamerą, wskaźnik u dołu, proporcja co najmniej 1,7). Kolory z kodu aplikacji w `screen.style` (`page`, `primary`, `field`). Pole z podpowiedzią w środku (`hint: true`, jak `android:hint`) z ikoną z zasobów (`icon`, `icon_fill`), przycisk na całą szerokość (`stretch`) w kolorze głównym (`variant: primary`).
+- Grafika w szkicu może być wyśrodkowana (`align: center`, np. logo na ekranie logowania).
 - Kilka elementów jednej sekcji z tą samą zmianą dostaje jedną wspólną plakietkę pod sekcją, a uwaga walidatora o liczbie wyróżnień liczy takie elementy jako jedną zmianę.
 - Powód: szkic ekranu logowania aplikacji Android wyglądał jak okno aplikacji desktopowej, z etykietami nad polami zamiast podpowiedzi w polach i sześcioma powtórzonymi plakietkami.
 

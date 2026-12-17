@@ -411,6 +411,8 @@ def _validate_mockup(model: dict, errors: list[str]) -> None:
         if node.get("icon_fill") and not re.match(r"^#[0-9A-Fa-f]{6}$", str(node["icon_fill"])):
             errors.append(f"element '{node.get('id')}': 'icon_fill' musi być kolorem #RRGGBB")
         if node.get("type") == "image":
+            if node.get("align", "left") not in ("left", "center"):
+                errors.append(f"element '{node.get('id')}': 'align' musi mieć wartość left albo center")
             if image is not None:
                 errors.append(f"element '{node.get('id')}': 'image' tylko w makiecie bez zrzutu (grafika jest na zrzucie)")
             path = node_image(model, node)

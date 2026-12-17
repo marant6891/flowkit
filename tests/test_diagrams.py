@@ -425,6 +425,16 @@ class TestScreenMockupFromCode(unittest.TestCase):
         self.assertEqual(svg.count("Zmiana · FR-009"), 1)  # dwie flagi, jedna wspólna plakietka
         self.assertIn("#033789", svg)
 
+    def test_centered_graphic(self):
+        model = self.model()
+        model["nodes"][-1].update({"align": "center", "show_label": False})
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        image = next(n for n in canvas.nodes if n["id"] == "pl")
+        self.assertGreater(image["x"], gen.MOCK_PAD)
+        model["nodes"][-1]["align"] = "right"
+        self.assertIn("left albo center", " ".join(core.validate_model(model)))
+
     def test_device_and_icon_rules(self):
         model = self.model()
         model["screen"]["device"] = "zegarek"

@@ -8,6 +8,13 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Dodano
 
+- **Audyt bezpieczeństwa sprawdza konfigurację agentów AI (`flowkit-devops-security-audit` 1.1)**: nowy skrypt
+  `agent_config_check.py` czyta `.claude/settings*.json`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md` oraz agentów
+  i polecenia z `.claude/` w audytowanym repozytorium. Zgłasza tryb `bypassPermissions`, zgody na dowolne
+  polecenia, automatyczne włączanie serwerów MCP, hooki wysyłające dane przez sieć, serwery `npx`/`uvx` bez
+  przypiętej wersji, sekrety wpisane wprost (plik i linia, bez wartości), ukryte znaki Unicode i instrukcje
+  pomijania zgód. Tylko odczyt, bez sieci; executor pozwala na niego także verifierowi.
+
 - **Doctor sprawdza `agent-context/` projektu**: czy git pomija ten katalog oraz czy w plikach zadań, pamięci
   projektu i skryptach pomocniczych nie zostały sekrety (klucze prywatne, tokeny, hasła w przypisaniach, adresy
   z hasłem). Wynik podaje plik, linię i typ wzorca, nigdy wartość. Wartości zastępcze (`[UKRYTO]`, pseudonimy

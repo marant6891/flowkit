@@ -1,5 +1,17 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.18 (18.12.2026)
+
+- **Poprawka makiety lub diagramu w modelu:** prośba „popraw mockup” oznacza zmianę modelu `D-NN-*.yaml`, kontrolę z kodem widoku (szkic z kodu) i ponowne generowanie SVG, PNG i dokumentu. Skill nie edytuje PNG ani SVG. Opisano też, co zrobić, gdy modelu nie ma. Opis skilla obejmuje taką prośbę.
+- Powód: poproszony o poprawkę makiety agent próbował przerabiać obraz zamiast źródła, z którego obraz powstaje.
+- **Najpierw makieta bazowa, potem zmiana:** po dostarczeniu zrzutu skill sam tworzy makietę bazową zgodną z aplikacją (`nodes: []`), porównuje ją ze zrzutem i dopiero na niej dodaje nowy element.
+- **Nowa kolumna w tabeli ze zrzutu (`table-column`):** silnik rozsuwa tabelę i zwęża istniejące kolumny zamiast je zasłaniać. Nowa tabela (`table`) na zrzucie pokazuje swoje kolumny; wcześniej wyglądała jak zwykłe pole.
+- Powód: przy dodawaniu kolumny użytkownik musiał wielokrotnie prosić o makietę zgodną ze zrzutem, a silnik nie umiał wstawić kolumny.
+- `md-to-docx --reference-doc` zachowuje stronę tytułową szablonu; wcześniej usuwał ją bez ostrzeżenia.
+- **Dokument po recenzji:** skill czyta komentarze i śledzone zmiany z DOCX, ocenia zasadność każdego komentarza i po akceptacji użytkownika zapisuje poprawkę (śledzona zmiana) albo wyjaśnienie (odpowiedź w wątku).
+- Powód: `read-document` pomijał komentarze bez informacji, a nowe generowanie dokumentu je usuwało.
+- Rola executora podana wprost: bez agenta FlowKit `analyst`. Agent wpisywał zmyśloną rolę `technical-writer`.
+
 ## 3.17 (17.12.2026)
 
 - **Strona tytułowa bez szablonu:** dokument dla klienta bez szablonu Word konwertujesz z `md-to-docx --title-page`. Strona tytułowa powstaje z tytułu i metryczki, dalej jest spis treści (pole Worda, uzupełniane przy otwarciu) i stopka z numerem strony, bez stopki na stronie tytułowej.

@@ -73,7 +73,8 @@ Diagram procesu (`flowchart`, `swimlane`, `sequence`, `state-machine`, `user-jou
 Makieta to szkic fragmentu ekranu wokół zmiany, nie projekt graficzny. Podstawą jest zrzut obecnego ekranu
 od użytkownika (`screen.basis: screenshot`, domyślnie). Bez zrzutu zapisz brak jako `OPEN-NNN` („Brak zrzutu
 ekranu …”). Na prośbę użytkownika możesz wtedy narysować [szkic z kodu](#szkic-z-kodu-bez-zrzutu). Nie rysuj
-ekranu z pamięci ani z opisu samego wymagania.
+ekranu z pamięci ani z opisu samego wymagania. Gotową makietę poprawiasz w modelu YAML, nie na obrazie:
+[poprawka makiety](./diagram-engine.md#poprawka-makiety-lub-diagramu).
 
 1. **Zrzut to źródło.** Dodaj go do rejestru źródeł (`SRC-NNN`, nazwa ekranu i data). Etykiety elementów
    istniejących przepisz dokładnie jak na zrzucie. Pomiń elementy, których nie da się odczytać.
@@ -98,6 +99,24 @@ ekranu z pamięci ani z opisu samego wymagania.
 7. **Nowe okno lub ekran** (np. okno ustawień otwierane z istniejącego ekranu): makieta ma `screen.source`
    ze zrzutu ekranu, z którego okno się otwiera, a wszystkie jej elementy są propozycjami z pkt 6.
    Uwaga o liczbie wyróżnionych elementów jest wtedy oczekiwana: uzasadnij ją jednym zdaniem w odpowiedzi.
+
+### Kolejność: najpierw makieta bazowa, potem zmiana
+
+Zrzut ekranu i prośba o makietę ze zmianą (np. „dodaj kolumnę”) wystarczą do wykonania obu kroków od razu. Nie czekaj,
+aż użytkownik osobno poprosi o makietę bazową, i nie rysuj nowego elementu na ekranie wymyślonym od nowa.
+
+1. **Makieta bazowa.** Zapisz model z `screen.image`, `crop`, kolorami w `screen.style` i pustą listą `nodes: []`.
+   Wygeneruj ją do osobnego folderu (np. `output/diagrams-baza`), żeby nie trafiła do dokumentu.
+2. **Porównaj bazę ze zrzutem.** Obejrzyj PNG: wycinek pokazuje cały obszar zmiany (przy tabeli: wszystkie kolumny
+   i nagłówek), a etykiety są czytelne. Różnice popraw w modelu przed kolejnym krokiem.
+3. **Dodaj zmianę do tego samego modelu** i wygeneruj rysunek do `output/diagrams`. Poza nowym elementem i miejscem,
+   które mu ustępuje, ekran ma wyglądać jak w bazie.
+4. **Porównaj wynik z bazą**: nowy element nie zasłania istniejących, a jego kolory i wysokość wierszy pasują do aplikacji.
+
+Zapytaj tylko wtedy, gdy bez odpowiedzi nie da się narysować zmiany. Gdy nie wiadomo, gdzie ma być nowy element,
+zaproponuj miejsce (`placement: proposed`). Zrzut wklejony w rozmowie, którego nie ma jako pliku, i zrzut w innym
+formacie niż PNG: poproś raz o plik PNG. Gdy użytkownik go nie poda, narysuj bazę jako szkic z sekcjami: wszystkie
+widoczne elementy wokół zmiany z etykietami jak na zrzucie, a potem dodaj zmianę.
 
 ### Zrzut i grafiki: pytanie na starcie i inwentaryzacja
 
@@ -154,6 +173,11 @@ dla zrzutu w innym formacie albo na prośbę użytkownika.
   w `remarks`, że jest pokazany w skrócie.
 - Typy dodatkowe: `card` (karta jak na ekranie; `chart: bar|hbar|doughnut|none` to szary schemat bez
   danych, `menu: true` dodaje ikonę menu) i `modal` (okno). Przycisk ma `variant: primary|secondary`.
+- **Nowa kolumna w tabeli ze zrzutu:** `type: table-column`. Silnik rozsuwa tabelę w miejscu wstawienia i zwęża
+  istniejące kolumny, więc niczego nie zasłania. `table: [x, szerokość]` to położenie całej tabeli, a `box` to
+  `[x krawędzi wstawienia, góra tabeli, szerokość nowej kolumny, wysokość tabeli]`. `head` i `row` to wysokość
+  nagłówka i wiersza. Wszystko w pikselach wycinka, odczytane ze zrzutu. Komórki nowej kolumny są puste.
+  Nie rysuj kolumny przez `text-field`, `label` ani `table`: zasłoniłyby istniejące kolumny.
 - Nowe okno rysuj na przyciemnionym ekranie, z którego się otwiera (`screen.dim: true`). Elementy w nowym
   oknie lub nowej karcie nie dostają osobnych obwódek: oznaczenie kontenera wystarcza.
 - Zrzut trafia do dokumentu tak, jak go dostarczono. Gdy widać na nim dane, których klient nie powinien

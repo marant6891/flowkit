@@ -1,8 +1,8 @@
 # Obsługa plików .docx: odczyt, zapis i diagramy
 
 Spis treści: Krok 1: Wykrycie środowiska · Krok 2: Odczyt szablonu i materiałów · Krok 3: Zapis DOCX
-(w tym uzupełnianie szablonu z polami) · Krok 4: Weryfikacja wyniku · Tryb bezpieczny: Markdown ·
-Zasady sesji · Szybka instalacja.
+(w tym uzupełnianie szablonu z polami) · Krok 4: Weryfikacja wyniku.
+Dalsze części: Dokument po recenzji · Tryb bezpieczny: Markdown · Zasady sesji · Szybka instalacja.
 
 Instrukcja obowiązuje zawsze, gdy skill lub agent musi **odczytać lub wygenerować plik `.docx`/`.dotx`**.
 Agenci FlowKit uruchamiają polecenia wyłącznie przez lokalny executor:
@@ -13,6 +13,11 @@ python "<runtime>/flowkit_exec.py" --role <rola> -- <polecenie> [argumenty]
 
 `<runtime>` to `${CLAUDE_PLUGIN_ROOT}/runtime` (wtyczka), `~/.claude/flowkit/runtime` (Claude Code) albo
 `.github/flowkit/runtime` (VS Code). Listę poleceń dozwolonych dla roli pokazuje `-- help`.
+
+`<rola>` to rola agenta FlowKit, który wykonuje polecenie: `orchestrator`, `analyst`, `implementer`, `verifier`,
+`analyzer`, `diagnostics` albo `validator`. Gdy skill działa bez agenta FlowKit (główny czat, Copilot), użyj
+`analyst`. Innych ról nie ma: nie wymyślaj nazw takich jak `technical-writer`.
+
 Nie uruchamiaj `pandoc`, `pypandoc`, `python -c` ani własnych skryptów - executor je odrzuci.
 Do zapisu DOCX służy wbudowane polecenie `md-to-docx`.
 
@@ -45,7 +50,7 @@ i formatowania szablonu:
 # Szablon z treścią (strona tytułowa, metryczka, stałe akapity zostają); dokument trafia w miejsce akapitu [[FLOWKIT:TREŚĆ]]
 python "<runtime>/flowkit_exec.py" --role <rola> -- md-to-docx output/dokument.md output/dokument.docx --template szablon.dotx
 
-# Sam komplet stylów szablonu, bez jego treści
+# Szablon z przykładowymi rozdziałami: zostaje strona tytułowa i style, rozdziały szablonu znikają
 python "<runtime>/flowkit_exec.py" --role <rola> -- md-to-docx output/dokument.md output/dokument.docx --reference-doc szablon.dotx
 ```
 
@@ -58,12 +63,18 @@ Wynik zgłasza linię `Style szablonu: ...` - sprawdź, czy wskazuje style klien
 | Opcja | Działanie |
 |---|---|
 | `--template PLIK` | kopia szablonu z jego treścią; dokument w miejscu `[[FLOWKIT:TREŚĆ]]` (bez znacznika: na końcu) |
-| `--reference-doc PLIK` | kopia szablonu bez treści: komplet stylów, nagłówki, stopki, ustawienia stron |
+| `--reference-doc PLIK` | kopia szablonu bez jego rozdziałów: zostaje strona tytułowa z metryczką i spisem treści (wszystko przed pierwszym rozdziałem), style, nagłówki, stopki, ustawienia stron |
+| `--styles-only` | z `--reference-doc`: same style, bez strony tytułowej. Tylko na wyraźną prośbę użytkownika |
 | `--engine auto\|pandoc\|python-docx` | `auto`: z szablonem python-docx, bez szablonu Pandoc; `pandoc` przejmuje z szablonu tylko część stylów |
 | `--keep-images` | zachowuje wyrenderowane diagramy w `<wynik>_diagrams/` |
 | `--pdf` | podgląd PDF przez LibreOffice (`soffice`); bez LibreOffice status `NOT_RUN` |
 | `--title-page` | bez szablonu z treścią: strona tytułowa z tytułu `#` i metryczki (pierwsza tabela pod tytułem), spis treści i stopka z numerem strony (pierwsza strona bez stopki); nie łączy się z `--template` |
 | `--set POLE=WARTOŚĆ` | wypełnia pole szablonu (treść, tabele metryczki, nagłówki, stopki) z zachowaniem formatowania; powtarzalne, np. `--set "[TYTUŁ]=Analiza zmian" --set "[WERSJA]=1.0"` |
+
+**Strona tytułowa nie może zniknąć.** Gdy szablon lub aktualizowany dokument ją ma, wynik też ją ma. Sprawdź w wyniku
+linię `Strona tytułowa szablonu: zachowana` (przy `--reference-doc`), a ostrzeżenie o nierozpoznanej stronie tytułowej
+potraktuj jak błąd: użyj `--template` ze znacznikiem. Markdown zacznij wtedy od pierwszego rozdziału, bez tytułu
+`#` i metryczki: te wartości wpisz przez `--set`.
 
 **Dokument dla klienta bez szablonu:** konwertuj z `--title-page`. Dokument dostaje stronę tytułową z metryczką
 i spis treści, który Word uzupełnia przy otwarciu.
@@ -85,7 +96,7 @@ Kod wyjścia `3` oznacza brak silnika DOCX - przejdź do trybu Markdown.
 Po zapisie konwerter ponownie otwiera wynik i porównuje go ze źródłem: liczbę nagłówków, tabel i obrazów oraz
 nagłówki i stopki stron szablonu (`Kontrola DOCX: ... PASS/FAIL`). Kod wyjścia `4` oznacza, że dokument
 zapisano, ale kontrola nie przeszła. Nie oddawaj go bez sprawdzenia przyczyny. `python-docx` nie obsługuje
-w pełni pól (spis treści, odsyłacze), komentarzy, śledzenia zmian ani złożonych kształtów. Dokumenty krytyczne
+w pełni pól (spis treści, odsyłacze) ani złożonych kształtów. Dokumenty krytyczne
 sprawdź wizualnie w Word albo w podglądzie PDF.
 
 ### Uzupełnianie szablonu z polami do wypełnienia
@@ -102,6 +113,18 @@ python "<runtime>/flowkit_exec.py" --role <rola> -- read-document output/dokumen
 ```
 
 Sprawdź, czy nagłówki i tabele są kompletne, a diagramy osadzone (brak ostrzeżeń o pominiętych obrazach).
+
+## Dokument po recenzji: komentarze i śledzone zmiany
+
+`read-document` pokazuje tekst bez komentarzy i zgłasza, że są w pliku. Recenzję czyta `read-comments`, a odpowiedzi
+i poprawki zapisuje `answer-comments` w kopii tego samego dokumentu. Przebieg: `<runtime>/procedures/review-comments.md`.
+
+```bash
+python "<runtime>/flowkit_exec.py" --role <rola> -- read-comments recenzja.docx
+python "<runtime>/flowkit_exec.py" --role <rola> -- answer-comments recenzja.docx odpowiedzi.json wynik.docx
+```
+
+Dokumentu z recenzją nie generuj od nowa przez `md-to-docx`: zniknęłyby komentarze i zmiany recenzenta.
 
 ## Tryb bezpieczny: Markdown
 

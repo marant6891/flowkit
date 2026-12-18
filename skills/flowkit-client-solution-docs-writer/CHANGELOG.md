@@ -1,5 +1,12 @@
 # Historia zmian skilla flowkit-client-solution-docs-writer
 
+## 1.5 (18.12.2026)
+
+- **Strona tytułowa nie znika:** `md-to-docx --reference-doc` zachowuje stronę tytułową, metryczkę i spis treści szablonu, a usuwa tylko jego rozdziały. Bez szablonu skill konwertuje z `--title-page`. Nowy punkt checklisty.
+- Powód: `--reference-doc` usuwał całą treść szablonu bez ostrzeżenia, a dokument bez szablonu nie miał strony tytułowej.
+
+- **Dokument po recenzji:** odczyt komentarzy i śledzonych zmian z DOCX, ocena na podstawie kodu oraz poprawka albo wyjaśnienie dla każdego komentarza (`read-comments`, `answer-comments`).
+
 ## 1.4 (26.11.2026)
 
 - **Jakość dokumentacji technicznej i integracyjnej (`admin`/`tech`):** rozszerzono `references/help-structure.md` oraz `SKILL.md` o wymagane elementy i głębię dla dokumentacji technicznej/integracyjnej (kontrakty API, mapowanie komunikatów, przepływy end-to-end, model danych, pełne tabele konfiguracji z typem, wartością domyślną i skutkiem zmiany) oraz zakaz ogólnikowych sekcji-zaślepek.

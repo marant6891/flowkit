@@ -189,6 +189,12 @@ klienta (termin, budżet, osoby) nie zakłada. Rezygnacja z tej zasady: `check_c
 Wtedy dokument mówi wprost, że akceptacja nie obejmuje kwestii bez założenia, i skrypt sprawdza to zdanie.
 Elementy, których dotyczą takie kwestie, czekają na Twoją decyzję przed realizacją.
 
+**Dokument wrócił z recenzji z komentarzami:** podaj plik `.docx` i źródła, np. „Dokument wrócił z komentarzami:
+wynik/pt-recenzja.docx. Oceń każdy komentarz i przygotuj poprawkę albo wyjaśnienie”. Skill pokazuje tabelę: komentarz,
+ocena, dowód i propozycja. Po Twojej akceptacji zapisuje kopię dokumentu. Poprawki są w niej śledzonymi zmianami,
+a odpowiedzi trafiają do wątków komentarzy. Decyzje o zakresie, koszcie i terminie zostają po Twojej stronie. Nowych
+wierszy tabeli i rysunków skill nie doda w ten sposób: wskaże, co poprawić ręcznie.
+
 **Przegląd gotowego dokumentu:** skill najpierw spisuje model procesu (ścieżki, stan obecny i docelowy),
 potem oddaje jedną listę ustaleń i poprawia ją w jednej partii. Po 2 rundach zatrzymuje się i pyta Cię
 o decyzję, zamiast poprawiać bez końca. Na diagramie procesu podpis mówi, czy to stan obecny, czy docelowy.
@@ -209,6 +215,10 @@ Skill rysuje szkic fragmentu ekranu: etykiety ze zrzutu, nowe pole wyróżnione 
 zaproponować: rysunek ma wtedy dopisek „Propozycja układu do akceptacji”, a w wersji dla klienta pojawia się
 prośba o potwierdzenie.
 
+Ze zrzutu w PNG skill najpierw robi makietę bazową zgodną z aplikacją, a potem dodaje na niej zmianę. Nową kolumnę
+wstawia między istniejące, np. „Dodaj kolumnę Termin płatności za kolumną Kontrahent”. Zrzut zapisz jako plik PNG
+w projekcie: obrazu wklejonego tylko do rozmowy silnik nie odczyta.
+
 **Bez zrzutu** skill pyta, czy narysować szkic z kodu widoku (np. layout Android, komponent strony). Szkic ma
 na rysunku i w podpisie dopisek „Szkic na podstawie kodu ekranu”, bo nie pokazuje rzeczywistego wyglądu. Grafiki
 aplikacji (logo, ikony, flagi) skill bierze z repozytorium. Gdy nie ma ani zrzutu, ani kodu widoku, makiety nie ma,
@@ -217,9 +227,13 @@ a brak trafia do kwestii otwartych. Na starcie pracy skill pyta, jakie zrzuty i 
 **Aplikacja mobilna:** szkic z kodu rysuje ekran w obudowie telefonu, z kolorami, ikonami i podpowiedziami w polach
 z kodu aplikacji (`screen.device: mobile`).
 
+**Poprawka makiety:** napisz, co zmienić, np. „Popraw makietę D-01: przycisk Zapisz pod polem Kontrahent”. Skill zmienia
+model `D-01-screen-mockup.yaml` i generuje rysunek od nowa. Nie przerabia obrazu, więc zachowaj folder z modelami.
+
 **Dokument Word bez szablonu:** dostaje stronę tytułową z metryczki, spis treści i numery stron
 (`md-to-docx --title-page`). Word przy otwarciu zapyta o aktualizację pól: zgódź się, żeby spis miał numery stron.
-Z szablonem klienta strona tytułowa pochodzi z szablonu.
+Z szablonem klienta strona tytułowa pochodzi z szablonu. Gdy chcesz same style szablonu, bez jego strony tytułowej,
+poproś o to wprost (`--styles-only`).
 
 ---
 

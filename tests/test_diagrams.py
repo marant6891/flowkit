@@ -386,6 +386,42 @@ class TestScreenMockupOnImage(unittest.TestCase):
         model["nodes"][0]["type"] = "modal"
         self.assertIn("nieznany typ 'modal'", " ".join(core.validate_model(model)))
 
+    def test_missing_unknown_and_different_colors_are_reported(self):
+        first, second = self.model(), self.model()
+        second["id"] = "D-06"
+        second["screen"]["style"] = {"primary": "#FF0000", "primery": "#000000"}
+        warnings = core.style_warnings([first, second])
+        self.assertIn("D-05: brak w 'screen.style': border, card, card_head, ink, page.", warnings[0])
+        self.assertTrue(any("D-06: nieznane pola" in w and "primery" in w for w in warnings))
+        self.assertTrue(any("#FF0000, a w D-05 #0B6B7D" in w for w in warnings))
+        full = dict.fromkeys(("border", "card", "card_head", "ink", "page", "primary"), "#111111")
+        first["screen"]["style"] = full
+        self.assertEqual(core.style_warnings([first]), [])
+        first["nodes"], first["screen"]["style"], first["screen"]["extend"] = [], {}, 0
+        self.assertEqual(core.style_warnings([first, fixture("D-08")]), [])  # baza i szkic bez kolorów aplikacji
+        self.assertLessEqual(set(gen.SCREEN_STYLE), core.SCREEN_STYLE_KEYS)
+
+    def test_style_is_taken_from_another_mockup(self):
+        import yaml
+        folder = self.tmp / "modele"
+        folder.mkdir()
+        first, second = self.model(), self.model()
+        for model in (first, second):
+            model.pop("_dir")
+            model["screen"]["image"] = "../zrzut.png"
+        first["screen"]["style"] = {"primary": "#0B6B7D", "page": "#EFEDE8"}
+        second.update(id="D-06")
+        second["screen"].update(style={"page": "#FFFFFF"}, style_from="D-05.yaml")
+        for model in (first, second):
+            (folder / f"{model['id']}.yaml").write_text(yaml.safe_dump({"diagram": model}, allow_unicode=True), encoding="utf-8")
+        path, out = folder / "D-06.yaml", self.tmp / "wynik" / "diagrams"
+        self.assertEqual(core.load_model(path)["screen"]["style"], {"primary": "#0B6B7D", "page": "#FFFFFF"})
+        self.assertEqual(gen.generate(path, out, "final", None), [])
+        copy = out / f"{gen.base_name(second)}.yaml"
+        self.assertEqual(core.load_model(copy)["screen"]["style"]["primary"], "#0B6B7D")
+        (folder / "D-05.yaml").unlink()
+        self.assertIn("style_from", " ".join(gen.generate(path, out, "final", None)))
+
     def test_model_file_resolves_screenshot_relative_to_itself(self):
         path = self.tmp / "modele" / "D-05.yaml"
         path.parent.mkdir()

@@ -12,6 +12,8 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
   w dokumencie oraz zapis poprawek jako śledzonych zmian i odpowiedzi w wątkach. Wynik nie powstaje, gdy któryś otwarty
   komentarz nie ma odpowiedzi. Procedura `review-comments.md` dla skilli PT/PRD i dokumentacji rozwiązania.
   `read-document` informuje teraz o komentarzach i zmianach, które wcześniej pomijał.
+- **Makiety zgodne z wyglądem aplikacji (`flowkit-client-pt-prd-writer` 3.19)**: kolory z kodu przed zrzutem, wspólny
+  wygląd makiet w dokumencie (`screen.style_from`) i ostrzeżenie generatora, gdy brakuje kolorów aplikacji.
 
 ### Naprawiono
 

@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diagram_core import (  # noqa: E402
     LAYERED_TYPES, MATRIX_TYPES, MOCKUP_TYPES, PROPOSAL_TEXT, SEQUENCE_TYPES, TIMELINE_TYPES, TYPE_LABELS,
-    UNCERTAIN_RE, ModelError, block_width, build_theme, image_size, is_proposal, load_model, marked_elements,
+    UNCERTAIN_RE, ModelError, block_width, build_theme, image_size, is_proposal, load_model, style_warnings, marked_elements,
     mockup_badge, screen_frame, screen_image, snap, text_width, validate_model, wrap,
     CONTAINER_TYPES, table_column_groups, table_layout, CODE_SKETCH_TEXT, node_image, screen_basis, screen_device, control_icon,
 )
@@ -1260,6 +1260,14 @@ def generate(path: Path, out: Path, mode: str, brand: dict | None) -> list[str]:
                 text = re.sub(rf"({key}:\s*)[\"']?{re.escape(str(node[key]))}[\"']?",
                               lambda m: f'{m.group(1)}"{relative}"', text, count=1)
                 target.write_text(text, encoding="utf-8")
+        if (model.get("screen") or {}).get("style_from"):
+            source = Path(model["_dir"]) / str(model["screen"]["style_from"])
+            if not Path(str(model["screen"]["style_from"])).is_absolute():
+                relative = Path(os.path.relpath(source.resolve(), target.parent.resolve())).as_posix()
+                text = target.read_text(encoding="utf-8")
+                text = re.sub(r"(style_from:\s*)[\"']?" + re.escape(str(model["screen"]["style_from"])) + r"[\"']?",
+                              lambda m: f'{m.group(1)}"{relative}"', text, count=1)
+                target.write_text(text, encoding="utf-8")
     return []
 
 
@@ -1271,7 +1279,7 @@ def main() -> int:
     parser.add_argument("--brand-from", type=Path, help="szablon .docx, z którego pobrać kolor i czcionkę")
     args = parser.parse_args()
     brand = brand_from_template(args.brand_from) if args.brand_from else None
-    failed = 0
+    failed, done = 0, []
     for path in args.models:
         errors = generate(path, args.out, args.mode, brand)
         if errors:
@@ -1281,6 +1289,9 @@ def main() -> int:
                 print(f"  - {error}")
         else:
             print(f"OK {path.name}")
+            done.append(load_model(path))
+    for warning in style_warnings(done):
+        print(f"UWAGA {warning}")
     return 1 if failed else 0
 
 

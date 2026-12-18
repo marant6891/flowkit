@@ -105,7 +105,8 @@ ekranu z pamięci ani z opisu samego wymagania. Gotową makietę poprawiasz w mo
 Zrzut ekranu i prośba o makietę ze zmianą (np. „dodaj kolumnę”) wystarczą do wykonania obu kroków od razu. Nie czekaj,
 aż użytkownik osobno poprosi o makietę bazową, i nie rysuj nowego elementu na ekranie wymyślonym od nowa.
 
-1. **Makieta bazowa.** Zapisz model z `screen.image`, `crop`, kolorami w `screen.style` i pustą listą `nodes: []`.
+1. **Makieta bazowa.** Zapisz model z `screen.image`, `crop`, [kolorami aplikacji](#zgodność-wyglądu-z-aplikacją-screenstyle)
+   w `screen.style` i pustą listą `nodes: []`.
    Wygeneruj ją do osobnego folderu (np. `output/diagrams-baza`), żeby nie trafiła do dokumentu.
 2. **Porównaj bazę ze zrzutem.** Obejrzyj PNG: wycinek pokazuje cały obszar zmiany (przy tabeli: wszystkie kolumny
    i nagłówek), a etykiety są czytelne. Różnice popraw w modelu przed kolejnym krokiem.
@@ -117,6 +118,25 @@ Zapytaj tylko wtedy, gdy bez odpowiedzi nie da się narysować zmiany. Gdy nie w
 zaproponuj miejsce (`placement: proposed`). Zrzut wklejony w rozmowie, którego nie ma jako pliku, i zrzut w innym
 formacie niż PNG: poproś raz o plik PNG. Gdy użytkownik go nie poda, narysuj bazę jako szkic z sekcjami: wszystkie
 widoczne elementy wokół zmiany z etykietami jak na zrzucie, a potem dodaj zmianę.
+
+### Zgodność wyglądu z aplikacją (`screen.style`)
+
+Nowy element ma wyglądać jak reszta aplikacji. Makieta pokazuje zmianę, nie jest projektem UX ani opisem design systemu.
+
+1. **Kolory z kodu, gdy jest dostępny.** Szukaj ich w zmiennych CSS (`--primary`), w motywie Tailwind, MUI lub
+   Bootstrap, a w Androidzie w `colors.xml` i `themes.xml`. Gdy zespół ma opis wyglądu (np. `DESIGN.md`, tokeny,
+   biblioteka w Figmie), użyj go. Plik dopisz do rejestru źródeł (`SRC-NNN`). Porównaj kolory z kodu ze zrzutem:
+   gdy się różnią, na makiecie na zrzucie użyj koloru ze zrzutu i powiedz o różnicy użytkownikowi.
+2. **Bez kodu** odczytaj wartości z pikseli zrzutu, a nie na oko.
+3. **Wypełnij pola, których używa makieta:** `page`, `card`, `card_head`, `border`, `ink`, `head_ink`, `muted`,
+   `primary`, `on_primary`, `field`, `radius` (zaokrąglenie w pikselach), `font`. Zostaw komentarz ze źródłem wartości.
+4. **Jeden wygląd w dokumencie.** Kolejne makiety tej samej aplikacji mają `screen.style_from` ze ścieżką do modelu
+   pierwszej z nich. Własny `screen.style` nadpisuje pojedyncze pola, np. dla innego tła.
+5. **Wzoruj element na istniejącym.** Przycisk, pole i kolumna mają rozmiar i wariant jak podobny element na tym
+   ekranie. Gdy aplikacja nie ma odpowiednika, powiedz o tym użytkownikowi i wskaż, że wygląd wymaga decyzji UX.
+
+Generator wypisuje `UWAGA`, gdy brakuje używanego koloru, pole jest nieznane albo makiety mają różne kolory.
+Uzupełnij model i wygeneruj rysunek ponownie. Rysunek powstaje mimo uwagi.
 
 ### Zrzut i grafiki: pytanie na starcie i inwentaryzacja
 
@@ -140,7 +160,8 @@ Makieta zależy od materiałów, o które łatwo zapomnieć. Dlatego pytasz o ni
 ### Szkic z kodu (bez zrzutu)
 
 Gdy zrzutu nie ma, a użytkownik prosi o makietę, odczytaj ekran z kodu widoku (layout XML, szablon HTML,
-komponent). Szkic pokazuje układ i grafiki aplikacji, ale nie wygląd ekranu: kolory, rozmiary i odstępy są umowne.
+komponent). Szkic pokazuje układ i grafiki aplikacji, ale nie wygląd ekranu: rozmiary i odstępy są umowne,
+a kolory pochodzą z kodu tylko tam, gdzie podano je w `screen.style`.
 
 - Model ma `screen.basis: code` i `screen.code` z listą plików widoku. Podpis zawiera „Szkic na podstawie kodu
   ekranu”, a ten sam napis jest na rysunku. Zrzutu (`screen.image`) w szkicu nie ma.
@@ -164,7 +185,7 @@ komponent). Szkic pokazuje układ i grafiki aplikacji, ale nie wygląd ekranu: k
 
 Klient ma rozpoznać swój ekran. Dlatego domyślnie podstawą makiety jest **wycinek prawdziwego zrzutu**
 (`screen.image`, `screen.crop`), a nowe elementy są dorysowane w stylu aplikacji (`screen.style`: kolory
-tła, kart, przycisku głównego, odczytane ze zrzutu). Szkic z sekcjami i polami (bez `screen.image`) zostaje
+tła, kart, przycisku głównego, z kodu albo ze zrzutu). Szkic z sekcjami i polami (bez `screen.image`) zostaje
 dla zrzutu w innym formacie albo na prośbę użytkownika.
 
 - Położenie każdego dorysowanego elementu to `box: [x, y, szerokość, wysokość]` w pikselach wycinka.

@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.18"
+version: "3.19"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -331,7 +331,7 @@ Rozdziały końcowe (założenia realizacji i kwestie do wyjaśnienia) nie wlicz
    Lista, tabela i pojedyncza informacja pozostają w tekście.
 2. **Przygotuj model** każdego diagramu na podstawie [wzoru](./templates/diagram-model.yaml); makietę ekranu
    według [wzoru makiety](./templates/screen-mockup-model.yaml): ze zrzutu ekranu, a bez zrzutu na prośbę jako szkic
-   z kodu widoku, według [zasad makiety](./references/diagram-selection.md#makieta-ekranu-screen-mockup). **Najpierw [makieta bazowa](./references/diagram-selection.md#kolejność-najpierw-makieta-bazowa-potem-zmiana) zgodna ze zrzutem, potem na niej nowy element**, bez czekania na osobną prośbę. Każdy
+   z kodu widoku, według [zasad makiety](./references/diagram-selection.md#makieta-ekranu-screen-mockup). **Najpierw [makieta bazowa](./references/diagram-selection.md#kolejność-najpierw-makieta-bazowa-potem-zmiana) zgodna ze zrzutem, potem na niej nowy element**, bez czekania na osobną prośbę, w [kolorach aplikacji](./references/diagram-selection.md#zgodność-wyglądu-z-aplikacją-screenstyle). Każdy
    element na obrazie musi być potwierdzony źródłem `SRC-NNN`. Niewiadomych i założeń nie rysuj: opisz je
    w polu `remarks`, które trafia do tekstu „Uwagi do rysunku” pod grafiką. Nie zgaduj elementów,
    kierunków ani mechanizmów. Wyjątek: w makiecie nowy element w miejscu zaproponowanym przez autora

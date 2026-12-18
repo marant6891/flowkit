@@ -48,6 +48,9 @@ PLACEMENTS = {"marked": "SRC", "described": "SRC", "proposed": "ASSUMPTION"}
 PROPOSAL_TEXT = "Propozycja układu do akceptacji"
 # Podstawa makiety: zrzut ekranu (domyślnie) albo kod widoku, gdy zrzutu nie ma (szkic z kodu).
 SCREEN_BASES = {"screenshot", "code"}
+# Wygląd aplikacji w 'screen.style'; inne pola nie mają wpływu na rysunek.
+SCREEN_STYLE_KEYS = {"page", "card", "card_head", "border", "ink", "head_ink", "muted", "primary", "on_primary",
+                     "placeholder", "field", "radius", "font"}
 CODE_SKETCH_TEXT = "Szkic na podstawie kodu ekranu"
 # Sekcja złożona wyłącznie z przycisków i grafik (np. pasek flag) może mieć do 6 kolumn.
 COMPACT_TYPES = {"button", "image"}
@@ -116,8 +119,77 @@ def load_model(path: str | Path) -> dict:
     if not isinstance(data, dict) or not isinstance(data.get("diagram"), dict):
         raise ModelError([f"{path}: plik musi zawierać główny klucz 'diagram'"])
     # Katalog modelu: względem niego szukamy zrzutu ekranu makiety (screen.image).
-    data["diagram"]["_dir"] = str(Path(path).resolve().parent)
-    return data["diagram"]
+    model = data["diagram"]
+    model["_dir"] = str(Path(path).resolve().parent)
+    inherit_style(model, path)
+    return model
+
+
+def inherit_style(model: dict, path: str | Path) -> None:
+    """'screen.style_from': wygląd aplikacji z innej makiety; własny 'screen.style' ma pierwszeństwo."""
+    screen = model.get("screen") if isinstance(model.get("screen"), dict) else {}
+    if not screen.get("style_from"):
+        return
+    source = Path(model["_dir"]) / str(screen["style_from"])
+    try:
+        data = yaml.safe_load(source.read_text(encoding="utf-8"))
+        style = data["diagram"]["screen"]["style"]
+    except (OSError, UnicodeDecodeError, yaml.YAMLError, KeyError, TypeError):
+        style = None
+    if not isinstance(style, dict) or not style:
+        raise ModelError([f"{path}: 'screen.style_from: {screen['style_from']}' musi wskazywać istniejący model makiety "
+                          "z wypełnionym 'screen.style' (ścieżka względem tego modelu)"])
+    screen["style"] = {**style, **(screen.get("style") or {})}
+
+
+def used_style_keys(model: dict) -> set[str]:
+    """Pola 'screen.style', z których korzystają dorysowane elementy tej makiety."""
+    nodes = model.get("nodes") or []
+    if screen_image(model) is None:
+        keys = {"page"} if screen_device(model) == "mobile" else set()
+        for node in nodes:
+            if node.get("type") == "button" and node.get("variant") == "primary" \
+                    and node.get("status", "existing") == "existing":
+                keys.add("primary")
+            if node.get("hint"):
+                keys.add("field")
+        return keys
+    keys = {"page"} if model["screen"].get("extend") else set()
+    for node in nodes:
+        ctype = node.get("type", "text-field")
+        if ctype == "button":
+            keys.add("primary")
+        elif ctype == "label":
+            keys.add("muted" if node.get("muted") else "ink")
+        else:
+            keys |= {"card", "border", "ink"}
+            if ctype in CONTAINER_TYPES | {"table-column"}:
+                keys.add("card_head")
+    return keys
+
+
+def style_warnings(models: list[dict]) -> list[str]:
+    """Ryzyko niezgodności makiet z aplikacją: brak kolorów, nieznane pola i różne wartości między makietami."""
+    warnings, seen = [], {}
+    for model in models:
+        if model.get("type") not in MOCKUP_TYPES or not isinstance(model.get("screen"), dict):
+            continue
+        name, style = model.get("id"), model["screen"].get("style") or {}
+        missing = sorted(key for key in used_style_keys(model) if not style.get(key))
+        if missing:
+            warnings.append(f"{name}: brak w 'screen.style': {', '.join(missing)}. Nowe elementy mają domyślne kolory "
+                            "zamiast kolorów aplikacji. Odczytaj je z kodu albo ze zrzutu")
+        unknown = sorted(set(style) - SCREEN_STYLE_KEYS)
+        if unknown:
+            warnings.append(f"{name}: nieznane pola w 'screen.style' (bez wpływu na rysunek): {', '.join(unknown)}")
+        if model["screen"].get("style_from"):
+            continue  # różnica względem wskazanej makiety jest świadoma
+        for key in sorted(SCREEN_STYLE_KEYS & set(style)):
+            first, value = seen.setdefault(key, (name, style[key]))
+            if str(value).casefold() != str(style[key]).casefold():
+                warnings.append(f"{name}: '{key}' ma wartość {style[key]}, a w {first} {value}. Dla tej samej aplikacji "
+                                "użyj 'screen.style_from'")
+    return warnings
 
 
 def screen_image(model: dict) -> Path | None:

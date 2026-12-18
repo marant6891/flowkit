@@ -1,5 +1,12 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.19 (18.12.2026)
+
+- **Kolory aplikacji w makietach:** generator ostrzega (`UWAGA`), gdy makieta korzysta z koloru, którego nie ma w `screen.style`, ma w nim nieznane pole albo makiety w jednym uruchomieniu mają różne kolory.
+- **Jeden wygląd w dokumencie:** `screen.style_from` przejmuje wygląd z modelu innej makiety.
+- **Kolory z kodu przed zrzutem:** zasady, gdzie szukać kolorów aplikacji (zmienne CSS, motyw, `colors.xml`) i co zrobić, gdy nowy element nie ma odpowiednika w aplikacji.
+- Powód: każda makieta miała kolory odczytane osobno ze zrzutu, a brakujące silnik bez informacji zastępował domyślnymi.
+
 ## 3.18 (18.12.2026)
 
 - **Poprawka makiety lub diagramu w modelu:** prośba „popraw mockup” oznacza zmianę modelu `D-NN-*.yaml`, kontrolę z kodem widoku (szkic z kodu) i ponowne generowanie SVG, PNG i dokumentu. Skill nie edytuje PNG ani SVG. Opisano też, co zrobić, gdy modelu nie ma. Opis skilla obejmuje taką prośbę.

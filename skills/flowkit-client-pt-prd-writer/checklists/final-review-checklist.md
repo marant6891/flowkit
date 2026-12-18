@@ -4,6 +4,8 @@
 - [ ] Każdy przykład komunikatu (JSON, XML) ma pod sobą tabelę opisu pól (Pole | Typ | Wymagane | Opis) z wierszem dla każdego pola, także zagnieżdżonego.
 - [ ] Wersja dla klienta: poza sekcjami API, integracji i modelu danych brak ścieżek plików, nazw funkcji, kluczy uprawnień i adresów stron (nazwy biznesowe; szczegóły w rejestrze pochodzenia).
 - [ ] Każde zdanie merytoryczne ma źródło (SRC-NNN, plik:linia) albo oznaczenie ASSUMPTION / OPEN / DO POTWIERDZENIA.
+- [ ] Każde pole, kolumna, licznik i raport ma podane, skąd system weźmie wartość, kto ją zmienia i co widać, gdy jej brakuje. Brak wiedzy to OPEN albo K-NN.
+- [ ] Integracje, pochodzenie danych, liczby, terminy i role porównano z otwartym źródłem (`references/source-check.md`).
 - [ ] Żaden priorytet, termin, właściciel, miara ani próg nie został nadany bez źródła.
 - [ ] Nie dodano funkcji, ról, integracji, NFR, ryzyk ani etapów spoza materiałów.
 - [ ] Propozycje autora są wyłącznie w sekcji „Rekomendacje”.
@@ -67,6 +69,7 @@
 - [ ] Brakujące informacje w treści to wyłącznie odwołania „Do ustalenia (K-NN)”; metryczka i streszczenie zarządcze nie mają odwołań K-NN/Z-NN, „Do ustalenia” ani zdań o kwestiach.
 - [ ] Ostatni rozdział „Kwestie do wyjaśnienia” zawiera każdą kwestię K-NN w języku klienta, bez wewnętrznych obaw i identyfikatorów.
 - [ ] Rozdział „Założenia realizacji” przed kwestiami ma klauzulę, że akceptacja dokumentu w całości zatwierdza założenia. Każda kwestia K-NN ma założenie Z-NN (zdanie oznajmujące) albo wpis „Nie wpływa na realizację”. Założenia są konkretne, spójne z wymaganiami, scenariuszami i testami, a razem dają działającą całość (chyba że użytkownik z tego zrezygnował).
+- [ ] `check_pt_quality.py` uruchomiono z `--register`; każdy element dokumentu ma wpis w rejestrze.
 - [ ] Rejestr pochodzenia z mapowaniem K-NN ↔ OPEN-NNN i Z-NN ↔ ASSUMPTION-NNN oddano poza dokumentem.
 - [ ] `check_client_version.py --mode client` zwraca `PASS`.
 

@@ -25,7 +25,7 @@ użyj szablonu zapasowego z tymi samymi regułami.
    (bez odwołań do źródeł).
 3. **Treść nadal wyłącznie ze źródeł.** Pracuj jak w trybie roboczym (Etapy
    1-5), a oznaczenia prowadź w **rejestrze pochodzenia** poza dokumentem:
-   sekcja szablonu → źródła, przyjęte założenia, luki. Rejestr oddaj jako
+   sekcja szablonu → źródła, pochodzenie danych, przyjęte założenia, luki ([wzór](../templates/source-register.md)). Rejestr oddaj jako
    osobny plik `<nazwa-dokumentu>-rejestr-pochodzenia.md` albo w odpowiedzi.
 4. **Luki rozstrzyga użytkownik, nie skill.** Przed wygenerowaniem pokaż listę
    wszystkich `OPEN` i `ASSUMPTION` i dla każdej pozycji poproś o decyzję:
@@ -46,7 +46,8 @@ użyj szablonu zapasowego z tymi samymi regułami.
    nadawaj samodzielnie statusu „Zaakceptowany”.
 6. **Weryfikacja:** oprócz zwykłej checklisty wykonaj sekcję F
    [checklisty końcowej](../checklists/final-review-checklist.md) i uruchom
-   `check_client_version.py <dokument> --mode final`.
+   `check_client_version.py <dokument> --mode final` oraz
+   `check_pt_quality.py <dokument> --mode final --register <rejestr>` ([kontrola źródeł](./source-check.md)).
 
 ## Tryb AUTO: cała praca na rekomendacjach
 

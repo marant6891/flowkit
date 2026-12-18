@@ -28,8 +28,10 @@ class TestPtQuality(unittest.TestCase):
         self.assertIn("Pokrycie: 3/3 FR ma scenariusz lub test", summary)
 
     def test_good_client_document_passes_without_warnings(self):
-        errors, warnings, summary = quality.check_document(FIXTURES / "pt-good-client.md")
+        errors, warnings, summary = quality.check_document(
+            FIXTURES / "pt-good-client.md", register=FIXTURES / "pt-good-client-register.md")
         self.assertEqual((errors, warnings), ([], []))
+        self.assertIn("Źródła: 4/4 elementów ma podane źródło", summary)
         self.assertIn("Tryb: client", summary)
 
     def test_bad_document_reports_each_problem(self):
@@ -45,6 +47,65 @@ class TestPtQuality(unittest.TestCase):
         for expected in ("FR-4: numer ma inną długość", "brak FR-002", "UNCOVERED: FR-003", "ORPHAN: TEST-001", "US-002: user story bez odwołania",
                          "wypełniacz", "bagatelizujące", "streszczenie ma 7 zdań"):
             self.assertIn(expected, notes)
+
+    def check_text(self, text, register=None, mode="auto"):
+        path = Path(self.tmp) / "dokument.md"
+        path.write_text(text, encoding="utf-8")
+        file = None
+        if register is not None:
+            file = Path(self.tmp) / "rejestr.md"
+            file.write_text(register, encoding="utf-8")
+        errors, warnings, summary = quality.check_document(path, mode, file)
+        return "\n".join(errors), "\n".join(warnings), summary
+
+    REQUIREMENT = ("| ID | Wymaganie | Kryterium akceptacji | Źródło |\n|---|---|---|---|\n"
+                   "| FR-001 | Kolumna „Termin płatności” na liście | Widoczna | SRC-001 |\n\n")
+    MATERIALS = "| ID | Źródło |\n|---|---|\n| SRC-001 | Zgłoszenie |\n\n"
+    ORIGIN = "| Element | Wymaganie | Skąd wartość | Gdy brak wartości |\n|---|---|---|---|\n"
+
+    def test_every_numbered_element_needs_source(self):
+        errors, warnings, summary = self.check_text(
+            self.MATERIALS + self.REQUIREMENT
+            + "| ID | System | Zakres |\n|---|---|---|\n| INT-001 | Bramka SMS | Przypomnienie |\n"
+              "| INT-002 | ERP | Termin (SRC-001) |\n\n"
+              "| ID | Ryzyko | Źródło |\n|---|---|---|\n| RISK-001 | Brak danych | Do potwierdzenia |\n\n"
+              "- **NFR-001** Odpowiedź w 2 sekundy.\n\n### US-001: Lista (FR-001)\n\nJako księgowy (SRC-001).\n")
+        for ident in ("INT-001", "RISK-001", "NFR-001"):
+            self.assertIn(f"{ident}: brak źródła", errors)
+        for ident in ("INT-002", "FR-001", "US-001"):
+            self.assertNotIn(f": {ident}: brak źródła", errors)
+        self.assertIn("Źródła: 3/6 elementów ma podane źródło", summary)
+        self.assertIn("FR-001: wymaganie pokazuje dane", warnings)
+
+    def test_data_origin_is_complete_or_open(self):
+        base = self.MATERIALS + self.REQUIREMENT
+        errors, warnings, _ = self.check_text(base + self.ORIGIN + "| Termin | FR-001 | ERP, pole DueDate | kreska |\n")
+        self.assertNotIn("pochodzenie danych", errors)
+        self.assertNotIn("pokazuje dane", warnings)
+        errors, _, _ = self.check_text(base + self.ORIGIN + "| Termin | FR-001 | do potwierdzenia | kreska |\n")
+        self.assertIn("brak wartości „Skąd wartość”", errors)
+        errors, _, _ = self.check_text(base + self.ORIGIN + "| Termin | FR-001 | OPEN-001 |  |\n")
+        self.assertNotIn("pochodzenie danych", errors)
+        _, warnings, _ = self.check_text(base + "- **Pochodzenie danych:** kolumna (FR-001) z ERP (SRC-001)\n")
+        self.assertNotIn("pokazuje dane", warnings)
+
+    def test_client_document_is_compared_with_register(self):
+        document = ("| ID | Wymaganie | Kryterium akceptacji |\n|---|---|---|\n"
+                    "| FR-001 | Kolumna „Termin” | Widoczna |\n| FR-002 | Filtr listy | Zawęża listę |\n\n"
+                    "| ID | System |\n|---|---|\n| INT-001 | Bramka SMS |\n")
+        register = ("| ID | Źródło |\n|---|---|\n| SRC-001 | Zgłoszenie |\n| SRC-002 | Opis ERP |\n\n"
+                    "| Element | Co opisuje | Źródło |\n|---|---|---|\n| FR-001 | Kolumna | SRC-001 |\n"
+                    "| FR-002 | Filtr | - |\n| FR-009 | Usunięte | SRC-007 |\n")
+        errors, warnings, summary = self.check_text(document, register)
+        self.assertIn("INT-001: element dokumentu bez wpisu w rejestrze", errors)
+        self.assertIn("FR-002: brak źródła w rejestrze", errors)
+        self.assertIn("źródła spoza listy materiałów: SRC-007", errors)
+        self.assertIn("których nie ma w dokumencie: FR-009", warnings)
+        self.assertIn("źródła bez odwołania: SRC-002", warnings)
+        self.assertIn("Źródła: 1/3 elementów ma podane źródło", summary)
+        errors, warnings, _ = self.check_text(document)
+        self.assertNotIn("rejestr", errors)
+        self.assertIn("podaj rejestr pochodzenia", warnings)
 
     def test_templates_and_examples_use_polish_gherkin_keywords(self):
         """Szablony i przykłady PT/PRD oraz warsztatu nie wracają do Given/When/Then (nazwa formatu jest dozwolona)."""

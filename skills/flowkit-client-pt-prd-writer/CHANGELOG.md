@@ -1,5 +1,12 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.20 (18.12.2026)
+
+- **Kontrola źródeł w `check_pt_quality.py`:** źródło muszą mieć FR, NFR, US, INT, DATA i RISK (wcześniej tylko FR). W wersji dla klienta i dokumencie końcowym skrypt porównuje elementy dokumentu, także Z-NN, z rejestrem pochodzenia (`--register`).
+- **Pochodzenie danych:** każde pole, kolumna, licznik i raport ma podane, skąd system weźmie wartość, kto ją zmienia i co widać, gdy jej brakuje. Luka staje się pytaniem.
+- **Porównanie z otwartym źródłem** integracji, danych, liczb, terminów i ról przed oddaniem dokumentu. Nowe pliki: `references/source-check.md`, `templates/source-register.md`.
+- Powód: dokument ze zmyśloną integracją i kolumną bez danych w systemie przechodził kontrolę bez uwag.
+
 ## 3.19 (18.12.2026)
 
 - **Kolory aplikacji w makietach:** generator ostrzega (`UWAGA`), gdy makieta korzysta z koloru, którego nie ma w `screen.style`, ma w nim nieznane pole albo makiety w jednym uruchomieniu mają różne kolory.

@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.17"
+version: "3.18"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -15,7 +15,10 @@ description: >
   dopisków dokładnie w udostępnionym szablonie albo wersję roboczą dla zespołu.
   Ocenia procesy, przepływy, integracje i relacje między systemami lub
   komponentami, a gdy poprawia to zrozumienie, dodaje do dokumentu diagramy
-  oparte wyłącznie na źródłach.
+  oparte wyłącznie na źródłach. Użyj także do poprawy makiety (mockupu) lub
+  diagramu z takiego dokumentu: zmienia model YAML i generuje rysunek od nowa.
+  Użyj też, gdy dokument wraca z recenzji z komentarzami: ocenia każdy i
+  przygotowuje poprawkę albo wyjaśnienie w pliku Word.
 ---
 
 # Cel
@@ -120,7 +123,7 @@ Claude Code: `AskUserQuestion`):
      dołącz jako ostatni rozdział lub załącznik, w stylu szablonu,
    - wynik oddaj w formacie szablonu: szablon .docx/.dotx → dokument .docx z kompletem stylów i
      formatowania szablonu. Pisz treść w Markdown, a potem uruchom `md-to-docx` z `--template` (szablon
-     z treścią, np. strona tytułowa) albo `--reference-doc` (same style), zgodnie z
+     z treścią, np. strona tytułowa) albo `--reference-doc` (strona tytułowa i style, bez rozdziałów), zgodnie z
      [instrukcją DOCX](./references/docx-engine.md). Markdown oddajesz tylko, gdy `md-to-docx` zwróci
      kod 3 (brak silnika), z dokładnym komunikatem i instrukcją instalacji.
 3. **Jeśli brak szablonu:** wybierz **wariant dokumentu** i oddaj dokument w formacie, o który
@@ -328,23 +331,23 @@ Rozdziały końcowe (założenia realizacji i kwestie do wyjaśnienia) nie wlicz
    Lista, tabela i pojedyncza informacja pozostają w tekście.
 2. **Przygotuj model** każdego diagramu na podstawie [wzoru](./templates/diagram-model.yaml); makietę ekranu
    według [wzoru makiety](./templates/screen-mockup-model.yaml): ze zrzutu ekranu, a bez zrzutu na prośbę jako szkic
-   z kodu widoku, według [zasad makiety](./references/diagram-selection.md#makieta-ekranu-screen-mockup). Każdy
+   z kodu widoku, według [zasad makiety](./references/diagram-selection.md#makieta-ekranu-screen-mockup). **Najpierw [makieta bazowa](./references/diagram-selection.md#kolejność-najpierw-makieta-bazowa-potem-zmiana) zgodna ze zrzutem, potem na niej nowy element**, bez czekania na osobną prośbę. Każdy
    element na obrazie musi być potwierdzony źródłem `SRC-NNN`. Niewiadomych i założeń nie rysuj: opisz je
    w polu `remarks`, które trafia do tekstu „Uwagi do rysunku” pod grafiką. Nie zgaduj elementów,
    kierunków ani mechanizmów. Wyjątek: w makiecie nowy element w miejscu zaproponowanym przez autora
    (`placement: proposed`) i nowa sekcja złożona tylko z takich elementów mogą wynikać z założenia
    do realizacji (`ASSUMPTION-NNN`). Podpis rysunku zawiera wtedy „Propozycja układu do akceptacji”.
-3. **Wygeneruj, sprawdź i osadź** diagramy zgodnie z [instrukcją silnika](./references/diagram-engine.md).
-   Skrypty uruchamiaj ścieżką bezwzględną z katalogu skilla: `${CLAUDE_SKILL_DIR}/scripts/`. Poza Claude Code
-   jest to folder `scripts/` obok tego pliku `SKILL.md`.
-   Styl opisuje [system wizualny](./references/diagram-design-system.md); szablon klienta ma pierwszeństwo.
-4. **Tryb końcowy:** najpierw rozstrzygnij wszystkie niewiadome z użytkownikiem, potem uruchom skrypty
-   z `--mode final`. **Wersja dla klienta:** także `--mode final`, a niewiadome dotyczące diagramu trafiają
-   do sekcji „Kwestie do wyjaśnienia”. Uwagi pod rysunkiem mogą zawierać tylko neutralne sformułowania zaakceptowane przez użytkownika.
+3. **Wygeneruj, sprawdź i osadź** diagramy według [instrukcji silnika](./references/diagram-engine.md) i [systemu
+   wizualnego](./references/diagram-design-system.md); szablon klienta ma pierwszeństwo. Skrypty uruchamiaj ścieżką
+   bezwzględną z `${CLAUDE_SKILL_DIR}/scripts/` (poza Claude Code: folder `scripts/` obok tego pliku).
+   **Poprawka makiety lub diagramu = zmiana modelu `D-NN-*.yaml` i nowe generowanie.** Nigdy nie edytuj PNG ani SVG
+   i nie twórz obrazu innym narzędziem. Kroki: [poprawka rysunku](./references/diagram-engine.md#poprawka-makiety-lub-diagramu).
+4. **Tryb końcowy:** najpierw rozstrzygnij wszystkie niewiadome z użytkownikiem, potem uruchom skrypty z `--mode final`.
+   **Wersja dla klienta:** także `--mode final`, a niewiadome dotyczące diagramu trafiają do sekcji „Kwestie do wyjaśnienia”. Uwagi pod rysunkiem mogą zawierać tylko neutralne sformułowania zaakceptowane przez użytkownika.
 
 # Przegląd dokumentu bez pętli poprawek
 
-Dotyczy Etapu 6 i prośby o przegląd gotowego dokumentu. Pętla „poprawka → audyt → nowa poprawka” zwykle oznacza,
+**Dokument wrócił z komentarzami recenzenta:** pracuj według `<runtime>/procedures/review-comments.md` (`read-comments`, ocena każdego komentarza, akceptacja użytkownika, `answer-comments`). Poniższe zasady dotyczą Etapu 6 i prośby o przegląd gotowego dokumentu. Pętla „poprawka → audyt → nowa poprawka” zwykle oznacza,
 że nie ustalono jednego modelu tego, co dokument opisuje. Dlatego:
 
 1. **Najpierw model, potem poprawki.** Zanim cokolwiek zmienisz, spisz raz model opisywanego procesu: tabelę
@@ -394,8 +397,8 @@ każdego zdania merytorycznego wskaż źródło. Zdanie bez źródła usuń, prz
 Sprawdź także spójność: ID, terminologia, zgodność tabel z tekstem, zgodność
 diagramu z opisem, każde OPEN z treści jest w tabeli „Tematy do wyjaśnienia”.
 
-Na koniec sprawdź prosty język poleceniem `python "<runtime>/flowkit_exec.py" --role <rola> -- plain-check <dokument.md|.docx>`
-(wersja dla klienta i dokument końcowy: z `--strict`). Błędy popraw. Ostrzeżenia popraw albo uzasadnij
+Na koniec sprawdź prosty język poleceniem `python "<runtime>/flowkit_exec.py" --role analyst -- plain-check <dokument.md|.docx>`
+(agent FlowKit podaje własną rolę; wersja dla klienta i dokument końcowy: z `--strict`). Błędy popraw. Ostrzeżenia popraw albo uzasadnij
 pod wynikiem. Szyku zdania i strony biernej skrypt nie oceni: sprawdź je sam.
 
 # Sekcja „Tematy do wyjaśnienia”

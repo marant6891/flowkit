@@ -322,6 +322,58 @@ class TestScreenMockupOnImage(unittest.TestCase):
         self.assertIn("wychodzi poza obraz 1000x800", errors)
         self.assertIn("element istniejący jest już na zrzucie", errors)
 
+    def column(self, **changes):
+        return {"id": "termin", "label": "Termin płatności", "type": "table-column", "status": "new",
+                "requirement": "FR-001", "placement": "described", "placement_source": "SRC-002", "source": "SRC-002",
+                "table": [100, 800], "box": [500, 200, 160, 240], "head": 40, "row": 40, **changes}
+
+    def test_base_mockup_is_the_screenshot_without_new_elements(self):
+        model = self.model()
+        model["nodes"] = []
+        self.assertEqual(core.validate_model(model), [])
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        self.assertIn("data:image/png;base64,", canvas.to_svg(model))
+        sketch = deepcopy(fixture("D-08"))
+        sketch["nodes"] = []
+        self.assertIn("żadnych elementów", self.joined(sketch))
+
+    def joined(self, model):
+        return " ".join(core.validate_model(model))
+
+    def test_new_column_keeps_table_width_and_both_sides(self):
+        parts, boxes = core.table_layout([self.column()])
+        self.assertEqual(parts, [(100, 400, 100, 320), (500, 400, 580, 320)])
+        self.assertEqual(boxes["termin"], [420, 200, 160, 240])
+        for edge, expected in ((100, 100), (900, 740)):
+            parts, boxes = core.table_layout([self.column(box=[edge, 200, 160, 240])])
+            self.assertEqual((len(parts), boxes["termin"][0]), (1, expected))
+        model = self.model()
+        model["nodes"] = [self.column(), self.column(id="kwota", label="Kwota", box=[700, 200, 80, 240])]
+        self.assertEqual(core.validate_model(model), [])
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        svg = canvas.to_svg(model)
+        self.assertEqual(svg.count("data:image/png;base64,"), 4)
+        self.assertIn("Nowe · FR-001", svg)
+
+    def test_new_table_on_screenshot_shows_its_columns(self):
+        model = self.model()
+        model["nodes"] = [{**self.column(type="table", attributes=["Numer", "Kwota"], box=[100, 200, 600, 200])}]
+        self.assertEqual(core.validate_model(model), [])
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        self.assertIn("Kwota", canvas.to_svg(model))
+
+    def test_new_column_is_checked(self):
+        model = self.model()
+        for changes, expected in (({"table": None}, "'table: [x, szerokość]'"), ({"box": [950, 200, 40, 240]}, "poza tabelą"),
+                                  ({"head": None}, "'head'"), ({"box": [500, 200, 400, 240]}, "40%")):
+            model["nodes"] = [self.column(**changes)]
+            self.assertIn(expected, self.joined(model))
+        model["nodes"] = [self.column(status="changed")]
+        self.assertIn("status: new", self.joined(model))
+
     def test_missing_screenshot_and_bad_crop_are_reported(self):
         model = self.model()
         model["screen"]["crop"] = [0, 0, 5000, 600]

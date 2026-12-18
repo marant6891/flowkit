@@ -66,6 +66,16 @@ diagram:
       placement_source: SRC-001
       source: SRC-001
 
+    # Nowa kolumna w tabeli na zrzucie (wymaga screen.image; wszystko w pikselach wycinka):
+    # - id: kolumna-nowa
+    #   label: "[Nazwa nowej kolumny]"
+    #   type: table-column
+    #   table: [24, 1152]             # [x, szerokość] całej tabeli
+    #   box: [446, 116, 150, 148]     # [x krawędzi wstawienia, góra tabeli, szerokość kolumny, wysokość tabeli]
+    #   head: 40                      # wysokość nagłówka
+    #   row: 36                       # wysokość wiersza
+    #   status: new                   # dalej jak wyżej: requirement, placement, placement_source, source
+
   connections: []
   annotations: []
   remarks: []

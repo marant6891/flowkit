@@ -25,7 +25,7 @@ from diagram_core import (  # noqa: E402
     LAYERED_TYPES, MATRIX_TYPES, MOCKUP_TYPES, PROPOSAL_TEXT, SEQUENCE_TYPES, TIMELINE_TYPES, TYPE_LABELS,
     UNCERTAIN_RE, ModelError, block_width, build_theme, image_size, is_proposal, load_model, marked_elements,
     mockup_badge, screen_frame, screen_image, snap, text_width, validate_model, wrap,
-    CODE_SKETCH_TEXT, node_image, screen_basis, screen_device, control_icon,
+    CONTAINER_TYPES, table_column_groups, table_layout, CODE_SKETCH_TEXT, node_image, screen_basis, screen_device, control_icon,
 )
 
 MAX_WIDTH = 860          # powyżej tej szerokości tekst w Wordzie (A4) staje się nieczytelny
@@ -890,9 +890,27 @@ def _screen_panel(c: Canvas, style: dict, node: dict, x, y, w, h, *, modal: bool
         _chart_placeholder(c, style, chart, x + 28, y + head_h + 24, w - 56, h - head_h - 48)
 
 
+def _screen_table_column(c: Canvas, style: dict, node: dict, x, y, w, h) -> None:
+    """Nowa kolumna w tabeli ze zrzutu: nagłówek i puste komórki w rytmie wierszy tabeli."""
+    head, row = node["head"], node["row"]
+    size = node.get("font_size", 14)
+    c.rect(x, y, w, h, rx=0, fill=style["card"], stroke=style["border"])
+    c.rect(x, y, w, head, rx=0, fill=style["card_head"], stroke=style["border"])
+    lines = wrap(node["label"], size, w - 16, True)
+    first = y + head / 2 + size * 0.35 - (len(lines) - 1) * round(size * 1.35) / 2
+    _screen_text(c, style, lines, x + 8, first, size, weight=700, fill=style.get("head_ink"), owner=node["id"],
+                 box=(x, y, w, head))
+    line = y + head + row
+    while line < y + h - 1:
+        c.path(f"M{x:g} {line:g} H{x + w:g}", stroke=style["border"], layer="text")
+        line += row
+
+
 def _screen_control(c: Canvas, style: dict, node: dict, x, y, w, h) -> None:
     ctype = node.get("type", "text-field")
-    if ctype in ("card", "modal"):
+    if ctype == "table-column":
+        _screen_table_column(c, style, node, x, y, w, h)
+    elif ctype in CONTAINER_TYPES:
         _screen_panel(c, style, node, x, y, w, h, modal=ctype == "modal")
     elif ctype == "button":
         primary = node.get("variant", "primary") == "primary"
@@ -909,11 +927,20 @@ def _screen_control(c: Canvas, style: dict, node: dict, x, y, w, h) -> None:
         _screen_text(c, style, wrap(node["label"], 14, w, True)[0], x, y + 15, 14, weight=600,
                      owner=node["id"], box=(x, y, w, h))
         c.rect(x, y + 24, w, h - 24, rx=8, fill=style["card"], stroke=style["border"], width=1.5)
+        if ctype == "table":
+            columns = [str(a) for a in node.get("attributes") or []]
+            col_w = w / len(columns)
+            c.path(f"M{x:g} {y + 60:g} H{x + w:g}", stroke=style["border"], width=1.5, layer="text")
+            for i, column in enumerate(columns):
+                if i:
+                    c.path(f"M{x + i * col_w:g} {y + 24:g} V{y + h:g}", stroke=style["border"], layer="text")
+                _screen_text(c, style, wrap(column, 14, col_w - 16, True), x + i * col_w + 8, y + 47, 14, weight=600,
+                             owner=node["id"], box=(x + i * col_w, y + 24, col_w, 36))
         if ctype in ("select", "date"):
             mid = y + 24 + (h - 24) / 2
             c.path(f"M{x + w - 26:g} {mid - 3:g} l6 6 l6 -6", stroke=style["muted"], width=2, layer="text")
     c.nodes.append({"id": node["id"], "x": x, "y": y, "w": w, "h": h, "group": node.get("group"),
-                    "container": ctype in ("card", "modal")})
+                    "container": ctype in CONTAINER_TYPES})
 
 
 def layout_screen_on_image(c: Canvas, model: dict, _gap: int) -> None:
@@ -930,16 +957,32 @@ def layout_screen_on_image(c: Canvas, model: dict, _gap: int) -> None:
     c.text(wrap(model["screen"]["label"], 18, cw * 0.6, True)[0], 20, 31, 18, weight=600, kind="group")
     if is_proposal(model):
         c.text(PROPOSAL_TEXT, cw - 20, 31, 18, weight=700, fill=t["accent"], anchor="end", kind="note")
-    c.raw(f'<svg x="0" y="{top}" width="{cw}" height="{ch}" viewBox="{cx} {cy} {cw} {ch}" '
-          f'preserveAspectRatio="none"><image href="data:image/png;base64,{data}" x="0" y="0" '
-          f'width="{full_w}" height="{full_h}"/></svg>', layer="back")
+
+    def piece(x, y, w, h, source: tuple) -> None:
+        """Fragment zrzutu 'source' (piksele wycinka) narysowany w prostokącie x, y, w, h."""
+        sx, sy, sw, sh = source
+        c.raw(f'<svg x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" viewBox="{cx + sx:g} {cy + sy:g} {sw:g} {sh:g}" '
+              f'preserveAspectRatio="none"><image href="data:image/png;base64,{data}" x="0" y="0" '
+              f'width="{full_w}" height="{full_h}"/></svg>', layer="back")
+
+    piece(0, top, cw, ch, (0, 0, cw, ch))
+    boxes = {n["id"]: n["box"] for n in model.get("nodes") or []}
+    for columns in table_column_groups(model):
+        # Nowa kolumna: części tabeli po obu stronach zwężają się, aby tabela zachowała szerokość.
+        parts, placed = table_layout(columns)
+        boxes.update(placed)
+        _x, y, _w, h = columns[0]["box"]
+        table_x, table_w = columns[0]["table"]
+        c.rect(table_x, y + top, table_w, h, rx=0, fill=style["card"], stroke=style["card"], layer="back")
+        for source_x, source_w, target_x, target_w in parts:
+            piece(target_x, y + top, target_w, h, (source_x, y, source_w, h))
     if model["screen"].get("dim"):
         c.raw(f'<rect x="0" y="{top}" width="{cw}" height="{ch + extend}" fill="#000000" fill-opacity="0.45"/>',
               layer="back")
-    for node in model["nodes"]:
-        x, y, w, h = node["box"]
+    for node in model.get("nodes") or []:
+        x, y, w, h = boxes[node["id"]]
         _screen_control(c, style, node, x, y + top, w, h)
-    marks = [(n, n["box"][0], n["box"][1] + top, n["box"][2], n["box"][3]) for n in marked_elements(model)]
+    marks = [(n, boxes[n["id"]][0], boxes[n["id"]][1] + top, *boxes[n["id"]][2:]) for n in marked_elements(model)]
     for node, x, y, w, h in marks:
         c.rect(x - 7, y - 7, w + 14, h + 14, rx=style["radius"] + 4, fill="none", stroke=t["accent"], width=3,
                dash="9 6", layer="text")

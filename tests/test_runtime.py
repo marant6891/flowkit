@@ -312,6 +312,21 @@ class TestDocxWriting(unittest.TestCase):
         self.assertIn("md-to-docx", result.stdout)
         self.assertIn("read-document", result.stdout)
 
+    def test_unknown_role_points_to_existing_role(self):
+        for tail in (["help"], ["read-document", "a.docx"]):
+            result = subprocess.run([sys.executable, EXEC, "--role", "technical-writer", "--", *tail], capture_output=True,
+                                    text=True, encoding="utf-8", check=False)
+            self.assertEqual(result.returncode, 2)
+            for role in fx.ROLE_COMMANDS:
+                self.assertIn(role, result.stdout)
+            self.assertIn("--role analyst -- help", result.stdout)
+            self.assertNotIn("--role technical-writer", result.stdout)
+
+    def test_docx_reference_lists_executor_roles(self):
+        text = (ROOT / "skills/flowkit-client-pt-prd-writer/references/docx-engine.md").read_text(encoding="utf-8")
+        for role in fx.ROLE_COMMANDS:
+            self.assertIn(f"`{role}`", text)
+
     def test_guard_allows_docx_conversion(self):
         command = f'python "{EXEC}" --role analyst -- md-to-docx dok.md dok.docx --reference-doc szablon.dotx'
         payload = {"agent_type": "flowkit-analyst", "tool_name": "Bash", "tool_input": {"command": command}}
@@ -373,6 +388,77 @@ class TestDocxWriting(unittest.TestCase):
         self.assertIn("--title-page", md.validate(args))
         args = md.parse_args([str(source), str(self.dir / "b.docx"), "--title-page", "--engine", "pandoc"])
         self.assertIn("python-docx", md.validate(args))
+
+    def title_page_template(self, separator="break", cover="style"):
+        """Szablon: strona tytułowa z polem i metryczką, podział strony i przykładowy rozdział."""
+        from docx import Document
+        from docx.enum.section import WD_SECTION
+        from docx.oxml import parse_xml
+        doc = Document()
+        if cover == "control":
+            ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+            doc.element.body.insert(0, parse_xml(
+                f'<w:sdt {ns}><w:sdtPr><w:docPartObj><w:docPartGallery w:val="Cover Pages"/></w:docPartObj></w:sdtPr>'
+                f'<w:sdtContent><w:p><w:sdt><w:sdtPr><w:dataBinding w:xpath="/a" w:storeItemID="x"/></w:sdtPr>'
+                f'<w:sdtContent><w:r><w:t>[TYTUŁ]</w:t></w:r></w:sdtContent></w:sdt></w:p></w:sdtContent></w:sdt>'))
+        else:
+            doc.add_paragraph("[TYTUŁ]", style="Title" if cover == "style" else None)
+        doc.add_table(rows=1, cols=2).cell(0, 0).text = "Wersja"
+        if separator == "break":
+            doc.add_page_break()
+        elif separator == "section":
+            doc.add_section(WD_SECTION.NEW_PAGE)
+        heading = doc.add_heading("Przykładowy rozdział", 1)
+        heading.paragraph_format.page_break_before = separator == "heading" or None
+        doc.add_paragraph("Tekst instruktażowy")
+        path = self.dir / "szablon.docx"
+        doc.save(path)
+        return path
+
+    def convert_with_reference(self, template, source="# 1. Zakres\n\nTreść.\n", **options):
+        import md_to_docx as md
+        from docx import Document
+        report, output = md.Report(), self.dir / "wynik.docx"
+        md.convert_python_docx(source, output, template, None, report, {"[TYTUŁ]": "Pomoc: Zwroty"}, **options)
+        return Document(str(output)), report
+
+    @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
+    def test_reference_doc_keeps_title_page_and_drops_sample_chapters(self):
+        for separator, cover in (("break", "style"), ("section", "plain"), ("heading", "plain"), ("none", "style"),
+                                 ("none", "control")):
+            with self.subTest(separator=separator, cover=cover):
+                doc, report = self.convert_with_reference(self.title_page_template(separator, cover))
+                xml = doc.element.xml
+                self.assertIn("Pomoc: Zwroty", xml)
+                self.assertNotIn("dataBinding", xml)
+                self.assertLess(xml.index("Pomoc: Zwroty"), xml.index("1. Zakres"))
+                self.assertEqual(doc.tables[0].cell(0, 0).text, "Wersja")
+                self.assertNotIn("Przykładowy rozdział", xml)
+                self.assertNotIn("Tekst instruktażowy", xml)
+                self.assertEqual(report.warnings, [])
+                self.assertEqual('w:type="page"' in xml, separator in ("break", "heading"))
+                self.assertEqual(len(doc.sections), 2 if separator == "section" else 1)
+
+    @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
+    def test_reference_doc_without_title_page_warns_and_styles_only_drops_it(self):
+        doc, report = self.convert_with_reference(self.title_page_template("none", "plain"))
+        self.assertNotIn("Pomoc: Zwroty", doc.element.xml)
+        self.assertIn("nie rozpoznano strony tytułowej", " ".join(report.warnings))
+        doc, report = self.convert_with_reference(self.title_page_template(), styles_only=True)
+        self.assertNotIn("Pomoc: Zwroty", doc.element.xml)
+        self.assertEqual(report.warnings, [])
+        _doc, report = self.convert_with_reference(self.title_page_template(), "# Pomoc\n\n## 1. Zakres\n\nTreść.\n")
+        self.assertIn("powtarza stronę tytułową", " ".join(report.warnings))
+
+    @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
+    def test_title_page_turns_horizontal_header_table_into_pairs(self):
+        import md_to_docx as md
+        from docx import Document
+        output = self.dir / "a.docx"
+        source = "# Pomoc\n\n| Wersja aplikacji | Data | Odbiorca |\n|---|---|---|\n| 2.1 | 18.12.2026 | Magazynier |\n\n## 1. A\n"
+        md.convert_python_docx(source, output, None, None, md.Report(), title_page=True)
+        table = Document(str(output)).tables[0]
+        self.assertEqual([[c.text for c in r.cells] for r in table.rows][2], ["Odbiorca", "Magazynier"])
 
     @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
     def test_docx_check_detects_lost_structure(self):

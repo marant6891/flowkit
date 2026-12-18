@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-solution-docs-writer
-version: "1.4"
+version: "1.5"
 tags: [documentation, user-guide, help, manual, admin-guide, technical-docs, client, docx, code]
 description: >
   Tworzy dokumentację gotowego rozwiązania na podstawie jego kodu źródłowego:
@@ -12,7 +12,9 @@ description: >
   szablonu. Użyj, gdy użytkownik prosi o dokumentację rozwiązania, help,
   pomoc, instrukcję obsługi, podręcznik użytkownika, user guide, manual,
   instrukcję administratora lub opis działania aplikacji dla klienta. Nie
-  służy do opisu planowanej zmiany (PT/PRD).
+  służy do opisu planowanej zmiany (PT/PRD). Użyj też, gdy taka dokumentacja
+  wraca z recenzji z komentarzami: ocenia każdy i przygotowuje poprawkę albo
+  wyjaśnienie w pliku Word.
 ---
 
 # Cel
@@ -269,7 +271,10 @@ python "<runtime>/flowkit_exec.py" --role <rola> -- md-to-docx output/pomoc.md o
 ```
 
 `--template` zachowuje stronę tytułową i metryczkę szablonu (treść w miejscu `[[FLOWKIT:TREŚĆ]]`),
-`--reference-doc` przenosi same style. Wartości metryczki (`--set`) tylko ze źródeł lub od użytkownika.
+`--reference-doc` zachowuje stronę tytułową i style, a usuwa przykładowe rozdziały szablonu. **Bez szablonu**
+konwertuj z `--title-page` (strona tytułowa z tytułu i metryczki, spis treści). Przy aktualizacji istniejącego
+dokumentu `.docx` podaj go jako `--reference-doc`. Dokument bez strony tytułowej oddajesz tylko na prośbę.
+Wartości metryczki (`--set`) tylko ze źródeł lub od użytkownika.
 Zrzuty ekranu wstawiaj jako obrazy Markdown z podpisem (styl `Caption`/`Legenda` szablonu). Kod wyjścia `3`
 (brak silnika DOCX) oznacza oddanie Markdown z instrukcją instalacji; kod `4` oznacza, że kontrola struktury
 nie przeszła i dokumentu nie oddajesz bez sprawdzenia przyczyny.
@@ -296,10 +301,17 @@ nie przeszła i dokumentu nie oddajesz bez sprawdzenia przyczyny.
 
    Każda pozycja katalogu ze statusem innym niż „pominięta” musi występować w dokumencie (nazwa elementu);
    brak rysunku przy co najmniej 3 rozdziałach modułów to ostrzeżenie. Wynik musi być `PASS`.
-4. Sprawdź `read-document <wynik.docx> --outline`: nagłówki zgodne z mapą sekcji, tabele i obrazy na miejscu.
+4. Sprawdź `read-document <wynik.docx> --outline`: nagłówki zgodne z mapą sekcji, strona tytułowa,
+   tabele i obrazy na miejscu.
 5. **Przegląd oczami odbiorcy:** przeczytaj każdy rozdział modułu jako nowy użytkownik i odpowiedz na pytania
    z sekcji „Gotowość dla odbiorcy” [checklisty końcowej](./checklists/final-review-checklist.md). Każde
    „nie” poprawiasz przed oddaniem.
+
+# Dokument po recenzji
+
+Gdy dokument wraca z komentarzami recenzenta, pracuj według `<runtime>/procedures/review-comments.md`: odczyt
+`read-comments`, ocena każdego komentarza na podstawie kodu, akceptacja użytkownika i zapis `answer-comments`
+w kopii tego samego pliku. Każdy komentarz dostaje poprawkę albo wyjaśnienie. Dokumentu nie generuj od nowa.
 
 # Tryb AUTO
 

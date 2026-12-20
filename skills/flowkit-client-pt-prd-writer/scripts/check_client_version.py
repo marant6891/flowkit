@@ -227,7 +227,7 @@ def find_issues(path: Path, mode: str = "client", heading_text: str | None = Non
         if assumptions:
             issues += assumption_coverage(blocks, defined)
         else:
-            issues += exclusion_issues(blocks, defined)
+            issues += exclusion_issues(blocks, defined, questions[0].text if questions else "")
         issues += front_issues(blocks)
     issues.extend(assumption_issues(blocks))
     return issues
@@ -260,7 +260,7 @@ def assumption_coverage(blocks: list[Block], questions: set[str]) -> list[str]:
     return issues
 
 
-def exclusion_issues(blocks: list[Block], questions: set[str]) -> list[str]:
+def exclusion_issues(blocks: list[Block], questions: set[str], heading: str = "") -> list[str]:
     """--no-assumptions: kwestie bez założenia są wprost wyłączone z akceptacji dokumentu."""
     covered = {ref for block, _ in assumption_items(blocks) for ref in QUESTION_REF.findall(block.text)}
     open_items = sorted(questions - covered)
@@ -268,7 +268,18 @@ def exclusion_issues(blocks: list[Block], questions: set[str]) -> list[str]:
     excluded = {ref for clause in clauses for ref in QUESTION_REF.findall(clause)}
     if excluded and excluded != set(open_items):
         return [f"wyłączenie z akceptacji musi wskazywać dokładnie: {', '.join(open_items)}"]
-    if not open_items or excluded or any(re.search(r"kwestii z rozdziału\s+[„\"]?\w", c, re.I) for c in clauses):
+    if not open_items or excluded:
+        return []
+    number = re.match(r"^(\d+(?:\.\d+)*)\b[.)]?\s*", heading.strip())
+    title = heading.strip()[number.end():].casefold() if number else heading.strip().casefold()
+    labels = {title, heading.strip().casefold()}
+    if number:
+        labels.add(number.group(1))
+    if title == "kwestie do wyjaśnienia":
+        labels.add("kwestie")
+    references = [m.group(1).strip(" „”\".").casefold() for clause in clauses
+                  for m in re.finditer(r"kwestii z rozdziału\s+([^:;\n]+)", clause, re.I)]
+    if references and all(ref and ref in labels for ref in references):
         return []
     return [f"kwestie bez założenia ({', '.join(open_items)}) bez zdania „Akceptacja nie obejmuje kwestii z rozdziału "
             "<numer>…” (wymagane przy --no-assumptions)"]

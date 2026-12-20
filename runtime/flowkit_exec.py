@@ -453,6 +453,8 @@ def check(role: str, raw_argv: list[str]) -> str | None:
     if problem:
         return problem
     if skill_script:
+        if readonly() and not is_skill_script(argv, READONLY_SKILL_SCRIPTS):
+            return f"tryb tylko do odczytu ({READONLY_ENV}): skrypt może zapisywać pliki"
         return None
     user_rule = None
     if not any(matches(argv, prefix) for prefix in ROLE_COMMANDS[role]):

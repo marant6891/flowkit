@@ -101,6 +101,21 @@ class Review(unittest.TestCase):
         self.assertIn("GAP", (self.output / "raport.md").read_text("utf-8"))
         self.assertNotIn("GAP", (self.output / "pytania.md").read_text("utf-8"))
 
+    def test_review_uses_custom_heading_and_exclusion(self):
+        fixture = ROOT / "tests" / "fixtures" / "pt-client" / "zalozenia-realizacji.md"
+        text = fixture.read_text(encoding="utf-8").replace("Kwestie do wyjaśnienia", "Decyzje klienta")
+        text = "\n".join(line for line in text.splitlines() if not line.startswith("| Z-03 |"))
+        self.doc.write_text(text + "\nAkceptacja nie obejmuje kwestii K-01.\n", encoding="utf-8")
+        self.assertTrue(rc.find_issues(self.doc, "client"))
+        self.assertFalse(rc.find_issues(self.doc, "client", "Decyzje klienta", False))
+        review = rc.inventory(self.doc)
+        for row in review["reviews"].values():
+            row.update(result="OPEN", reason="Wymaga decyzji")
+        rc.publish(self.doc, None, review, self.output, questions_heading="Decyzje klienta", no_assumptions=True)
+        report = (self.output / "raport.md").read_text("utf-8")
+        self.assertNotIn("bez założenia realizacji", report)
+        self.assertNotIn("bez punktu w sekcji", report)
+
     def test_no_overwrite(self):
         self.output.mkdir()
         with self.assertRaises(FileExistsError):

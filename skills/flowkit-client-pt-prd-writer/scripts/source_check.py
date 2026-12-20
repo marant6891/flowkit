@@ -11,8 +11,8 @@ import re
 SOURCED = ("FR", "NFR", "US", "INT", "DATA", "RISK")
 IDENT = r"(?<![\w-])(?:FR|NFR|US|INT|DATA|RISK|Z)-\d+(?!\w)"
 RANGE = re.compile(r"(?<![\w-])(FR|NFR|US|INT|DATA|RISK|Z)-(\d+)\s*(?:-|–|do)\s*(?:\1-)?(\d+)(?!\w)")
-MARKER = re.compile(r"\b(?:SRC|ASSUMPTION|OPEN)-\d+|\w\.\w+:\d+|\b(?:decyzj|analiz|interpretacj)\w*", re.I)
-SOURCE_ID = re.compile(r"\bSRC-\d+\b")
+MARKER = re.compile(r"\b(?:SRC|ASSUMPTION|OPEN)-\d+\b|\w\.\w+:\d+|(?:^|[;(])\s*(?:decyzja|analiza|interpretacja)\b[ :]+(?=\w{2,})", re.I)
+SOURCE_ID = re.compile(r"\bSRC-\d+\b", re.I)
 EMPTY = {"", "-", "–", "—", "?", "brak", "brak danych", "brak źródła", "do potwierdzenia", "do ustalenia", "nie dotyczy",
          "n/d", "tbd"}
 OPEN_TOPIC = re.compile(r"\b(?:OPEN|ASSUMPTION|K|Z)-\d+")
@@ -80,7 +80,7 @@ def own_source(definition, elements) -> bool:
     return bool(MARKER.search(text))
 
 
-DOT_RANGE = re.compile(r"\b(SRC|FR|NFR|US|INT|DATA|RISK|Z)-(\d{1,4})\.\.(?:\1-)?(\d{1,4})\b")
+DOT_RANGE = re.compile(r"\b(SRC|FR|NFR|US|INT|DATA|RISK|Z)-(\d{1,4})\.\.(?:\1-)?(\d{1,4})\b", re.I)
 
 
 def expand_ranges(text: str) -> str:
@@ -217,17 +217,24 @@ def check_sources(elements, definitions, mode: str, register, fail, warn, incomp
 def check_source_list(elements, fail, warn) -> None:
     """Źródło spoza listy to błąd (w wersji roboczej zgłasza go już kontrola odwołań), a nieużywane to uwaga."""
     defined, used = set(), set()
+
+    def references(text):
+        for match in DOT_RANGE.finditer(text):
+            if match.group(1).upper() == "SRC" and not expand_ranges(match.group()):
+                (fail or warn)("rejestr", f"nieprawidłowy zakres źródeł: {match.group()}")
+        return {ident.upper() for ident in SOURCE_ID.findall(expand_ranges(text))}
+
     for element in elements:
         if is_table(element):
             for _, cells in element.rows:
                 own = SOURCE_ID.fullmatch(plain(cells[0])) if cells else None
                 if own:
-                    defined.add(own.group(0))
-                used |= set(SOURCE_ID.findall(expand_ranges(" | ".join(cells[1:] if own else cells))))
+                    defined.add(own.group(0).upper())
+                used |= references(" | ".join(cells[1:] if own else cells))
         elif re.match(r"^\W*Źródła:", element.text, re.I):
-            defined |= set(SOURCE_ID.findall(element.text))
+            defined |= references(element.text)
         else:
-            used |= set(SOURCE_ID.findall(expand_ranges(element.text)))
+            used |= references(element.text)
     if fail is not None and used - defined:
         fail("rejestr", f"źródła spoza listy materiałów: {', '.join(sorted(used - defined))}")
     if defined - used:

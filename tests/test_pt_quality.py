@@ -262,6 +262,20 @@ class TestPtQuality(unittest.TestCase):
         _, warnings, _ = self.check_text(self.REQUIREMENT, register, "client")
         self.assertIn("nie rozpoznano", warnings)
 
+    def test_invalid_source_references_never_pass(self):
+        document = FIXTURES / "pt-good-client.md"
+        original = (FIXTURES / "pt-good-client-register.md").read_text(encoding="utf-8")
+        register = Path(self.tmp) / "sources.md"
+        for value in ("src-999", "SRC-001xyz", "brak decyzji", "decyzja", "analiza", "SRC-999..001",
+                      "SRC-123..999", "SRC-001..999", "src-001..002"):
+            with self.subTest(value=value):
+                register.write_text(original.replace("pliku | SRC-001", "pliku | " + value), encoding="utf-8")
+                errors, warnings, _ = quality.check_document(document, "client", register)
+                if value == "src-001..002":
+                    self.assertFalse(errors or warnings)
+                else:
+                    self.assertTrue(errors or any("[INCOMPLETE]" in w for w in warnings))
+
     def test_material_without_description(self):
         register = self.MATERIALS.strip() + "\n| SRC-002 | |\n"
         self.assertIn("pusty opis", self.check_text("Tekst", register)[1])

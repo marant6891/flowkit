@@ -108,11 +108,11 @@ def annotate(path, findings):
     return doc
 
 
-def publish(path, register, review, output):
+def publish(path, register, review, output, *, questions_heading=None, no_assumptions=False):
     current = inventory(path)
     validate(current, review)
     errors, warnings, summary = quality.check_document(path, "client", register)
-    issues = find_issues(path, "client")
+    issues = find_issues(path, "client", questions_heading, not no_assumptions)
     rows = review["reviews"]
     blocked = (not rows or errors or issues or any(w.startswith("[INCOMPLETE]") for w in warnings)
                or any(r["result"] != "OK" for r in rows.values()) or review["questions"]
@@ -147,6 +147,8 @@ def main():
     parser.add_argument("--register", type=Path)
     parser.add_argument("--review", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--questions-heading")
+    parser.add_argument("--no-assumptions", action="store_true")
     args = parser.parse_args()
     if args.document.suffix.lower() not in (".docx", ".md"):
         parser.error("podaj DOCX lub MD")
@@ -157,7 +159,9 @@ def main():
             (args.output / "ocena.json").write_text(json.dumps(sheet, ensure_ascii=False, indent=2), encoding="utf-8")
             print(f"Do oceny: {len(sheet['reviews'])} pozycji")
             return 0
-        return publish(args.document, args.register, json.loads(args.review.read_text(encoding="utf-8-sig")), args.output)
+        review = json.loads(args.review.read_text(encoding="utf-8-sig"))
+        return publish(args.document, args.register, review, args.output,
+                       questions_heading=args.questions_heading, no_assumptions=args.no_assumptions)
     except (OSError, ValueError, ImportError, BadZipFile, KeyError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1

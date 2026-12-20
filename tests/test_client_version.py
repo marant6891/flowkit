@@ -81,6 +81,13 @@ class TestAssumptionsSection(unittest.TestCase):
         self.assertTrue(ccv.exclusion_issues(blocks, {"K-01"}))
         self.assertFalse(ccv.exclusion_issues(blocks, {"K-02"}))
 
+    def test_exclusion_requires_actual_section(self):
+        for label in ("999", "Inne", "3.1", "3", "Kwestie do wyjaśnienia"):
+            with self.subTest(label=label):
+                blocks = [ccv.Block("1", f"Akceptacja nie obejmuje kwestii z rozdziału {label}.")]
+                errors = ccv.exclusion_issues(blocks, {"K-01"}, "3. Kwestie do wyjaśnienia")
+                self.assertEqual(bool(errors), label in {"999", "Inne", "3.1"})
+
     def test_final_mode_checks_assumptions_too(self):
         text = FIXTURE.read_text(encoding="utf-8")
         text = text.split("## 3. Kwestie")[0].replace(" Do ustalenia (K-01).", "")

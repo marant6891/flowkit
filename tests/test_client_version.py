@@ -22,6 +22,21 @@ class TestAssumptionsSection(unittest.TestCase):
             path.write_text(text, encoding="utf-8")
             return ccv.find_issues(path, mode)
 
+    def test_proposed_in_body(self):
+        self.assertTrue(self.check("Z-01: PROPOSED"))
+
+    def test_conflict_in_questions(self):
+        self.assertIn("wewnętrzny status", str(self.check("## Kwestie do wyjaśnienia\nK-01: CONFLICT")))
+
+    def test_approved_in_final(self):
+        self.assertIn("wewnętrzny status", str(self.check("Z-01: APPROVED", "final")))
+
+    def test_domain_status_allowed(self):
+        self.assertEqual(self.check("Status zamówienia to APPROVED."), [])
+
+    def test_natural_proposal_allowed(self):
+        self.assertEqual(self.check("Propozycja do akceptacji. Rozliczenia miesięczne."), [])
+
     def test_fixture_with_clause_passes(self):
         self.assertEqual(ccv.find_issues(FIXTURE, "client"), [])
 
@@ -60,6 +75,18 @@ class TestAssumptionsSection(unittest.TestCase):
             path.write_text(text + "\nAkceptacja nie obejmuje kwestii z rozdziału 3: elementy, których dotyczą, "
                             "wymagają decyzji przed ich realizacją.\n", encoding="utf-8")
             self.assertEqual(ccv.find_issues(path, "client", assumptions=False), [])
+
+    def test_exclusion_must_match(self):
+        blocks = [ccv.Block("1", "Akceptacja nie obejmuje kwestii K-02.")]
+        self.assertTrue(ccv.exclusion_issues(blocks, {"K-01"}))
+        self.assertFalse(ccv.exclusion_issues(blocks, {"K-02"}))
+
+    def test_exclusion_requires_actual_section(self):
+        for label in ("999", "Inne", "3.1", "3", "Kwestie do wyjaśnienia"):
+            with self.subTest(label=label):
+                blocks = [ccv.Block("1", f"Akceptacja nie obejmuje kwestii z rozdziału {label}.")]
+                errors = ccv.exclusion_issues(blocks, {"K-01"}, "3. Kwestie do wyjaśnienia")
+                self.assertEqual(bool(errors), label in {"999", "Inne", "3.1"})
 
     def test_final_mode_checks_assumptions_too(self):
         text = FIXTURE.read_text(encoding="utf-8")

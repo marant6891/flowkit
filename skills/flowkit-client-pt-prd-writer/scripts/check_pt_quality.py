@@ -22,7 +22,7 @@ Uwagi (WARN):
   - luka w numeracji, powtórzony scenariusz, OPEN lub założenie poza sekcją końcową;
   - streszczenie dłuższe niż 5 zdań, kontekst dłuższy niż akapit, tabela z mniej niż 3 wierszami
     (poza metryczką, historią zmian, źródłami, tematami do wyjaśnienia i scenariuszami Given-When-Then);
-  - wymaganie pokazuje dane bez wpisu o ich pochodzeniu, źródło bez odwołania, brak --register;
+  - wymaganie pokazuje dane bez wpisu o ich pochodzeniu, źródło bez odwołania;
   - wypełniacze i sformułowania bagatelizujące, objętość ponad tabelę z Etapu 5 SKILL.md;
   - wymaganie dotyczące ekranu przy zrzucie ekranu w źródłach, a w dokumencie brak makiety (screen-mockup).
 
@@ -30,7 +30,7 @@ Kolumnę z identyfikatorami skrypt rozpoznaje po nagłówku (ID, Identyfikator, 
 pierwsza, np. w szablonie klienta z kolumną „Lp.”.
 
 Tryb `auto` (domyślny) rozpoznaje wersję roboczą po oznaczeniach SRC-NNN; w pozostałych przypadkach
-przyjmuje wersję dla klienta. Kody wyjścia: 0 = brak błędów, 1 = są błędy, 3 = brak python-docx.
+przyjmuje wersję dla klienta. Kody wyjścia: 0 = brak błędów, 1 = są błędy, 3 = brak python-docx, 4 = INCOMPLETE (kontrola niepełna).
 """
 from __future__ import annotations
 
@@ -642,6 +642,12 @@ def check_document(path: Path, mode: str = "auto", register: Path | None = None)
     def warn(where: str, message: str) -> None:
         warnings.append(f"[WARN] {where}: {message}")
 
+    def incomplete(message: str) -> None:
+        warnings.append(f"[INCOMPLETE] {message}")
+
+    if not any((not e.level and re.search(r"\w", e.text)) if isinstance(e, Para)
+               else any(re.search(r"\w", cell) for _, row in e.rows for cell in row) for e in elements):
+        fail("dokument", "brak treści poza nagłówkami")
     if mode == "auto":
         mode = "working" if any(re.search(r"\bSRC-\d+", t) for _, t, _ in texts(elements)) else "client"
     for where in comments:
@@ -650,7 +656,17 @@ def check_document(path: Path, mode: str = "auto", register: Path | None = None)
     check_ids(elements, definitions, fail, warn)
     check_rows(definitions, mode == "working", fail)
     from source_check import check_sources
-    sources = check_sources(elements, definitions, mode, read_elements(register)[0] if register else None, fail, warn)
+    from zipfile import BadZipFile
+    evidence = None
+    if register is not None:
+        try:
+            if register.samefile(path):
+                incomplete("rejestr musi być osobnym plikiem")
+            else:
+                evidence = read_elements(register)[0]
+        except (OSError, UnicodeError, BadZipFile) as exc:
+            incomplete(f"nie można odczytać rejestru: {exc}")
+    sources = check_sources(elements, definitions, mode, evidence, fail, warn, incomplete)
     check_stories(elements, fail, warn)
     coverage = check_coverage(elements, definitions, warn)
     check_open_section(definitions, warn)
@@ -679,6 +695,9 @@ def main() -> int:
         return 3
     for line in errors + warnings + summary:
         print(line)
+    if not errors and any(line.startswith("[INCOMPLETE]") for line in warnings):
+        print("Wynik: INCOMPLETE (nie zakończono kontroli)")
+        return 4
     verdict = "FAIL" if errors else "PASS z uwagami" if warnings else "PASS"
     print(f"Wynik: {verdict} (błędy: {len(errors)}, uwagi: {len(warnings)})")
     return 1 if errors else 0

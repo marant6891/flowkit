@@ -229,6 +229,63 @@ class TestPtQuality(unittest.TestCase):
         self.assertFalse([w for w in warnings if "objętość" in w], warnings)
         self.assertIn("słów poza limitem", "\n".join(summary))
 
+    def cli(self, document, *args):
+        import subprocess
+        path = Path(self.tmp) / "pt.md"
+        path.write_text(document, encoding="utf-8")
+        result = subprocess.run([sys.executable, quality.__file__, str(path), *args],
+                                capture_output=True, encoding="utf-8")
+        return result.returncode, result.stdout
+
+    def test_empty_fails(self):
+        self.assertIn("FAIL", self.cli("")[1])
+
+    def test_headings_only_fail(self):
+        self.assertEqual(self.cli("# PT\n## Cel")[0], 1)
+
+    def test_unverified_prose(self):
+        code, output = self.cli("# PT\nSystem wysyła faktury co 7 dni.")
+        self.assertEqual(code, 4)
+        self.assertNotIn("PASS", output)
+
+    def test_missing_register_path(self):
+        self.assertEqual(self.cli("Tekst", "--register", str(Path(self.tmp) / "missing.md"))[0], 4)
+
+    def test_no_ids_with_register(self):
+        self.assertIn("INCOMPLETE", self.check_text("Tekst", self.MATERIALS)[1])
+
+    def test_empty_register(self):
+        self.assertIn("brak opisanych", self.check_text("Tekst", "")[1])
+
+    def test_unrecognized_evidence(self):
+        register = self.MATERIALS + "| Element | Źródło |\n|---|---|\n| FR-001 | ??? |\n"
+        _, warnings, _ = self.check_text(self.REQUIREMENT, register, "client")
+        self.assertIn("nie rozpoznano", warnings)
+
+    def test_invalid_source_references_never_pass(self):
+        document = FIXTURES / "pt-good-client.md"
+        original = (FIXTURES / "pt-good-client-register.md").read_text(encoding="utf-8")
+        register = Path(self.tmp) / "sources.md"
+        for value in ("src-999", "SRC-001xyz", "brak decyzji", "decyzja", "analiza", "SRC-999..001",
+                      "SRC-123..999", "SRC-001..999", "src-001..002"):
+            with self.subTest(value=value):
+                register.write_text(original.replace("pliku | SRC-001", "pliku | " + value), encoding="utf-8")
+                errors, warnings, _ = quality.check_document(document, "client", register)
+                if value == "src-001..002":
+                    self.assertFalse(errors or warnings)
+                else:
+                    self.assertTrue(errors or any("[INCOMPLETE]" in w for w in warnings))
+
+    def test_material_without_description(self):
+        register = self.MATERIALS.strip() + "\n| SRC-002 | |\n"
+        self.assertIn("pusty opis", self.check_text("Tekst", register)[1])
+
+    def test_final_without_register(self):
+        self.assertEqual(self.cli("Tekst", "--mode", "final")[0], 4)
+
+    def test_working_without_sources_or_ids(self):
+        self.assertEqual(self.cli("Tekst", "--mode", "working")[0], 4)
+
     def test_script_is_allowed_for_analyst_and_readonly_verifier(self):
         script = "skills/flowkit-client-pt-prd-writer/scripts/check_pt_quality.py"
         for role in ("analyst", "verifier", "orchestrator"):

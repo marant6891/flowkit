@@ -773,6 +773,14 @@ class TestReadonlyMode(unittest.TestCase):
         for argv in (["git", "status"], ["pytest", "-q"], ["read-document", "a.docx"]):
             self.assertIsNone(fx.check("orchestrator", argv), argv)
 
+    def test_skill_output_blocked_in_readonly(self):
+        prefix = "skills/flowkit-client-pt-prd-writer/scripts/"
+        for role in ("analyst", "orchestrator"):
+            write = ["python", prefix + "review_client.py", "PT.docx", "--output", "wynik"]
+            self.assertIn(fx.READONLY_ENV, fx.check(role, write) or "")
+            read = ["python", prefix + "check_document_changes.py", "a.md", "b.md"]
+            self.assertIsNone(fx.check(role, read))
+
     def test_hook_blocks_every_agent_edit_but_not_user_sessions(self):
         for agent in ("flowkit-implementer", "flowkit-devops", "flowkit-orchestrator"):
             result = self.run_guard({"agent_type": agent, "tool_name": "Edit", "tool_input": {"file_path": "app.py"}})

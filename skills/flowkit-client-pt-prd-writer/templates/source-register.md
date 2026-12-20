@@ -23,3 +23,9 @@ Plik wewnętrzny. Nie przekazuj go klientowi razem z dokumentem.
 | Element na ekranie lub w raporcie | Wymaganie | Skąd wartość | Kto ją zmienia | Gdy brak wartości | Źródło |
 |---|---|---|---|---|---|
 | [Pole, kolumna, licznik] | FR-001 | [Tabela i pole, API, wyliczenie albo wpis użytkownika] | [Rola lub system] | [Co widzi użytkownik] | SRC-001 |
+
+## Historia decyzji
+
+| Element | Stan | Podstawa decyzji | Wersja | Zastępuje |
+|---|---|---|---|---|
+| Z-01 | PROPOSED | Propozycja analityka do K-01 | 0.1 | Brak |

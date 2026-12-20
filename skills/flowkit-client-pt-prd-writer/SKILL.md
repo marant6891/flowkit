@@ -3,7 +3,7 @@ name: flowkit-client-pt-prd-writer
 version: "3.20"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
-  Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
+  Tworzy i aktualizuje dokumentację PT/PRD (projekt techniczny, specyfikacja
   zmiany, analiza przedwdrożeniowa) dla klienta końcowego, opisującą rzeczywiste
   zmiany w aplikacji wyłącznie na podstawie dostarczonych materiałów, bez
   dopisywania treści. Pracuje na szablonie dokumentu użytkownika (.docx, .dotx,
@@ -22,7 +22,6 @@ description: >
 ---
 
 # Cel
-
 Przygotuj rzetelny dokument PT/PRD opisujący **rzeczywistą** zmianę w aplikacji:
 na szablonie, na którym pracuje użytkownik, wyłącznie na podstawie dostarczonych
 materiałów. Dokument ma być profesjonalny, ale jego wartością jest prawdziwość,
@@ -110,7 +109,6 @@ Claude Code: `AskUserQuestion`):
 
 
 # Etap 0: Ustal szablon i format wyjściowy
-
 1. Sprawdź, czy użytkownik dostarczył szablon (plik .docx/.dotx/.md/.pdf, wzór
    poprzedniego dokumentu, link). Jeśli wspomina o szablonie, ale go nie
    załączył - poproś o niego jednym pytaniem.
@@ -138,8 +136,8 @@ Claude Code: `AskUserQuestion`):
    ekranie”). Użytkownik może go zmienić. Gdy w trakcie pracy zakres urośnie ponad kryteria, przejdź na
    wariant pełny i powiedz o tym. Wariant skrócony nie zwalnia z zasad 1-3, 6 i 7: brakujące
    informacje nadal są `OPEN-NNN`. Wynik .docx bez szablonu konwertuj z `--title-page` (strona tytułowa, spis treści).
-4. Gdy użytkownik dostarczy poprzedni dokument jako wzór - przejmij z niego
-   strukturę, styl i poziom szczegółowości, **nie treść merytoryczną**.
+4. Przy zmianie istniejącego PT/PRD, także po recenzji, najpierw zastosuj [UPDATE](./references/document-update.md).
+   Tylko gdy poprzedni dokument jest wzorem, przejmij strukturę, styl i poziom szczegółowości, **nie treść merytoryczną**.
 5. Ustal tryb wyniku (zasada 12):
    - **wersja dla klienta** (domyślny) - gdy użytkownik nie wskaże inaczej albo prosi o dokument
      „dla klienta”, „do wysłania klientowi”, „czysty”, „bez dopisków o źródłach”;

@@ -108,7 +108,7 @@ def docx_blocks(path: Path) -> list[Block]:
                 continue
             style = (paragraph.style.name if paragraph.style is not None else "") or ""
             level = re.search(r"(?:heading|nag\w*)\s*(\d)", style, re.I)
-            blocks.append(Block(f"akapit {paragraph_no}", paragraph.text, int(level.group(1)) if level else 0))
+            blocks.append(Block(f"akapit {paragraph_no}", paragraph.text, int(level.group(1)) if level else int(style.lower() == "title")))
         elif tag == "tbl":
             table_no += 1
             for row_no, row in enumerate(Table(element, doc).rows, 1):
@@ -189,6 +189,8 @@ def front_issues(blocks: list[Block]) -> list[str]:
 def find_issues(path: Path, mode: str = "client", heading_text: str | None = None,
                 assumptions: bool = True) -> list[str]:
     blocks = docx_blocks(path) if path.suffix.lower() in (".docx", ".dotx") else markdown_blocks(path)
+    if not any(not b.heading and re.search(r"\w", b.text) for b in blocks):
+        return ["brak treści poza nagłówkami"]
     body, questions = split_questions(blocks, heading_text) if mode == "client" else (blocks, [])
     issues = []
     for block in body:
@@ -302,7 +304,7 @@ def main() -> int:
         return 3
     for issue in issues:
         print(issue)
-    print(f"Dopisków roboczych w dokumencie: {len(issues)} — {'PASS' if not issues else 'FAIL'}")
+    print(f"Kontrola treści i dopisków (bez weryfikacji źródeł), problemów: {len(issues)} — {'PASS' if not issues else 'FAIL'}")
     return 1 if issues else 0
 
 

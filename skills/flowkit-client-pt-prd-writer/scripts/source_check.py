@@ -80,6 +80,41 @@ def own_source(definition, elements) -> bool:
     return bool(MARKER.search(text))
 
 
+DOT_RANGE = re.compile(r"\b(SRC|FR|NFR|US|INT|DATA|RISK|Z)-(\d{1,4})\.\.(?:\1-)?(\d{1,4})\b")
+
+
+def expand_ranges(text: str) -> str:
+    """Starszy zapis FR-001..006 i SRC-002..SRC-006. Nie rozwijaj niepewnych zakresów."""
+    def expand(match):
+        prefix, first, last = match.groups()
+        if len(first) != len(last) or not 0 <= int(last) - int(first) < 200:
+            return ""
+        return " ".join(f"{prefix}-{i:0{len(first)}d}" for i in range(int(first), int(last) + 1))
+
+    return DOT_RANGE.sub(expand, text)
+
+
+def legacy_sources(register):
+    """Rozpoznaj wyłącznie jawne mapowania. Sam numer rozdziału nie dowodzi pokrycia jego elementów."""
+    for e in register:
+        if is_table(e):
+            if [plain(h).casefold() for h in e.header] not in (
+                ["klient", "wewnętrzne", "podstawa"],
+                ["założenie", "pozycja robocza", "podstawa wyboru"],
+            ):
+                continue
+            for where, cells in e.rows:
+                if len(cells) != 3 or is_empty(cells[2]):
+                    continue
+                for ident in re.findall(r"\bZ-\d+\b", cells[0]):
+                    yield ident, where, " ".join(cells[1:]), False
+        elif not e.level and any("rozdział" in h.lower() and "źródł" in h.lower() for h in e.section):
+            left, sep, right = e.text.partition(":")
+            if sep and SOURCE_ID.search(right) and re.match(r"^[-*•]\s+", e.text):
+                for ident in sorted(idents(expand_ranges(left))):
+                    yield ident, e.where, right, True
+
+
 def register_sources(register) -> dict[str, tuple[str, str]]:
     """Elementy z rejestru: numer → (miejsce, źródło). Tabela musi mieć kolumnę „Źródło”."""
     found: dict[str, tuple[str, str]] = {}
@@ -141,12 +176,21 @@ def check_sources(elements, definitions, mode: str, register, fail, warn, incomp
         if not materials or any(len(row) < 2 or is_empty(row[1]) for row in materials):
             incomplete("brak opisanych materiałów SRC w rejestrze lub pusty opis")
     listed = register_sources(register) if register is not None else {}
+    grouped = set()
+    for ident, where, source, group in legacy_sources(register or []):
+        if ident not in listed:
+            listed[ident] = (where, source)
+            if group:
+                grouped.add(ident)
     sourced = 0
     for item in items:
         if item.ident in listed:
             where, source = listed[item.ident]
             if is_empty(source):
                 fail(f"rejestr, {where}", f"{item.ident}: brak źródła w rejestrze pochodzenia")
+                continue
+            if item.ident in grouped:
+                incomplete(f"{item.ident}: wpis grupowy ({where}, {source.strip()}). Sprawdź podstawę osobno")
                 continue
             if not MARKER.search(source):
                 incomplete(f"{item.ident}: nie rozpoznano wskazania źródła w rejestrze")
@@ -179,11 +223,11 @@ def check_source_list(elements, fail, warn) -> None:
                 own = SOURCE_ID.fullmatch(plain(cells[0])) if cells else None
                 if own:
                     defined.add(own.group(0))
-                used |= set(SOURCE_ID.findall(" | ".join(cells[1:] if own else cells)))
+                used |= set(SOURCE_ID.findall(expand_ranges(" | ".join(cells[1:] if own else cells))))
         elif re.match(r"^\W*Źródła:", element.text, re.I):
             defined |= set(SOURCE_ID.findall(element.text))
         else:
-            used |= set(SOURCE_ID.findall(element.text))
+            used |= set(SOURCE_ID.findall(expand_ranges(element.text)))
     if fail is not None and used - defined:
         fail("rejestr", f"źródła spoza listy materiałów: {', '.join(sorted(used - defined))}")
     if defined - used:

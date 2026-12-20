@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.21"
+version: "3.22"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy i aktualizuje dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -17,7 +17,7 @@ description: >
   komponentami, a gdy poprawia to zrozumienie, dodaje do dokumentu diagramy
   oparte wyłącznie na źródłach. Użyj także do poprawy makiety (mockupu) lub
   diagramu z takiego dokumentu: zmienia model YAML i generuje rysunek od nowa.
-  Użyj też, gdy dokument wraca z recenzji z komentarzami: ocenia każdy i
+  Użyj do audytu PT/PRD pod klienta (REVIEW CLIENT) i gdy dokument wraca z recenzji z komentarzami: ocenia każdy i
   przygotowuje poprawkę albo wyjaśnienie w pliku Word.
 ---
 
@@ -345,6 +345,7 @@ Rozdziały końcowe (założenia realizacji i kwestie do wyjaśnienia) nie wlicz
 
 # Przegląd dokumentu bez pętli poprawek
 
+Przy audycie gotowego PT/PRD przed wysyłką wykonaj [REVIEW CLIENT](./references/review-client.md). Bez edycji treści.
 **Dokument wrócił z komentarzami recenzenta:** pracuj według `<runtime>/procedures/review-comments.md` (`read-comments`, ocena każdego komentarza, akceptacja użytkownika, `answer-comments`). Poniższe zasady dotyczą Etapu 6 i prośby o przegląd gotowego dokumentu. Pętla „poprawka → audyt → nowa poprawka” zwykle oznacza,
 że nie ustalono jednego modelu tego, co dokument opisuje. Dlatego:
 
@@ -361,8 +362,7 @@ Rozdziały końcowe (założenia realizacji i kwestie do wyjaśnienia) nie wlicz
    rundy nie zaczynaj bez jego decyzji, także w trybach `AUTO` i `FAST`.
 
 # Etap 6: Weryfikacja przed oddaniem
-
-Najpierw wykonaj **krytyczny przegląd** dokumentu z perspektywy osoby, która ma go podważyć: przypadki
+Sprawdź [znaczenie powiązań](./references/review-client.md#ocena-semantyczna) dla każdego FR, NFR i Z. Wykonaj **krytyczny przegląd** dokumentu z perspektywy osoby, która ma go podważyć: przypadki
 brzegowe, sprzeczności, wymagania niesprawdzalne, niejawne założenia, treści wykraczające poza źródła,
 sformułowania bagatelizujące pracochłonność oraz zgodność sekcji technicznych z wybranym profilem stylu.
 Znalezione braki popraw albo zapisz jako `OPEN-NNN`, według zasad „Przeglądu dokumentu bez pętli poprawek”.

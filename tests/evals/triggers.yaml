@@ -2,12 +2,12 @@
 skills:
   flowkit-client-pt-prd-writer:
     should_trigger:
+      - Zrób całościowy audyt projektu technicznego przed wysłaniem klientowi. Dodaj komentarze w Wordzie.
       - Przygotuj dokument PT dla zmiany w formularzu zamówienia na podstawie załączonego zgłoszenia.
       - Napisz PRD dla nowej funkcji eksportu raportów.
       - Potrzebuję specyfikacji zmiany dla klienta z tych materiałów.
       - Opracuj analizę przedwdrożeniową integracji z systemem ERP.
       - Zrób dokumentację change requestu w szablonie klienta.
-      - Przygotuj projekt techniczny tej modyfikacji aplikacji.
     should_not_trigger:
       - Sprawdź pokrycie wymagań w tych przypadkach testowych i wskaż brakujące scenariusze negatywne.
       - Podsumuj to spotkanie w mailu do klienta.

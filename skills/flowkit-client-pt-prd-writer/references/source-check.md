@@ -73,3 +73,11 @@ Kod 1 oznacza błąd, także przy pustym dokumencie. Kod 4 (INCOMPLETE) oznacza 
 kontroli źródeł. W client i final wymagany jest osobny rejestr z tabelą materiałów (SRC i opis).
 Przy braku numerowanych elementów sprawdź ręcznie treść, źródła i powiązania, zapisz wynik w rejestrze.
 Nie zastępuj wyniku skryptu ręcznym PASS. Kontrola wersji klienta dotyczy formy, nie pochodzenia treści.
+
+## Starsze rejestry
+
+Kontrola czyta tabele „Klient / Wewnętrzne / Podstawa” i „Założenie / Pozycja robocza / Podstawa wyboru”.
+Wiąże tylko Z z pierwszej kolumny. Jawny wpis w tabeli „Źródło” ma pierwszeństwo, również gdy jest pusty.
+Listy pod nagłówkiem „Sekcje rozdziałów -> źródła” z zakresem FR-001..006 dają wskazówkę do ręcznej
+weryfikacji (INCOMPLETE). Numery rozdziałów nie nadają źródła wszystkim wymaganiom. W kopii rejestru
+przenieś potwierdzone wpisy do tabeli „Element | Co opisuje | Źródło”. Nie zmieniaj oryginału.

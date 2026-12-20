@@ -1,5 +1,9 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.22 (develop)
+
+- REVIEW CLIENT, ocena powiązań, komentarze Word i obsługa starszych rejestrów źródeł.
+
 ## 3.21 (develop)
 
 - Historia decyzji, jawne propozycje i wyłączenie nierozstrzygniętych kwestii z akceptacji.

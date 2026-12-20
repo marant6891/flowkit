@@ -66,3 +66,10 @@ Skrypt sprawdza tylko, czy źródło jest podane. Dlatego na końcu **otwórz ź
 
 Różnicę popraw w dokumencie. Czego źródło nie potwierdza, usuń albo zamień na pytanie. W odpowiedzi podaj, ile elementów
 porównano ze źródłem i czego nie dało się sprawdzić.
+
+## Interpretacja wyniku
+
+Kod 1 oznacza błąd, także przy pustym dokumencie. Kod 4 (INCOMPLETE) oznacza brak podstaw do pełnej
+kontroli źródeł. W client i final wymagany jest osobny rejestr z tabelą materiałów (SRC i opis).
+Przy braku numerowanych elementów sprawdź ręcznie treść, źródła i powiązania, zapisz wynik w rejestrze.
+Nie zastępuj wyniku skryptu ręcznym PASS. Kontrola wersji klienta dotyczy formy, nie pochodzenia treści.

@@ -124,7 +124,7 @@ def check_data_origin(requirements, elements, place: str, fail, warn) -> None:
                   "weźmie wartość). Dopisz go albo uzasadnij, dlaczego nie dotyczy")
 
 
-def check_sources(elements, definitions, mode: str, register, fail, warn) -> str:
+def check_sources(elements, definitions, mode: str, register, fail, warn, incomplete) -> str:
     """Źródło każdego elementu z numerem, pochodzenie danych i nieużywane źródła. Zwraca wiersz podsumowania."""
     prefixes = SOURCED if mode == "working" else (*SOURCED, "Z")
     items, seen = [], set()
@@ -133,9 +133,13 @@ def check_sources(elements, definitions, mode: str, register, fail, warn) -> str
             seen.add(definition.ident)
             items.append(definition)
     if mode != "working" and register is None:
-        if items:
-            warn("-", "nie sprawdzono źródeł: podaj rejestr pochodzenia (--register <plik>)")
+        incomplete("nie sprawdzono źródeł: podaj rejestr pochodzenia (--register <plik>)")
         return "Źródła: nie sprawdzono (brak rejestru pochodzenia)"
+    if register is not None and not any(
+        is_table(e) and any(len(cells) >= 2 and SOURCE_ID.fullmatch(plain(cells[0])) and not is_empty(cells[1])
+                            for _, cells in e.rows) for e in register
+    ):
+        incomplete("brak opisanych materiałów SRC w rejestrze")
     listed = register_sources(register) if register is not None else {}
     sourced = 0
     for item in items:
@@ -158,6 +162,7 @@ def check_sources(elements, definitions, mode: str, register, fail, warn) -> str
     check_data_origin(items, evidence, "" if register is None else "dokument lub rejestr, ", fail, warn)
     check_source_list(elements if register is None else register, fail if register is not None else None, warn)
     if not items:
+        incomplete("brak numerowanych elementów do kontroli, zweryfikuj treść ręcznie")
         return "Źródła: dokument nie ma elementów z numerem, sprawdź je ręcznie"
     return f"Źródła: {sourced}/{len(items)} elementów ma podane źródło"
 

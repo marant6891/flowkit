@@ -370,9 +370,9 @@ Znalezione braki popraw albo zapisz jako `OPEN-NNN`, według zasad „Przeglądu
 W wersji dla klienta uruchom `${CLAUDE_SKILL_DIR}/scripts/check_client_version.py <dokument> --mode client`,
 a w trybie końcowym z `--mode final`; wynik musi być `PASS`.
 
-Uruchom `${CLAUDE_SKILL_DIR}/scripts/check_pt_quality.py <dokument>` na gotowym dokumencie, a w wersji dla klienta i końcowej z `--register <rejestr pochodzenia>`. Skrypt sprawdza źródła, ID,
+Uruchom `${CLAUDE_SKILL_DIR}/scripts/check_pt_quality.py <dokument>` na gotowym dokumencie z jawnym `--mode working|client|final` odpowiednim dla wyniku, a w wersji dla klienta i końcowej z `--register <rejestr pochodzenia>`. Skrypt sprawdza źródła, ID,
 odwołania, puste komórki, kryteria akceptacji, scenariusze Given-When-Then, placeholdery, nazwy statusów
-(jak `check_status_labels.py`) i objętość. Każdy `FAIL` popraw. Każde `WARN` popraw albo uzasadnij jednym zdaniem
+(jak `check_status_labels.py`) i objętość. Każdy `FAIL` popraw. Przy `INCOMPLETE` (kod 4) zastosuj [procedurę ręczną](./references/source-check.md#interpretacja-wyniku). Każde `WARN` popraw albo uzasadnij jednym zdaniem
 w odpowiedzi. Przy aktualizacji istniejącego dokumentu albo w szablonie użytkownika kontrola nie jest powodem
 do zmiany numeracji, układu tabel ani treści spoza zakresu zmiany: takie uwagi uzasadnij w odpowiedzi. Jeśli są diagramy, przejdź też przez [checklistę jakości diagramów](./checklists/diagram-quality-checklist.md).
 

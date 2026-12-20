@@ -189,6 +189,8 @@ MONOTONY_MIN_SENTENCES = 12  # NS-11: rytm oceniamy tylko w dłuższej prozie
 MONOTONY_MAX_VARIATION = 0.3  # współczynnik zmienności długości zdań poniżej tej wartości to rytm monotonny
 CAPS_WORD = re.compile(r"\b[A-ZĄĆĘŁŃÓŚŹŻ]{6,}\b")
 CAPS_RUN = re.compile(r"\b[A-ZĄĆĘŁŃÓŚŹŻ]{2,}(?:[ ,]+[A-ZĄĆĘŁŃÓŚŹŻ]{2,}){2,}\b")  # trzy i więcej słów wielkimi literami
+# Znaczniki luk wymagane przez skille to nie nacisk ani skrót (wersję dla klienta sprawdzają osobne kontrole).
+GAP_MARKER = re.compile(r"\bDO (?:POTWIERDZENIA|UZUPEŁNIENIA)\b")
 
 
 def detect_language(text: str) -> str:
@@ -231,6 +233,7 @@ def _clean(text: str) -> str:
     text = re.sub(r"„[^”\n]*”|\"[^\"\n]*\"|“[^”\n]*”", "„”", text)
     text = re.sub(r"\[[A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ ]{2,}[^\]\n]*\]", " ", text)
     text = re.sub(r"<!--.*?-->|<[^>\n]+>", " ", text)
+    text = GAP_MARKER.sub(lambda match: match.group(0).lower(), text)
     return text.replace("**", "").replace("__", "")
 
 

@@ -8,6 +8,7 @@ Spis treści:
 - [Osadzanie](#osadzanie)
 - [Artefakty](#artefakty)
 - [Zależności i tryby awaryjne](#zależności-i-tryby-awaryjne)
+- [Poprawka makiety lub diagramu](#poprawka-makiety-lub-diagramu)
 - [Aktualizacja](#aktualizacja)
 
 ## Przebieg
@@ -56,7 +57,7 @@ Pola zależne od typu:
 | `sequence` | kolejność `connections` jest kolejnością komunikatów; `kind: reply` dla odpowiedzi |
 | `timeline`, `user-journey` | kolejność `nodes`, pole `date` |
 | macierze | węzły z `axis: row` lub `axis: column`; komórka to połączenie wiersz → kolumna |
-| `screen-mockup` na zrzucie | `screen.image` (PNG, ścieżka względem modelu), opcjonalnie `screen.crop`, `screen.extend`, `screen.dim`, `screen.style`; w węzłach `box` (piksele wycinka); dodatkowe typy `card`, `modal`. Kopia modelu w katalogu wyjściowym dostaje przeliczoną ścieżkę zrzutu |
+| `screen-mockup` na zrzucie | `screen.image` (PNG, ścieżka względem modelu), opcjonalnie `screen.crop`, `screen.extend`, `screen.dim`, `screen.style`, `screen.style_from` (wygląd z modelu innej makiety); w węzłach `box` (piksele wycinka); dodatkowe typy `card`, `modal`, `table-column` (nowa kolumna w tabeli: `table`, `head`, `row`, opcjonalnie `font_size`). Puste `nodes: []` daje makietę bazową. Kopia modelu w katalogu wyjściowym dostaje przeliczone ścieżki zrzutu i `style_from` |
 | `screen-mockup` z kodu | `screen.basis: code`, `screen.code` (pliki widoku), podpis z „Szkic na podstawie kodu ekranu”; typ `image` z `file` (PNG względem modelu), `height`, `show_label`; sekcja bez nazwy: pusty `label`; do 6 kolumn w sekcji z samych przycisków i grafik; `screen.device: mobile` (obudowa telefonu), `screen.style` (`page`, `primary`, `field`), w grafikach `align: center`, w polach `hint`, `icon`, `icon_fill`, w przyciskach `stretch`, `variant: primary`. Kopia modelu dostaje przeliczone ścieżki grafik |
 | `screen-mockup` | `screen` (nazwa ekranu i źródło), `groups` jako sekcje ekranu (`columns` 1-3), w węzłach `group`, `status` (`existing`, `new`, `changed`), dla nowych i zmienionych `requirement`, dla nowych `placement` i `placement_source`; bez `connections`. Wzór: [`templates/screen-mockup-model.yaml`](../templates/screen-mockup-model.yaml) |
 
@@ -103,6 +104,30 @@ output/
 
 Odrzucony diagram popraw w modelu (najczęściej podziel go na przegląd i szczegóły). Po dwóch nieudanych
 poprawkach zgłoś problem użytkownikowi i nie osadzaj grafiki.
+
+## Poprawka makiety lub diagramu
+
+PNG, SVG i HTML są wynikiem generowania. Źródłem rysunku jest model YAML. Gdy użytkownik prosi o poprawkę
+makiety („popraw mockup”, „przesuń przycisk”, „zmień etykietę”), także gdy wkleja sam obraz:
+
+1. **Znajdź model.** Ustal `D-NN` z nazwy pliku rysunku, a w DOCX z podpisu i tytułu rysunku. Otwórz model źródłowy
+   (np. `modele/D-NN*.yaml`). Gdy go nie ma, użyj kopii `output/diagrams/D-NN-<typ>.yaml`. Gdy są oba,
+   zmieniaj tylko źródłowy: generowanie nadpisuje kopię.
+2. **Porównaj prośbę z modelem** i wskaż pole do zmiany: `label`, `type`, kolejność `nodes`, `group`, `columns`,
+   `box`, `screen.crop`, `screen.style`. Przy szkicu z kodu (`screen.basis: code`) sprawdź też pliki widoku
+   z `screen.code`: etykieta, kolejność i kolory mają się z nimi zgadzać. Nowa treść wymaga źródła, jak przy
+   pierwszym rysunku.
+3. **Zmień tylko to, o co prosi użytkownik**, i powtórz kroki 1-4 z [przebiegu](#przebieg) dla tego `D-NN`:
+   SVG, PNG, kontrola, osadzenie. Samo SVG bez nowego PNG zostawia w DOCX stary obraz.
+4. **Obejrzyj nowy PNG**, sprawdź, czy widać poprawkę, i podaj w odpowiedzi zmienione pola modelu.
+
+Nie edytuj PNG, SVG ani HTML, nie dorysowuj niczego na obrazie i nie używaj generatora obrazów. Zrzut ekranu
+(`screen.image`) też zostaje bez zmian: poprawiasz elementy dorysowane w modelu. Gdy błąd jest na samym zrzucie,
+poproś o nowy zrzut.
+
+**Brak modelu** (jest sam obraz): powiedz o tym i odtwórz model ze źródeł rysunku (zrzut, kod widoku, dokument)
+według [wzoru makiety](../templates/screen-mockup-model.yaml). Etykiet odczytanych tylko ze starego rysunku nie
+traktuj jako potwierdzonych. Gdy źródeł nie ma, poproś o nie.
 
 ## Aktualizacja
 

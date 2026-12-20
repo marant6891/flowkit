@@ -322,6 +322,58 @@ class TestScreenMockupOnImage(unittest.TestCase):
         self.assertIn("wychodzi poza obraz 1000x800", errors)
         self.assertIn("element istniejący jest już na zrzucie", errors)
 
+    def column(self, **changes):
+        return {"id": "termin", "label": "Termin płatności", "type": "table-column", "status": "new",
+                "requirement": "FR-001", "placement": "described", "placement_source": "SRC-002", "source": "SRC-002",
+                "table": [100, 800], "box": [500, 200, 160, 240], "head": 40, "row": 40, **changes}
+
+    def test_base_mockup_is_the_screenshot_without_new_elements(self):
+        model = self.model()
+        model["nodes"] = []
+        self.assertEqual(core.validate_model(model), [])
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        self.assertIn("data:image/png;base64,", canvas.to_svg(model))
+        sketch = deepcopy(fixture("D-08"))
+        sketch["nodes"] = []
+        self.assertIn("żadnych elementów", self.joined(sketch))
+
+    def joined(self, model):
+        return " ".join(core.validate_model(model))
+
+    def test_new_column_keeps_table_width_and_both_sides(self):
+        parts, boxes = core.table_layout([self.column()])
+        self.assertEqual(parts, [(100, 400, 100, 320), (500, 400, 580, 320)])
+        self.assertEqual(boxes["termin"], [420, 200, 160, 240])
+        for edge, expected in ((100, 100), (900, 740)):
+            parts, boxes = core.table_layout([self.column(box=[edge, 200, 160, 240])])
+            self.assertEqual((len(parts), boxes["termin"][0]), (1, expected))
+        model = self.model()
+        model["nodes"] = [self.column(), self.column(id="kwota", label="Kwota", box=[700, 200, 80, 240])]
+        self.assertEqual(core.validate_model(model), [])
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        svg = canvas.to_svg(model)
+        self.assertEqual(svg.count("data:image/png;base64,"), 4)
+        self.assertIn("Nowe · FR-001", svg)
+
+    def test_new_table_on_screenshot_shows_its_columns(self):
+        model = self.model()
+        model["nodes"] = [{**self.column(type="table", attributes=["Numer", "Kwota"], box=[100, 200, 600, 200])}]
+        self.assertEqual(core.validate_model(model), [])
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        self.assertIn("Kwota", canvas.to_svg(model))
+
+    def test_new_column_is_checked(self):
+        model = self.model()
+        for changes, expected in (({"table": None}, "'table: [x, szerokość]'"), ({"box": [950, 200, 40, 240]}, "poza tabelą"),
+                                  ({"head": None}, "'head'"), ({"box": [500, 200, 400, 240]}, "40%")):
+            model["nodes"] = [self.column(**changes)]
+            self.assertIn(expected, self.joined(model))
+        model["nodes"] = [self.column(status="changed")]
+        self.assertIn("status: new", self.joined(model))
+
     def test_missing_screenshot_and_bad_crop_are_reported(self):
         model = self.model()
         model["screen"]["crop"] = [0, 0, 5000, 600]
@@ -333,6 +385,42 @@ class TestScreenMockupOnImage(unittest.TestCase):
         model = deepcopy(fixture("D-08"))
         model["nodes"][0]["type"] = "modal"
         self.assertIn("nieznany typ 'modal'", " ".join(core.validate_model(model)))
+
+    def test_missing_unknown_and_different_colors_are_reported(self):
+        first, second = self.model(), self.model()
+        second["id"] = "D-06"
+        second["screen"]["style"] = {"primary": "#FF0000", "primery": "#000000"}
+        warnings = core.style_warnings([first, second])
+        self.assertIn("D-05: brak w 'screen.style': border, card, card_head, ink, page.", warnings[0])
+        self.assertTrue(any("D-06: nieznane pola" in w and "primery" in w for w in warnings))
+        self.assertTrue(any("#FF0000, a w D-05 #0B6B7D" in w for w in warnings))
+        full = dict.fromkeys(("border", "card", "card_head", "ink", "page", "primary"), "#111111")
+        first["screen"]["style"] = full
+        self.assertEqual(core.style_warnings([first]), [])
+        first["nodes"], first["screen"]["style"], first["screen"]["extend"] = [], {}, 0
+        self.assertEqual(core.style_warnings([first, fixture("D-08")]), [])  # baza i szkic bez kolorów aplikacji
+        self.assertLessEqual(set(gen.SCREEN_STYLE), core.SCREEN_STYLE_KEYS)
+
+    def test_style_is_taken_from_another_mockup(self):
+        import yaml
+        folder = self.tmp / "modele"
+        folder.mkdir()
+        first, second = self.model(), self.model()
+        for model in (first, second):
+            model.pop("_dir")
+            model["screen"]["image"] = "../zrzut.png"
+        first["screen"]["style"] = {"primary": "#0B6B7D", "page": "#EFEDE8"}
+        second.update(id="D-06")
+        second["screen"].update(style={"page": "#FFFFFF"}, style_from="D-05.yaml")
+        for model in (first, second):
+            (folder / f"{model['id']}.yaml").write_text(yaml.safe_dump({"diagram": model}, allow_unicode=True), encoding="utf-8")
+        path, out = folder / "D-06.yaml", self.tmp / "wynik" / "diagrams"
+        self.assertEqual(core.load_model(path)["screen"]["style"], {"primary": "#0B6B7D", "page": "#FFFFFF"})
+        self.assertEqual(gen.generate(path, out, "final", None), [])
+        copy = out / f"{gen.base_name(second)}.yaml"
+        self.assertEqual(core.load_model(copy)["screen"]["style"]["primary"], "#0B6B7D")
+        (folder / "D-05.yaml").unlink()
+        self.assertIn("style_from", " ".join(gen.generate(path, out, "final", None)))
 
     def test_model_file_resolves_screenshot_relative_to_itself(self):
         path = self.tmp / "modele" / "D-05.yaml"

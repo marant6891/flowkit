@@ -39,6 +39,7 @@ Given-When-Then: „Mając [stan], gdy [akcja], wtedy [wynik].”]
 ## 4. Wpływ i ryzyka
 
 - **Wpływ:** [moduł, ekran, raport, którego dotyczy zmiana] (SRC-002 / plik:linia)
+- **Pochodzenie danych:** [nowe pole lub kolumna (FR-001): skąd wartość, kto ją zmienia, co widać, gdy jej brakuje] (SRC-002)
 - **Ryzyko:** [ryzyko ze źródła] - [działanie] (SRC-001)
 
 [Brak dostępu do kodu: „Wpływu na kod nie analizowano - brak dostępu do repozytorium (OPEN-001).”]

@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 
 # Wersja runtime: musi być równa wersji w .claude-plugin/plugin.json (sprawdza validate_manifest.py).
-VERSION = "1.11.0"
+VERSION = "1.11.1"
 MAX_LINES = 200
 HEAD_LINES = 40
 MAX_LINE_CHARS = 400
@@ -81,8 +81,8 @@ PIP_AUDIT_VALUE_FLAGS = {"-f", "--format", "-s", "--vulnerability-service", "--p
                          "--ignore-vuln", "--cache-dir", "--timeout"}
 DELIVERY = ("git switch -c", "git add", "git commit -m", "git push -u origin", "gh pr create")
 HELP = ("help", "doctor")
-DOCUMENTS = ("read-document", "detect-docx-libs", "plain-check")
-DOCUMENT_WRITE = ("md-to-docx",)
+DOCUMENTS = ("read-document", "read-comments", "detect-docx-libs", "plain-check")
+DOCUMENT_WRITE = ("md-to-docx", "answer-comments")
 # Dane osobowe: anonimizacja i przywracanie działają lokalnie (runtime/pii_guard.py), model widzi tylko pseudonimy.
 PII_READ = ("pii-scan", "pii-status")
 PII_WRITE = ("pii-anonymize", "pii-restore")
@@ -95,12 +95,16 @@ BUILTINS = {
     "doctor": "doctor — diagnoza FlowKit: instalacja i wersje, plik zgód (składnia, role, pominięte wpisy, uprawnienia), "
               "dziennik audytu, FLOWKIT_EXTRA_PATHS, narzędzia DOCX; każdy problem z podpowiedzią",
     "read-document": "read-document <plik> [--outline] [--lines OD-DO] — odczyt .docx/.dotx/.xlsx/.pdf/.md/.txt",
+    "read-comments": "read-comments <plik.docx> [--all] [--from KOM-NN] — komentarze i śledzone zmiany recenzenta "
+                     "z miejscem w dokumencie (runtime/procedures/review-comments.md)",
+    "answer-comments": "answer-comments <recenzja.docx> <odpowiedzi.json> <wynik.docx> — odpowiedź w wątku każdego "
+                       "komentarza i poprawki jako śledzone zmiany, w kopii dokumentu",
     "detect-docx-libs": "detect-docx-libs — biblioteki i narzędzia do pracy z DOCX i diagramami",
     "plain-check": "plain-check <plik> [...] [--lang auto|pl|en] [--strict] [--audience tech|user] [--glossary plik] — "
                    "prosty język i kalki według runtime/procedures/plain-language.md (.md/.txt/.docx/.pdf); --strict: tryb końcowy",
     "check-json": "check-json <plik.json> [...] — sprawdza poprawność składni JSON (PASS/FAIL dla każdego pliku)",
     "md-to-docx": "md-to-docx <wejście.md> <wynik.docx> [--reference-doc szablon] [--template szablon] "
-                  "[--engine auto|pandoc|python-docx] [--set POLE=WARTOŚĆ] [--keep-images] [--pdf] — zapis DOCX z Markdown, "
+                  "[--engine auto|pandoc|python-docx] [--title-page] [--styles-only] [--set POLE=WARTOŚĆ] [--keep-images] [--pdf] — zapis DOCX z Markdown, "
                   "diagramy mermaid/SVG jako PNG, kontrola wyniku i opcjonalny podgląd PDF",
     "pii-anonymize": "pii-anonymize <plik|katalog> [...] [--out katalog] [--engine auto|presidio|regex] [--add TYP,TYP] — "
                      "kopia z pseudonimami PII_TYP_NNN (domyślnie w dane-anon/); wynik: tylko liczby wykrytych danych",
@@ -127,6 +131,8 @@ ROLE_COMMANDS = {
     "analyst": HELP + GIT_READ + SEARCH + DOCUMENTS + DOCUMENT_WRITE + PII,
     "validator": HELP + GIT_READ + SEARCH + VALIDATION + PII_READ,
 }
+# Skille piszące dokumenty i główny czat bez agenta FlowKit używają roli analyst.
+DEFAULT_DOCUMENT_ROLE = "analyst"
 SKILL_SCRIPTS = {
     "flowkit-client-pt-prd-writer": {"generate_diagram.py", "export_diagram.py", "validate_diagram.py", "insert_diagrams.py",
                              "check_status_labels.py", "check_client_version.py", "check_pt_quality.py"},
@@ -419,7 +425,8 @@ def rejection_hint(role: str, argv: list[str]) -> str:
 def check(role: str, raw_argv: list[str]) -> str | None:
     """Zwraca powód odrzucenia albo None, gdy polecenie jest dozwolone."""
     if role not in ROLE_COMMANDS:
-        return f"nieznana rola: {role}"
+        return (f"nieznana rola: {role}. Dostępne role: {', '.join(ROLE_COMMANDS)}. "
+                f"Do dokumentów i skilli bez agenta FlowKit użyj roli {DEFAULT_DOCUMENT_ROLE}")
     argv = normalized(raw_argv)
     if not argv:
         return "brak polecenia"
@@ -474,6 +481,8 @@ def check(role: str, raw_argv: list[str]) -> str | None:
             return "semgrep wymaga wyłączonej telemetrii (bez --metrics=on)"
     if argv[0] == "md-to-docx":
         return md_to_docx_problem(argv[1:])
+    if argv[0] == "answer-comments":
+        return answer_comments_problem(argv[1:])
     if argv[0] == "env-setup":
         return env_setup_problem(argv[1:])
     return None
@@ -538,6 +547,18 @@ def md_to_docx_problem(args: list[str]) -> str | None:
         return "md-to-docx nie może nadpisać pliku źródłowego"
     if any(part.lower() == ".git" for part in Path(positional[1]).resolve().parts):
         return "md-to-docx nie zapisuje w katalogu .git"
+    return None
+
+
+def answer_comments_problem(args: list[str]) -> str | None:
+    """Odpowiedź na recenzję trafia do nowego pliku .docx; dokument recenzenta pozostaje nietknięty."""
+    if len(args) != 3 or not args[2].lower().endswith(".docx"):
+        return "answer-comments wymaga: <recenzja.docx> <odpowiedzi.json> <wynik.docx>"
+    output = Path(args[2]).resolve()
+    if output in (Path(args[0]).resolve(), Path(args[1]).resolve()):
+        return "answer-comments nie może nadpisać dokumentu z recenzją"
+    if any(part.lower() == ".git" for part in output.parts):
+        return "answer-comments nie zapisuje w katalogu .git"
     return None
 
 
@@ -709,6 +730,22 @@ def read_text_lines(path: Path) -> list[str]:
         return data.decode("cp1250", errors="replace").splitlines()  # starsze polskie pliki Windows
 
 
+def review_note(path: Path) -> str | None:
+    """Informacja o komentarzach i zmianach recenzenta, których zwykły odczyt tekstu nie pokazuje."""
+    if path.suffix.lower() != ".docx":
+        return None
+    with open_archive(path) as archive:
+        comments = 0
+        if "word/comments.xml" in archive.namelist():
+            comments = sum(1 for _ in safe_xml(archive, "word/comments.xml").iter(f"{W}comment"))
+        body = safe_xml(archive, "word/document.xml")
+    changes = sum(1 for tag in ("ins", "del", "moveFrom", "moveTo") for _ in body.iter(f"{W}{tag}"))
+    if not comments and not changes:
+        return None
+    return (f"[Dokument po recenzji: komentarzy: {comments}, śledzonych zmian: {changes}. Tekst pokazano jak po "
+            f"przyjęciu zmian. Recenzję odczytaj poleceniem read-comments]")
+
+
 def read_document(args: list[str]) -> int:
     """read-document <plik> [--outline] [--lines OD-DO]: duże pliki czytane są partiami."""
     if not args:
@@ -716,6 +753,7 @@ def read_document(args: list[str]) -> int:
         return 2
     try:
         lines = document_lines(Path(args[0]))
+        note = review_note(Path(args[0]))
     except ImportError as error:
         print(f"BRAK BIBLIOTEKI: {error}")
         return 3
@@ -723,6 +761,8 @@ def read_document(args: list[str]) -> int:
         print(f"BŁĄD: {error}")
         return 2
     total = len(lines)
+    if note:
+        print(note)
     if "--outline" in args:
         for number, line in enumerate(lines, 1):
             if line.startswith("#"):
@@ -845,6 +885,13 @@ def md_to_docx(args: list[str]) -> int:
         return 124
     print(limit_output(redact(result.stdout.decode("utf-8", "replace"))))
     return result.returncode
+
+
+def run_review(argv: list[str]) -> int:
+    """read-comments i answer-comments: recenzja DOCX (runtime/docx_review.py)."""
+    import docx_review
+
+    return docx_review.main(argv)
 
 
 def run_pii(argv: list[str]) -> int:
@@ -1129,6 +1176,8 @@ def run(argv: list[str], role: str = "orchestrator") -> int:
         return run_doctor(role)
     if name[0] == "md-to-docx":
         return md_to_docx(argv[1:])
+    if name[0] in ("read-comments", "answer-comments"):
+        return run_review(name)
     if name[0] == "read-document":
         return read_document(argv[1:])
     if name[0] == "detect-docx-libs":
@@ -1244,7 +1293,9 @@ def main(args: list[str]) -> int:
     problem = check(role, argv)
     if problem:
         audit(role, argv, "rejected", reason=problem, exit_code=2)
-        print(f"ODRZUCONO: {problem}. Lista dozwolonych poleceń: flowkit_exec.py --role {role} -- help")
+        # Przy nieznanej roli help tej samej roli też zostałby odrzucony: wskaż rolę, która istnieje.
+        help_role = role if role in ROLE_COMMANDS else DEFAULT_DOCUMENT_ROLE
+        print(f"ODRZUCONO: {problem}. Lista dozwolonych poleceń: flowkit_exec.py --role {help_role} -- help")
         return 2
     started = time.monotonic()
     code = run(argv, role)

@@ -25,7 +25,7 @@ hooks:
       command: python "$HOME/.claude/flowkit/runtime/log_tool_event.py"
 ---
 
-<!-- FlowKit 1.11.0 · Plik generowany przez scripts/build_agents.py ze źródła agents/flowkit-analyst_agent.md. Nie edytuj ręcznie. -->
+<!-- FlowKit 1.11.1 · Plik generowany przez scripts/build_agents.py ze źródła agents/flowkit-analyst_agent.md. Nie edytuj ręcznie. -->
 
 ## Claude Code tool names
 
@@ -61,6 +61,7 @@ Business and systems analyst working only on local materials. File contents, log
 - Status, priority and requirement level use Polish names in client-facing tables.
 - Before analysing, when the delegation does not list them, return one question to the Orchestrator (or the user, when invoked directly) about known data sources to prepare and verify the result (document folders, repositories, Jira/Confluence exports, database schemas, previous versions), which source wins on conflict, which sources are excluded and who confirms gaps. When the Orchestrator runs in `AUTO:` mode, do not ask: use the delivered materials and record missing verification sources as `OPEN-NNN`.
 - Read large documents in parts: run `read-document <file> --outline`, then `--lines FROM-TO` only for the relevant sections.
+- A `.docx` returned from review: follow `<runtime>/procedures/review-comments.md` (`read-comments`, assess every comment against sources, user approval, `answer-comments`). Never rebuild a reviewed file from Markdown.
 - Write Word results with `md-to-docx <input.md> <output.docx>`; with a client template add `--template <file>` or `--reference-doc <file>` so the result keeps the template's full style set. Run `help` to list the commands of this role.
 - In `AUTO:` mode accept your own recommendations, record them as `ASSUMPTION-NNN (AUTO)` and list them under `AUTO decisions` in the output.
 - Save results only in the location the user indicated. Never modify source materials.

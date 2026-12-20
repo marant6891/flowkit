@@ -6,6 +6,35 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [1.11.1] — 2026-12-20
+
+### Dodano
+
+- **Obsługa recenzji DOCX (`read-comments`, `answer-comments`)**: odczyt komentarzy i śledzonych zmian z miejscem
+  w dokumencie oraz zapis poprawek jako śledzonych zmian i odpowiedzi w wątkach. Wynik nie powstaje, gdy któryś otwarty
+  komentarz nie ma odpowiedzi. Procedura `review-comments.md` dla skilli PT/PRD i dokumentacji rozwiązania.
+  `read-document` informuje teraz o komentarzach i zmianach, które wcześniej pomijał.
+- **Kontrola źródeł dokumentu (`flowkit-client-pt-prd-writer` 3.20)**: `check_pt_quality.py` wymaga źródła dla wymagań,
+  user stories, integracji, danych i ryzyk. Wersję dla klienta porównuje z rejestrem pochodzenia (`--register`).
+  Każda pokazywana wartość ma podane, skąd system ją weźmie.
+- **Makiety zgodne z wyglądem aplikacji (`flowkit-client-pt-prd-writer` 3.19)**: kolory z kodu przed zrzutem, wspólny
+  wygląd makiet w dokumencie (`screen.style_from`) i ostrzeżenie generatora, gdy brakuje kolorów aplikacji.
+
+### Naprawiono
+
+- **`plain-check` nie zgłasza znaczników luk**: `DO POTWIERDZENIA` i `DO UZUPEŁNIENIA`, których wymagają skille, nie są
+  już ostrzeżeniem o wielkich literach (NS-4) ani o skrócie bez rozwinięcia (PL-S4).
+- **Nieznana rola executora**: po `--role technical-writer` komunikat podaje listę ról i wskazuje `analyst`. Wcześniej
+  odsyłał do `help` tej samej nieistniejącej roli. `docx-engine.md` wymienia role i mówi, której użyć bez agenta FlowKit.
+- **Poprawka makiety zmienia model, nie obraz (`flowkit-client-pt-prd-writer` 3.18)**: skill poprawia model YAML
+  i generuje makietę od nowa, zamiast przerabiać PNG lub SVG.
+- **Strona tytułowa szablonu nie znika (`md-to-docx`, `flowkit-client-solution-docs-writer` 1.5)**: `--reference-doc`
+  zachowuje wszystko przed pierwszym rozdziałem szablonu. Wcześniej usuwał całą treść bez ostrzeżenia. Same style:
+  `--styles-only`. `--set` wypełnia też pola w kontrolkach i polach tekstowych gotowych stron tytułowych Worda.
+  Dokumentacja rozwiązania bez szablonu dostaje stronę tytułową z `--title-page`.
+- **Makieta ze zrzutu: najpierw baza, potem zmiana (`flowkit-client-pt-prd-writer` 3.18)**: skill sam przygotowuje
+  makietę bazową zgodną ze zrzutem i na niej dodaje nowy element. Nowy typ `table-column` wstawia kolumnę w tabelę.
+
 ## [1.11.0] — 2026-12-17
 
 ### Dodano

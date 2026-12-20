@@ -146,6 +146,12 @@ spełnia kryteria z Etapu 5a; każdy węzeł musi występować w tekście i tabe
 |---|---|---|---|---|---|
 | DATA-001 | [Encja] | [Zmiana] | [Wpływ] | [Plan lub OPEN] | [plik / SRC-NNN] |
 
+Pochodzenie danych [dla każdej nowej wartości na ekranie lub w raporcie; w wersji dla klienta w rejestrze pochodzenia]:
+
+| Element | Wymaganie | Skąd wartość | Kto ją zmienia | Gdy brak wartości | Źródło |
+|---|---|---|---|---|---|
+| [Pole, kolumna, licznik] | FR-001 | [Tabela i pole, API, wyliczenie albo wpis użytkownika] | [Rola lub system] | [Co widzi użytkownik] | [plik / SRC-NNN] |
+
 ## 13. Bezpieczeństwo i zgodność (warunkowa)
 
 [Uwierzytelnianie, autoryzacja, dane osobowe/RODO, audyt - tylko to, czego zmiana dotyczy.]

@@ -20,7 +20,7 @@ Księgowość klienta pobiera dziś faktury tylko jako PDF. Zmiana dodaje ekspor
 
 ## 2. Kontekst i cel zmiany
 
-Eksport istnieje wyłącznie w formacie PDF, a księgowość przepisuje dane ręcznie do arkusza (SRC-001).
+Eksport istnieje wyłącznie w formacie PDF, a księgowość przepisuje dane ręcznie do arkusza (SRC-001, SRC-003).
 
 | ID | Cel | Mierzalny efekt | Źródło |
 |---|---|---|---|

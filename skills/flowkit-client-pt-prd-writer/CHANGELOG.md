@@ -1,5 +1,31 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.20 (18.12.2026)
+
+- **Kontrola źródeł w `check_pt_quality.py`:** źródło muszą mieć FR, NFR, US, INT, DATA i RISK (wcześniej tylko FR). W wersji dla klienta i dokumencie końcowym skrypt porównuje elementy dokumentu, także Z-NN, z rejestrem pochodzenia (`--register`).
+- **Pochodzenie danych:** każde pole, kolumna, licznik i raport ma podane, skąd system weźmie wartość, kto ją zmienia i co widać, gdy jej brakuje. Luka staje się pytaniem.
+- **Porównanie z otwartym źródłem** integracji, danych, liczb, terminów i ról przed oddaniem dokumentu. Nowe pliki: `references/source-check.md`, `templates/source-register.md`.
+- Powód: dokument ze zmyśloną integracją i kolumną bez danych w systemie przechodził kontrolę bez uwag.
+
+## 3.19 (18.12.2026)
+
+- **Kolory aplikacji w makietach:** generator ostrzega (`UWAGA`), gdy makieta korzysta z koloru, którego nie ma w `screen.style`, ma w nim nieznane pole albo makiety w jednym uruchomieniu mają różne kolory.
+- **Jeden wygląd w dokumencie:** `screen.style_from` przejmuje wygląd z modelu innej makiety.
+- **Kolory z kodu przed zrzutem:** zasady, gdzie szukać kolorów aplikacji (zmienne CSS, motyw, `colors.xml`) i co zrobić, gdy nowy element nie ma odpowiednika w aplikacji.
+- Powód: każda makieta miała kolory odczytane osobno ze zrzutu, a brakujące silnik bez informacji zastępował domyślnymi.
+
+## 3.18 (18.12.2026)
+
+- **Poprawka makiety lub diagramu w modelu:** prośba „popraw mockup” oznacza zmianę modelu `D-NN-*.yaml`, kontrolę z kodem widoku (szkic z kodu) i ponowne generowanie SVG, PNG i dokumentu. Skill nie edytuje PNG ani SVG. Opisano też, co zrobić, gdy modelu nie ma. Opis skilla obejmuje taką prośbę.
+- Powód: poproszony o poprawkę makiety agent próbował przerabiać obraz zamiast źródła, z którego obraz powstaje.
+- **Najpierw makieta bazowa, potem zmiana:** po dostarczeniu zrzutu skill sam tworzy makietę bazową zgodną z aplikacją (`nodes: []`), porównuje ją ze zrzutem i dopiero na niej dodaje nowy element.
+- **Nowa kolumna w tabeli ze zrzutu (`table-column`):** silnik rozsuwa tabelę i zwęża istniejące kolumny zamiast je zasłaniać. Nowa tabela (`table`) na zrzucie pokazuje swoje kolumny; wcześniej wyglądała jak zwykłe pole.
+- Powód: przy dodawaniu kolumny użytkownik musiał wielokrotnie prosić o makietę zgodną ze zrzutem, a silnik nie umiał wstawić kolumny.
+- `md-to-docx --reference-doc` zachowuje stronę tytułową szablonu; wcześniej usuwał ją bez ostrzeżenia.
+- **Dokument po recenzji:** skill czyta komentarze i śledzone zmiany z DOCX, ocenia zasadność każdego komentarza i po akceptacji użytkownika zapisuje poprawkę (śledzona zmiana) albo wyjaśnienie (odpowiedź w wątku).
+- Powód: `read-document` pomijał komentarze bez informacji, a nowe generowanie dokumentu je usuwało.
+- Rola executora podana wprost: bez agenta FlowKit `analyst`. Agent wpisywał zmyśloną rolę `technical-writer`.
+
 ## 3.17 (17.12.2026)
 
 - **Strona tytułowa bez szablonu:** dokument dla klienta bez szablonu Word konwertujesz z `md-to-docx --title-page`. Strona tytułowa powstaje z tytułu i metryczki, dalej jest spis treści (pole Worda, uzupełniane przy otwarciu) i stopka z numerem strony, bez stopki na stronie tytułowej.

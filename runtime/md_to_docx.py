@@ -4,7 +4,9 @@ Użycie (przez executor):
   flowkit_exec.py --role <rola> -- md-to-docx <wejście.md> <wynik.docx> [opcje]
 
 Opcje:
-  --reference-doc PLIK   szablon .docx/.dotx; przejmowane są jego style (Pandoc i python-docx)
+  --reference-doc PLIK   szablon .docx/.dotx; przejmowane są jego style i strona tytułowa (wszystko przed
+                         pierwszym rozdziałem), a rozdziały szablonu są usuwane (Pandoc: same style)
+  --styles-only          z --reference-doc: same style, bez strony tytułowej szablonu
   --template PLIK        szablon .docx/.dotx z treścią (strona tytułowa, metryczka, stopki);
                          dokument trafia w miejsce akapitu [[FLOWKIT:TREŚĆ]] albo na koniec szablonu.
                          Wymusza silnik python-docx.
@@ -465,17 +467,14 @@ def render_markdown(doc, text: str, report: Report, table_style=None) -> None:
 
 def fill_placeholders(doc, values: dict[str, str]) -> int:
     """Zastępuje pola szablonu w treści, tabelach, nagłówkach i stopkach, zachowując formatowanie fragmentów."""
-    def paragraphs(container):
-        yield from container.paragraphs
-        for table in container.tables:
-            for row in table.rows:
-                for cell in row.cells:
-                    yield from paragraphs(cell)
+    from docx.text.run import Run
 
     def replace(paragraph, key, value) -> int:
         count, offset = 0, 0
         while True:
-            runs = paragraph.runs
+            # Także fragmenty w kontrolkach zawartości: tak zbudowane są gotowe strony tytułowe Worda.
+            runs = [Run(r, None) for r in paragraph.iter(f"{W_NS}r")
+                    if next(r.iterancestors(f"{W_NS}p"), None) is paragraph]
             start = "".join(run.text for run in runs).find(key, offset)
             if start < 0:
                 return count
@@ -488,17 +487,21 @@ def fill_placeholders(doc, values: dict[str, str]) -> int:
                 before = run.text[:max(start - run_start, 0)]
                 after = run.text[end - run_start:] if run_end > end else ""
                 run.text = before + (value if first else "") + after
+                for control in run._r.iterancestors(f"{W_NS}sdt"):
+                    # Kontrolka powiązana z właściwością dokumentu: Word przywróciłby starą wartość przy otwarciu.
+                    for binding in control.findall(f"{W_NS}sdtPr/{W_NS}dataBinding"):
+                        binding.getparent().remove(binding)
                 first = False
             count += 1
             offset = start + len(value)
 
-    containers = [doc]
+    containers = [doc.element.body]
     for section in doc.sections:
-        containers += [section.header, section.footer, section.first_page_header,
-                       section.first_page_footer, section.even_page_header, section.even_page_footer]
+        containers += [part._element for part in (section.header, section.footer, section.first_page_header,
+                       section.first_page_footer, section.even_page_header, section.even_page_footer)]
     total = 0
     for container in containers:
-        for paragraph in paragraphs(container):
+        for paragraph in list(container.iter(f"{W_NS}p")):  # także tabele, pola tekstowe i kontrolki
             for key, value in values.items():
                 total += replace(paragraph, key, value)
     return total
@@ -560,10 +563,11 @@ def add_field(paragraph, instruction: str, placeholder: str = "") -> None:
 def add_title_page(doc, title: str, rows: list[list[str]], table_style=None) -> None:
     """Strona tytułowa, spis treści i stopka z numerem strony (pierwsza strona bez stopki)."""
     from docx.enum.text import WD_ALIGN_PARAGRAPH
-    from docx.oxml import OxmlElement
-    from docx.oxml.ns import qn
     from docx.shared import Pt
 
+    if len(rows) == 2 and len(rows[0]) > 2:
+        # Metryczka pozioma (nazwy pól w nagłówku, wartości w jednym wierszu): zamiana na pary pole-wartość.
+        rows = [["Pole", "Wartość"], *([name, value] for name, value in zip(rows[0], rows[1]))]
     values = {row[0]: row[1] for row in rows[1:] if len(row) >= 2}
     for _ in range(6):
         doc.add_paragraph()
@@ -598,7 +602,14 @@ def add_title_page(doc, title: str, rows: list[list[str]], table_style=None) -> 
     footer.text = f"{title} · strona "
     footer.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     add_field(footer, "PAGE", "1")
-    # Word pyta przy otwarciu o aktualizację pól, więc spis treści i numery stron są od razu aktualne.
+    update_fields_on_open(doc)
+
+
+def update_fields_on_open(doc) -> None:
+    """Word pyta przy otwarciu o aktualizację pól, więc spis treści i numery stron są od razu aktualne."""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
     settings = doc.settings.element
     if settings.find(qn("w:updateFields")) is None:
         update = OxmlElement("w:updateFields")
@@ -606,15 +617,88 @@ def add_title_page(doc, title: str, rows: list[list[str]], table_style=None) -> 
         settings.append(update)
 
 
-def clear_body(doc) -> None:
+TOC_TITLES = {"spis treści", "table of contents", "contents"}
+
+
+def is_page_break(element) -> bool:
+    """Element kończy stronę: podział strony, koniec sekcji albo gotowa strona tytułowa Worda."""
+    if any(br.get(f"{W_NS}type") == "page" for br in element.iter(f"{W_NS}br")):
+        return True
+    if any(True for _ in element.iter(f"{W_NS}sectPr")):
+        return True
+    return any("cover" in str(g.get(f"{W_NS}val")).casefold() for g in element.iter(f"{W_NS}docPartGallery"))
+
+
+def front_matter(doc) -> list:
+    """Elementy szablonu przed pierwszym rozdziałem (strona tytułowa, metryczka, spis treści) albo [].
+
+    Początek szablonu jest stroną tytułową, gdy kończy się podziałem strony lub sekcji albo ma akapit w stylu
+    „Title”. Inaczej to zwykła treść szablonu i nie trafia do dokumentu.
+    """
+    names = {str(st.style_id): str(st.name).casefold() for st in doc.styles}
+    title_style = style_or_none(doc, "Title")
+    kept, breaks, titled, chapter = [], 0, False, None
+    for child in doc.element.body:
+        if child.tag == f"{W_NS}sectPr":
+            break
+        if child.tag == f"{W_NS}p":
+            text = "".join(t.text or "" for t in child.iter(f"{W_NS}t")).strip()
+            style = child.find(f"{W_NS}pPr/{W_NS}pStyle")
+            style_id = style.get(f"{W_NS}val", "") if style is not None else ""
+            heading = re.match(r"(heading|nagłówek)\s*\d", names.get(style_id, ""))
+            if text == CONTENT_MARKER or (heading and text.casefold() not in TOC_TITLES):
+                chapter = child
+                break
+            titled = titled or (title_style is not None and style_id == title_style.style_id and bool(text))
+        kept.append(child)
+        breaks = len(kept) if is_page_break(child) else breaks
+    chapter_break = chapter is not None and chapter.find(f"{W_NS}pPr/{W_NS}pageBreakBefore") is not None
+    if chapter is None:
+        # Szablon bez rozdziałów i znacznika: stroną tytułową jest tylko część do ostatniego podziału strony.
+        return kept[:breaks]
+    return kept if breaks or titled or chapter_break else []
+
+
+def clear_body(doc, keep: list | None = None) -> None:
     body = doc.element.body
     for child in list(body):
-        if not child.tag.endswith("}sectPr"):
+        if child.tag != f"{W_NS}sectPr" and not any(child is kept for kept in keep or []):
             body.remove(child)
 
 
+def keep_title_page(doc, report: Report) -> bool:
+    """Usuwa rozdziały szablonu, a zostawia jego stronę tytułową. Zwraca, czy szablon ją miał."""
+    from docx.enum.text import WD_BREAK
+
+    kept = front_matter(doc)
+    following = kept[-1].getnext() if kept else None
+    new_page = following is not None and following.find(f"{W_NS}pPr/{W_NS}pageBreakBefore") is not None
+    had_content = any("".join(t.text or "" for t in child.iter(f"{W_NS}t")).strip() for child in doc.element.body)
+    clear_body(doc, kept)
+    if not kept:
+        if had_content:
+            report.warn("nie rozpoznano strony tytułowej w szablonie (brak podziału strony lub stylu „Title” przed "
+                        "pierwszym rozdziałem): zostały same style. Jeśli szablon ją ma, użyj --template ze znacznikiem "
+                        f"{CONTENT_MARKER}; jeśli nie, użyj --title-page")
+        return False
+    if new_page:
+        doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+    if any("TOC" in (field.text or "") for field in doc.element.body.iter(f"{W_NS}instrText")):
+        update_fields_on_open(doc)
+    report.note("Strona tytułowa szablonu: zachowana (wszystko przed pierwszym rozdziałem).")
+    return True
+
+
+def warn_repeated_title(text: str, report: Report) -> None:
+    first = next((line for line in text.splitlines() if line.strip()), "")
+    if re.match(r"^#\s+\D", first) and len(re.findall(r"(?m)^#\s+\S", text)) == 1 and re.search(r"(?m)^##\s", text):
+        report.warn("tytuł z Markdown („# …”) powtarza stronę tytułową szablonu: zacznij Markdown od pierwszego "
+                    "rozdziału, a tytuł i metryczkę wpisz przez --set")
+
+
 def convert_python_docx(source_text: str, output: Path, reference: Path | None, template: Path | None,
-                        report: Report, values: dict[str, str] | None = None, title_page: bool = False) -> None:
+                        report: Report, values: dict[str, str] | None = None, title_page: bool = False,
+                        styles_only: bool = False) -> None:
     from docx import Document
 
     def fill(doc) -> None:
@@ -623,6 +707,8 @@ def convert_python_docx(source_text: str, output: Path, reference: Path | None, 
 
     if template is not None:
         doc = Document(str(template))
+        if front_matter(doc):
+            warn_repeated_title(source_text, report)
         fill(doc)  # przed dodaniem treści: pola wypełniane są tylko w szablonie
         body = doc.element.body
         before = list(body)  # trzymamy referencje, więc porównanie obiektów lxml jest stabilne
@@ -636,12 +722,16 @@ def convert_python_docx(source_text: str, output: Path, reference: Path | None, 
         else:
             report.note(f"Brak znacznika {CONTENT_MARKER} w szablonie: treść dodana na końcu szablonu.")
     else:
-        # Kopia szablonu bez treści: zostają wszystkie style, numeracja, motyw, nagłówki, stopki i ustawienia stron.
+        # Kopia szablonu bez rozdziałów: zostają strona tytułowa, style, numeracja, motyw, nagłówki, stopki
+        # i ustawienia stron. Z --title-page strona tytułowa powstaje z Markdown, więc ta z szablonu znika.
         doc = Document(str(reference)) if reference is not None else Document()
         table_style = template_table_style(doc)
         if reference is not None:
-            clear_body(doc)
-        fill(doc)  # nagłówki i stopki szablonu
+            if title_page or styles_only:
+                clear_body(doc)
+            elif keep_title_page(doc, report):
+                warn_repeated_title(source_text, report)
+        fill(doc)  # strona tytułowa, nagłówki i stopki szablonu
         if title_page:
             title, rows, source_text = split_title_block(source_text)
             if title is None:
@@ -665,6 +755,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("input_md", type=Path)
     parser.add_argument("output_docx", type=Path)
     parser.add_argument("--reference-doc", type=Path)
+    parser.add_argument("--styles-only", action="store_true",
+                        help="z --reference-doc: same style, bez strony tytułowej szablonu")
     parser.add_argument("--template", type=Path)
     parser.add_argument("--engine", choices=("auto", "pandoc", "python-docx"), default="auto")
     parser.add_argument("--keep-images", action="store_true")
@@ -703,6 +795,8 @@ def validate(args: argparse.Namespace) -> str | None:
             return "plik wynikowy nie może nadpisać szablonu"
     if args.template is not None and args.reference_doc is not None:
         return "użyj --template albo --reference-doc, nie obu naraz"
+    if args.styles_only and args.reference_doc is None:
+        return "--styles-only wymaga --reference-doc"
     if args.title_page and args.template is not None:
         return "--title-page jest dla dokumentu bez szablonu z treścią: strona tytułowa pochodzi z --template"
     if args.title_page and args.engine == "pandoc":
@@ -790,7 +884,7 @@ def verify_output(text: str, output: Path, template: Path | None, report: Report
     ok = True
     details = []
     for key, value in expected.items():
-        # W trybie --template wynik zawiera też elementy szablonu; przy --reference-doc treść szablonu jest usuwana.
+        # W trybie --template wynik zawiera też elementy szablonu; przy --reference-doc zostaje z niego tylko strona tytułowa.
         minimum = value + (base[key] if template is not None and key != "nagłówki" else 0)
         status = "PASS" if found[key] >= minimum else "FAIL"
         ok = ok and status == "PASS"
@@ -848,12 +942,15 @@ def main(argv: list[str]) -> int:
         template = as_docx(args.template, work_dir) if args.template else None
         output = args.output_docx.resolve()
         if engine == "pandoc":
+            if reference is not None and not args.styles_only:
+                report.warn("Pandoc nie przenosi strony tytułowej szablonu, tylko style; zainstaluj python-docx "
+                            "(pip install python-docx) albo użyj --engine python-docx")
             rendered = work_dir / "dokument.md"
             rendered.write_text(text, encoding="utf-8")
             convert_pandoc(pandoc, rendered, output, reference, [source_dir, images_dir])
         else:
             convert_python_docx(text, output, reference, template, report, placeholder_values(args.set),
-                                args.title_page)
+                                args.title_page, args.styles_only)
         if args.keep_images and any(images_dir.iterdir()):
             keep = output.with_name(output.stem + "_diagrams")
             shutil.copytree(images_dir, keep, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.mmd"))

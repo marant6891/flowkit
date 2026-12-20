@@ -14,6 +14,8 @@
 - [ ] Każda ścieżka z tabeli ścieżek (warunek, krok, wynik, `plik:linia`) jest na diagramie albo w uwagach jako pominięta z powodem; różnie obsługiwanych ścieżek nie połączono bez analizy.
 - [ ] Niewiadome są opisane w „Uwagach do rysunku” pod grafiką i mają pozycję w „Tematach do wyjaśnienia”.
 - [ ] Każdy węzeł występuje w tekście dokumentu pod tą samą nazwą, a etykiety połączeń, grup, ról i atrybutów wynikają z dokumentu.
+- [ ] Makiety mają kolory aplikacji z kodu lub zrzutu (`screen.style`), jednakowe w całym dokumencie (`screen.style_from`), a generator nie wypisuje `UWAGA`.
+- [ ] Makieta na zrzucie: najpierw powstała makieta bazowa zgodna ze zrzutem, a nowy element niczego na niej nie zasłania.
 - [ ] Makieta ekranu: elementy istniejące i sekcje pochodzą ze zrzutu (etykiety jak na ekranie), nowe i zmienione wskazują wymaganie z dokumentu, miejsce nowego elementu ma pochodzenie (`marked`, `described`, `proposed`), a propozycja ma w podpisie „Propozycja układu do akceptacji”.
 
 ## C. Kontrola automatyczna

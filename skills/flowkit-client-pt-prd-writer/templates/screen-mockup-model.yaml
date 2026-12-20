@@ -37,7 +37,10 @@ diagram:
     # crop: [x, y, szerokość, wysokość]   # wycinek zrzutu w pikselach
     # extend: 0                       # piksele dopisane pod zrzutem (nowe sekcje)
     # dim: false                      # true: przyciemnij ekran pod nowym oknem
-    # style: {page: "#EFEDE8", card: "#FFFFFF", primary: "#0B6B7D"}   # kolory odczytane ze zrzutu
+    # style:                        # wygląd aplikacji: z kodu (zmienne CSS, motyw), a bez kodu ze zrzutu
+    #   {page: "#EFEDE8", card: "#FFFFFF", card_head: "#F8F8F8", border: "#DDDDDD", ink: "#222222",
+    #    primary: "#0B6B7D", on_primary: "#FFFFFF", radius: 8}
+    # style_from: D-01-model.yaml   # kolejna makieta tej samej aplikacji: wygląd z pierwszego modelu
 
   groups:                           # sekcje ekranu w kolejności z góry na dół
     - id: sekcja-a
@@ -65,6 +68,16 @@ diagram:
       placement: marked
       placement_source: SRC-001
       source: SRC-001
+
+    # Nowa kolumna w tabeli na zrzucie (wymaga screen.image; wszystko w pikselach wycinka):
+    # - id: kolumna-nowa
+    #   label: "[Nazwa nowej kolumny]"
+    #   type: table-column
+    #   table: [24, 1152]             # [x, szerokość] całej tabeli
+    #   box: [446, 116, 150, 148]     # [x krawędzi wstawienia, góra tabeli, szerokość kolumny, wysokość tabeli]
+    #   head: 40                      # wysokość nagłówka
+    #   row: 36                       # wysokość wiersza
+    #   status: new                   # dalej jak wyżej: requirement, placement, placement_source, source
 
   connections: []
   annotations: []

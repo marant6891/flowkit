@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.17"
+version: "3.20"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -15,7 +15,10 @@ description: >
   dopisków dokładnie w udostępnionym szablonie albo wersję roboczą dla zespołu.
   Ocenia procesy, przepływy, integracje i relacje między systemami lub
   komponentami, a gdy poprawia to zrozumienie, dodaje do dokumentu diagramy
-  oparte wyłącznie na źródłach.
+  oparte wyłącznie na źródłach. Użyj także do poprawy makiety (mockupu) lub
+  diagramu z takiego dokumentu: zmienia model YAML i generuje rysunek od nowa.
+  Użyj też, gdy dokument wraca z recenzji z komentarzami: ocenia każdy i
+  przygotowuje poprawkę albo wyjaśnienie w pliku Word.
 ---
 
 # Cel
@@ -120,7 +123,7 @@ Claude Code: `AskUserQuestion`):
      dołącz jako ostatni rozdział lub załącznik, w stylu szablonu,
    - wynik oddaj w formacie szablonu: szablon .docx/.dotx → dokument .docx z kompletem stylów i
      formatowania szablonu. Pisz treść w Markdown, a potem uruchom `md-to-docx` z `--template` (szablon
-     z treścią, np. strona tytułowa) albo `--reference-doc` (same style), zgodnie z
+     z treścią, np. strona tytułowa) albo `--reference-doc` (strona tytułowa i style, bez rozdziałów), zgodnie z
      [instrukcją DOCX](./references/docx-engine.md). Markdown oddajesz tylko, gdy `md-to-docx` zwróci
      kod 3 (brak silnika), z dokładnym komunikatem i instrukcją instalacji.
 3. **Jeśli brak szablonu:** wybierz **wariant dokumentu** i oddaj dokument w formacie, o który
@@ -199,7 +202,7 @@ Gdy dostępny jest kod lub dokumentacja techniczna, ustal tylko to, czego dotycz
 zmiana:
 - moduły, komponenty, endpointy, tabele i konfiguracje dotknięte zmianą,
 - obecne zachowanie (as-is) - dokładnie tak, jak wynika z kodu,
-- zależności, integracje, dane i zasoby graficzne ekranu (do pokazania w Etapie 4), na które zmiana wpływa,
+- zależności, integracje, dane (skąd system weźmie każdą pokazywaną wartość; gdy nie wiadomo: OPEN) i zasoby graficzne ekranu (do pokazania w Etapie 4), na które zmiana wpływa,
 - obszary regresji.
 
 Każde stwierdzenie techniczne opatrz źródłem, np.
@@ -257,7 +260,7 @@ W wariancie pełnym i szablonie użytkownika obszary treści umieszczaj w odpowi
 | Tematy do wyjaśnienia | zawsze (może zawierać „Brak otwartych tematów”) |
 
 Zasady pisania:
-- Każde FR, US, NFR, INT, DATA, RISK ma źródło: w tabeli kolumna „Źródło”, w liście dopisek w nawiasie.
+- Każde FR, US, NFR, INT, DATA, RISK ma źródło: w tabeli kolumna „Źródło”, w liście dopisek w nawiasie. Każde pole, kolumna, licznik i raport ma też [pochodzenie danych](./references/source-check.md#pochodzenie-danych): skąd system weźmie wartość.
 - Priorytet, właściciel, termin i miara są wpisywane **tylko ze źródła**; inaczej
   `DO POTWIERDZENIA` + OPEN.
 - Gdy źródło określa wymagalność w skali MoSCoW, użyj kolumny „Wymagalność” z wartościami
@@ -328,23 +331,23 @@ Rozdziały końcowe (założenia realizacji i kwestie do wyjaśnienia) nie wlicz
    Lista, tabela i pojedyncza informacja pozostają w tekście.
 2. **Przygotuj model** każdego diagramu na podstawie [wzoru](./templates/diagram-model.yaml); makietę ekranu
    według [wzoru makiety](./templates/screen-mockup-model.yaml): ze zrzutu ekranu, a bez zrzutu na prośbę jako szkic
-   z kodu widoku, według [zasad makiety](./references/diagram-selection.md#makieta-ekranu-screen-mockup). Każdy
+   z kodu widoku, według [zasad makiety](./references/diagram-selection.md#makieta-ekranu-screen-mockup). **Najpierw [makieta bazowa](./references/diagram-selection.md#kolejność-najpierw-makieta-bazowa-potem-zmiana) zgodna ze zrzutem, potem na niej nowy element**, bez czekania na osobną prośbę, w [kolorach aplikacji](./references/diagram-selection.md#zgodność-wyglądu-z-aplikacją-screenstyle). Każdy
    element na obrazie musi być potwierdzony źródłem `SRC-NNN`. Niewiadomych i założeń nie rysuj: opisz je
    w polu `remarks`, które trafia do tekstu „Uwagi do rysunku” pod grafiką. Nie zgaduj elementów,
    kierunków ani mechanizmów. Wyjątek: w makiecie nowy element w miejscu zaproponowanym przez autora
    (`placement: proposed`) i nowa sekcja złożona tylko z takich elementów mogą wynikać z założenia
    do realizacji (`ASSUMPTION-NNN`). Podpis rysunku zawiera wtedy „Propozycja układu do akceptacji”.
-3. **Wygeneruj, sprawdź i osadź** diagramy zgodnie z [instrukcją silnika](./references/diagram-engine.md).
-   Skrypty uruchamiaj ścieżką bezwzględną z katalogu skilla: `${CLAUDE_SKILL_DIR}/scripts/`. Poza Claude Code
-   jest to folder `scripts/` obok tego pliku `SKILL.md`.
-   Styl opisuje [system wizualny](./references/diagram-design-system.md); szablon klienta ma pierwszeństwo.
-4. **Tryb końcowy:** najpierw rozstrzygnij wszystkie niewiadome z użytkownikiem, potem uruchom skrypty
-   z `--mode final`. **Wersja dla klienta:** także `--mode final`, a niewiadome dotyczące diagramu trafiają
-   do sekcji „Kwestie do wyjaśnienia”. Uwagi pod rysunkiem mogą zawierać tylko neutralne sformułowania zaakceptowane przez użytkownika.
+3. **Wygeneruj, sprawdź i osadź** diagramy według [instrukcji silnika](./references/diagram-engine.md) i [systemu
+   wizualnego](./references/diagram-design-system.md); szablon klienta ma pierwszeństwo. Skrypty uruchamiaj ścieżką
+   bezwzględną z `${CLAUDE_SKILL_DIR}/scripts/` (poza Claude Code: folder `scripts/` obok tego pliku).
+   **Poprawka makiety lub diagramu = zmiana modelu `D-NN-*.yaml` i nowe generowanie.** Nigdy nie edytuj PNG ani SVG
+   i nie twórz obrazu innym narzędziem. Kroki: [poprawka rysunku](./references/diagram-engine.md#poprawka-makiety-lub-diagramu).
+4. **Tryb końcowy:** najpierw rozstrzygnij wszystkie niewiadome z użytkownikiem, potem uruchom skrypty z `--mode final`.
+   **Wersja dla klienta:** także `--mode final`, a niewiadome dotyczące diagramu trafiają do sekcji „Kwestie do wyjaśnienia”. Uwagi pod rysunkiem mogą zawierać tylko neutralne sformułowania zaakceptowane przez użytkownika.
 
 # Przegląd dokumentu bez pętli poprawek
 
-Dotyczy Etapu 6 i prośby o przegląd gotowego dokumentu. Pętla „poprawka → audyt → nowa poprawka” zwykle oznacza,
+**Dokument wrócił z komentarzami recenzenta:** pracuj według `<runtime>/procedures/review-comments.md` (`read-comments`, ocena każdego komentarza, akceptacja użytkownika, `answer-comments`). Poniższe zasady dotyczą Etapu 6 i prośby o przegląd gotowego dokumentu. Pętla „poprawka → audyt → nowa poprawka” zwykle oznacza,
 że nie ustalono jednego modelu tego, co dokument opisuje. Dlatego:
 
 1. **Najpierw model, potem poprawki.** Zanim cokolwiek zmienisz, spisz raz model opisywanego procesu: tabelę
@@ -369,7 +372,7 @@ Znalezione braki popraw albo zapisz jako `OPEN-NNN`, według zasad „Przeglądu
 W wersji dla klienta uruchom `${CLAUDE_SKILL_DIR}/scripts/check_client_version.py <dokument> --mode client`,
 a w trybie końcowym z `--mode final`; wynik musi być `PASS`.
 
-Uruchom `${CLAUDE_SKILL_DIR}/scripts/check_pt_quality.py <dokument>` na gotowym dokumencie. Skrypt sprawdza ID,
+Uruchom `${CLAUDE_SKILL_DIR}/scripts/check_pt_quality.py <dokument>` na gotowym dokumencie, a w wersji dla klienta i końcowej z `--register <rejestr pochodzenia>`. Skrypt sprawdza źródła, ID,
 odwołania, puste komórki, kryteria akceptacji, scenariusze Given-When-Then, placeholdery, nazwy statusów
 (jak `check_status_labels.py`) i objętość. Każdy `FAIL` popraw. Każde `WARN` popraw albo uzasadnij jednym zdaniem
 w odpowiedzi. Przy aktualizacji istniejącego dokumentu albo w szablonie użytkownika kontrola nie jest powodem
@@ -387,15 +390,15 @@ wprowadzające przed tabelami i sekcje warunkowe, które nie dotyczą zmiany. Po
 tabelą z Etapu 5; przekroczenie uzasadnij jednym zdaniem w odpowiedzi.
 
 Przejdź przez [checklistę końcową](./checklists/final-review-checklist.md),
-w tym **test pochodzenia treści**: przejrzyj dokument zdanie po zdaniu i dla
-każdego zdania merytorycznego wskaż źródło. Zdanie bez źródła usuń, przenieś do
-„Rekomendacji” albo zamień na OPEN.
+w tym **test pochodzenia treści**: dla każdego zdania merytorycznego wskaż źródło. Zdanie bez źródła usuń,
+przenieś do „Rekomendacji” albo zamień na OPEN. Integracje, pochodzenie danych, liczby, terminy i role porównaj
+z **otwartym źródłem**, bo skrypt nie oceni, czy źródło potwierdza treść ([kontrola źródeł](./references/source-check.md)).
 
 Sprawdź także spójność: ID, terminologia, zgodność tabel z tekstem, zgodność
 diagramu z opisem, każde OPEN z treści jest w tabeli „Tematy do wyjaśnienia”.
 
-Na koniec sprawdź prosty język poleceniem `python "<runtime>/flowkit_exec.py" --role <rola> -- plain-check <dokument.md|.docx>`
-(wersja dla klienta i dokument końcowy: z `--strict`). Błędy popraw. Ostrzeżenia popraw albo uzasadnij
+Na koniec sprawdź prosty język poleceniem `python "<runtime>/flowkit_exec.py" --role analyst -- plain-check <dokument.md|.docx>`
+(agent FlowKit podaje własną rolę; wersja dla klienta i dokument końcowy: z `--strict`). Błędy popraw. Ostrzeżenia popraw albo uzasadnij
 pod wynikiem. Szyku zdania i strony biernej skrypt nie oceni: sprawdź je sam.
 
 # Sekcja „Tematy do wyjaśnienia”
@@ -476,7 +479,7 @@ w jednej sekcji na końcu dokumentu.
      `ASSUMPTION-NNN`.
    - Tryb roboczy: ta sama tabela z numerami `ASSUMPTION-NNN` i kolumną „Źródło”.
 4. **Treść nadal wyłącznie ze źródeł.** Pochodzenie każdej informacji prowadź w **rejestrze pochodzenia**
-   poza dokumentem (`<nazwa-dokumentu>-rejestr-pochodzenia.md`): sekcja → źródła `SRC-NNN`, mapowanie
+   poza dokumentem (`<nazwa-dokumentu>-rejestr-pochodzenia.md`, [wzór](./templates/source-register.md)): element i sekcja → źródła `SRC-NNN`, pochodzenie danych, mapowanie
    K-NN ↔ OPEN-NNN i Z-NN ↔ ASSUMPTION-NNN. Zasady 1, 3, 6 i 7 obowiązują bez zmian.
 5. **Struktura:** szablon użytkownika ma pierwszeństwo; sekcję końcową dołącz jako ostatni rozdział
    w stylu szablonu. Szablon zapasowy: sekcje „Materiały źródłowe” i „Założenia i tematy do wyjaśnienia”

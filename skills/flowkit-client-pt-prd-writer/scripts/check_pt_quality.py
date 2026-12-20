@@ -1,6 +1,7 @@
 """Sprawdza kompletność i spójność dokumentu PT/PRD (checklista końcowa, sekcje C, D i E2).
 
 Użycie: python check_pt_quality.py dokument.md|dokument.docx [--mode auto|working|client|final]
+                                   [--register rejestr-pochodzenia.md]
 
 Skrypt tylko czyta plik. Błąd (FAIL) trzeba poprawić przed oddaniem dokumentu. Uwagę (WARN) popraw albo
 uzasadnij w odpowiedzi; brak pokrycia testem zostaje luką albo staje się OPEN-NNN, bez dopisywania powiązań.
@@ -9,7 +10,9 @@ Błędy (FAIL):
   - identyfikator zdefiniowany dwa razy;
   - odwołanie do identyfikatora, którego dokument nie definiuje (np. OPEN-004 w treści bez wiersza w tabeli);
   - pusta komórka w wierszu z identyfikatorem (zamiast niej „Brak danych”, „Do wskazania” albo OPEN);
-  - FR bez kryterium akceptacji, a w wersji roboczej także bez źródła;
+  - FR bez kryterium akceptacji;
+  - FR, NFR, US, INT, DATA lub RISK bez źródła w wersji roboczej, a w pozostałych (także Z-NN) bez wpisu w rejestrze
+    pochodzenia (--register); pusta komórka w tabeli „Pochodzenie danych”; źródło spoza listy materiałów;
   - user story bez scenariusza Given-When-Then albo scenariusz z pustym krokiem;
   - placeholder lub komentarz szablonu, angielska nazwa statusu w tabeli (check_status_labels.py);
   - angielskie słowa kluczowe scenariusza (Given, When, Then, And) zamiast „Mając …, gdy …, wtedy …”.
@@ -19,6 +22,7 @@ Uwagi (WARN):
   - luka w numeracji, powtórzony scenariusz, OPEN lub założenie poza sekcją końcową;
   - streszczenie dłuższe niż 5 zdań, kontekst dłuższy niż akapit, tabela z mniej niż 3 wierszami
     (poza metryczką, historią zmian, źródłami, tematami do wyjaśnienia i scenariuszami Given-When-Then);
+  - wymaganie pokazuje dane bez wpisu o ich pochodzeniu, źródło bez odwołania, brak --register;
   - wypełniacze i sformułowania bagatelizujące, objętość ponad tabelę z Etapu 5 SKILL.md;
   - wymaganie dotyczące ekranu przy zrzucie ekranu w źródłach, a w dokumencie brak makiety (screen-mockup).
 
@@ -302,8 +306,6 @@ def check_rows(definitions, working: bool, fail) -> None:
             if definition.ident.startswith("FR-"):
                 if not re.search(r"akceptacj|mając|given", definition.text, re.I):
                     fail(definition.where, f"{definition.ident}: brak kryterium akceptacji")
-                if working and not re.search(r"SRC-\d+|\w\.\w+:\d+", definition.text):
-                    fail(definition.where, f"{definition.ident}: brak źródła (SRC-NNN albo plik:linia)")
             continue
         table, cells = definition.table, definition.cells or []
         for index, header in enumerate(table.header):
@@ -624,9 +626,13 @@ def check_message_fields(elements, blocks: list[CodeBlock], fail) -> None:
             fail(block.where, "pola przykładu bez opisu w tabeli pól: " + ", ".join(missing))
 
 
-def check_document(path: Path, mode: str = "auto") -> tuple[list[str], list[str], list[str]]:
+def read_elements(path: Path) -> tuple[list, list[str]]:
+    return docx_elements(path) if path.suffix.lower() in (".docx", ".dotx") else markdown_elements(path)
+
+
+def check_document(path: Path, mode: str = "auto", register: Path | None = None) -> tuple[list[str], list[str], list[str]]:
     docx = path.suffix.lower() in (".docx", ".dotx")
-    elements, comments = docx_elements(path) if docx else markdown_elements(path)
+    elements, comments = read_elements(path)
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -643,6 +649,8 @@ def check_document(path: Path, mode: str = "auto") -> tuple[list[str], list[str]
     definitions = collect_definitions(elements)
     check_ids(elements, definitions, fail, warn)
     check_rows(definitions, mode == "working", fail)
+    from source_check import check_sources
+    sources = check_sources(elements, definitions, mode, read_elements(register)[0] if register else None, fail, warn)
     check_stories(elements, fail, warn)
     coverage = check_coverage(elements, definitions, warn)
     check_open_section(definitions, warn)
@@ -653,7 +661,7 @@ def check_document(path: Path, mode: str = "auto") -> tuple[list[str], list[str]
     from check_status_labels import find_issues as english_labels
     for issue in english_labels(path):
         fail(issue.split(":", 1)[0], "angielska nazwa w tabeli " + issue.split(":", 1)[1].strip())
-    return errors, warnings, [f"Tryb: {mode}", coverage, volume]
+    return errors, warnings, [f"Tryb: {mode}", coverage, sources, volume]
 
 
 def main() -> int:
@@ -662,9 +670,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("document", type=Path)
     parser.add_argument("--mode", choices=("auto", "working", "client", "final"), default="auto")
+    parser.add_argument("--register", type=Path, help="rejestr pochodzenia (wersja dla klienta i dokument końcowy)")
     args = parser.parse_args()
     try:
-        errors, warnings, summary = check_document(args.document, args.mode)
+        errors, warnings, summary = check_document(args.document, args.mode, args.register)
     except ImportError:
         print("BRAK python-docx: nie można sprawdzić pliku .docx.")
         return 3

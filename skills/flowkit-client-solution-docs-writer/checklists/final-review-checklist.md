@@ -32,6 +32,7 @@
 
 - [ ] Struktura, numeracja i nazwy sekcji zgodne z szablonem; sekcje niedotyczące: „Nie dotyczy.” albo pominięte (szablon zapasowy).
 - [ ] Metryczka wypełniona tylko danymi ze źródeł lub od użytkownika.
+- [ ] Dokument ma stronę tytułową: z szablonu albo z `--title-page`, gdy szablonu nie ma; tytuł się nie powtarza.
 - [ ] `md-to-docx` z `--template` lub `--reference-doc`; `Kontrola DOCX: PASS`; ostrzeżenia przekazane.
 - [ ] Zrzuty: dostarczone wstawione z podpisem; w wersji dla klienta i końcowej brak znaczników `[ZRZUT: …]`.
 

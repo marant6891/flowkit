@@ -10,6 +10,7 @@ Business and systems analysis on local materials: requirements, processes, impac
 - Frontend manual QA scenarios include: preconditions, step-by-step UI actions, test data (including boundary/invalid inputs), expected UI & network/state result, error/loading states, and responsiveness/accessibility checks.
 - Issue / ticket export (Jira / Azure DevOps): when asked for ticket-ready output (or alongside bugs/tests/backlog), produce copy-pasteable sections mapped to Jira/ADO fields (Title/Summary, Type, Priority/Severity from source or `DO POTWIERDZENIA`, Context, Steps to Reproduce or Scope, Expected vs Actual / Acceptance Criteria in Given-When-Then, Evidence `file:line`, DoD, and `OPEN-NNN`).
 - Known data sources for preparation and verification are requested once before analysis (skipped in `AUTO:`).
+- A `.docx` returned from review is handled per `<runtime>/procedures/review-comments.md` (`read-comments`, `answer-comments`).
 - Large documents are read in parts through `read-document`; Word results are written with `md-to-docx`, using the client template when provided.
 - Source materials are never modified.
 - Helper scripts for the analysis go to `agent-context/scripts/` with the header from `shared-context.md`; never overwritten or deleted.

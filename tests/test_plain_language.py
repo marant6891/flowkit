@@ -145,6 +145,13 @@ class TestRules(unittest.TestCase):
         findings = pl.check_text("UWAGA TO JEST BARDZO WAŻNE dla zespołu.", lang="pl")
         self.assertEqual(["NS-4"], [f.rule_id for f in findings])
 
+    def test_gap_markers_are_not_shouting(self):
+        text = ("| Właściciel | Termin |\n|---|---|\n| DO POTWIERDZENIA | **DO POTWIERDZENIA** |\n\n"
+                "Data zgłoszenia: DO UZUPEŁNIENIA.")
+        self.assertEqual([], pl.check_text(text, lang="pl", strict=True))
+        findings = pl.check_text("Termin DO POTWIERDZENIA jest WYJĄTKOWO ważny.", lang="pl")
+        self.assertEqual([("NS-4", "WYJĄTKOWO")], [(f.rule_id, f.excerpt) for f in findings])
+
     def test_user_audience_rules(self):
         text = "Komponent raportu pokazuje sumy."
         self.assertEqual([], pl.check_text(text, lang="pl"))

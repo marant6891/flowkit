@@ -266,7 +266,7 @@ def exclusion_issues(blocks: list[Block], questions: set[str]) -> list[str]:
     excluded = {ref for clause in clauses for ref in QUESTION_REF.findall(clause)}
     if excluded and excluded != set(open_items):
         return [f"wyłączenie z akceptacji musi wskazywać dokładnie: {', '.join(open_items)}"]
-    if not open_items or excluded or any(re.search(r"kwestii z rozdziału\s+\d", c, re.I) for c in clauses):
+    if not open_items or excluded or any(re.search(r"kwestii z rozdziału\s+[„\"]?\w", c, re.I) for c in clauses):
         return []
     return [f"kwestie bez założenia ({', '.join(open_items)}) bez zdania „Akceptacja nie obejmuje kwestii z rozdziału "
             "<numer>…” (wymagane przy --no-assumptions)"]

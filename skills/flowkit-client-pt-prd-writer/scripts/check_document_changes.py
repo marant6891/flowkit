@@ -17,7 +17,10 @@ def digest(data):
 def blocks(path):
     """Zachowaj kolejność i duplikaty. Osobno porównaj wiersze tabel i pozostałe części Worda."""
     if path.suffix.lower() == ".md":
-        return [("line", digest(line)) for line in path.read_bytes().splitlines(keepends=True)]
+        content = path.read_bytes()
+        if not content.strip():
+            raise ValueError("pusta treść Markdown")
+        return [("line", digest(line)) for line in content.splitlines(keepends=True)]
     if path.suffix.lower() not in {".docx", ".dotx"}:
         raise ValueError("obsługiwane formaty: MD, DOCX, DOTX")
     from lxml import etree
@@ -41,11 +44,13 @@ def blocks(path):
         def emit(node):
             result.append((etree.QName(node).localname, digest(etree.tostring(node))))
 
+        if not any(t.text and t.text.strip() for t in body.iter(ns + "t")):
+            raise ValueError("pusta treść Word")
         for child in list(body):
             if child.tag == ns + "tbl":
                 rows = child.findall(ns + "tr")
                 for row in rows:
-                    child.remove(row)
+                    child.replace(row, etree.Element(ns + "tr"))
                 emit(child)
                 for row in rows:
                     emit(row)

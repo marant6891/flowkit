@@ -106,6 +106,12 @@ class Word(unittest.TestCase):
         self.doc.save(self.copy)
         return [c["before"][1] for c in changes.compare(self.base, self.copy)["changes"] if c["before"]]
 
+    def test_empty_word(self):
+        import docx
+        docx.Document().save(self.copy)
+        with self.assertRaises(ValueError):
+            changes.compare(self.base, self.copy)
+
     def test_row(self):
         self.doc.tables[0].cell(1, 1).text = "Nowa reguła"
         self.assertEqual(self.kinds(), ["tr"])

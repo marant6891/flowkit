@@ -6,6 +6,8 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [1.11.1] — 2026-12-20
+
 ### Dodano
 
 - **Obsługa recenzji DOCX (`read-comments`, `answer-comments`)**: odczyt komentarzy i śledzonych zmian z miejscem

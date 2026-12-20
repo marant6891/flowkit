@@ -28,4 +28,4 @@ Plik wewnętrzny. Nie przekazuj go klientowi razem z dokumentem.
 
 | Element | Stan | Podstawa decyzji | Wersja | Zastępuje |
 |---|---|---|---|---|
-| Z-01 | PROPOSED | Propozycja analityka do K-01 | 0.1 | — |
+| Z-01 | PROPOSED | Propozycja analityka do K-01 | 0.1 | Brak |

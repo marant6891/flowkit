@@ -76,6 +76,11 @@ class TestAssumptionsSection(unittest.TestCase):
                             "wymagają decyzji przed ich realizacją.\n", encoding="utf-8")
             self.assertEqual(ccv.find_issues(path, "client", assumptions=False), [])
 
+    def test_exclusion_must_match(self):
+        blocks = [ccv.Block("1", "Akceptacja nie obejmuje kwestii K-02.")]
+        self.assertTrue(ccv.exclusion_issues(blocks, {"K-01"}))
+        self.assertFalse(ccv.exclusion_issues(blocks, {"K-02"}))
+
     def test_final_mode_checks_assumptions_too(self):
         text = FIXTURE.read_text(encoding="utf-8")
         text = text.split("## 3. Kwestie")[0].replace(" Do ustalenia (K-01).", "")

@@ -135,11 +135,11 @@ def check_sources(elements, definitions, mode: str, register, fail, warn, incomp
     if mode != "working" and register is None:
         incomplete("nie sprawdzono źródeł: podaj rejestr pochodzenia (--register <plik>)")
         return "Źródła: nie sprawdzono (brak rejestru pochodzenia)"
-    if register is not None and not any(
-        is_table(e) and any(len(cells) >= 2 and SOURCE_ID.fullmatch(plain(cells[0])) and not is_empty(cells[1])
-                            for _, cells in e.rows) for e in register
-    ):
-        incomplete("brak opisanych materiałów SRC w rejestrze")
+    if register is not None:
+        materials = [cells for e in register if is_table(e) for _, cells in e.rows
+                     if cells and SOURCE_ID.fullmatch(plain(cells[0]))]
+        if not materials or any(len(row) < 2 or is_empty(row[1]) for row in materials):
+            incomplete("brak opisanych materiałów SRC w rejestrze lub pusty opis")
     listed = register_sources(register) if register is not None else {}
     sourced = 0
     for item in items:
@@ -147,6 +147,9 @@ def check_sources(elements, definitions, mode: str, register, fail, warn, incomp
             where, source = listed[item.ident]
             if is_empty(source):
                 fail(f"rejestr, {where}", f"{item.ident}: brak źródła w rejestrze pochodzenia")
+                continue
+            if not MARKER.search(source):
+                incomplete(f"{item.ident}: nie rozpoznano wskazania źródła w rejestrze")
                 continue
         elif mode != "working":
             fail(item.where, f"{item.ident}: element dokumentu bez wpisu w rejestrze pochodzenia")

@@ -257,6 +257,15 @@ class TestPtQuality(unittest.TestCase):
     def test_empty_register(self):
         self.assertIn("brak opisanych", self.check_text("Tekst", "")[1])
 
+    def test_unrecognized_evidence(self):
+        register = self.MATERIALS + "| Element | Źródło |\n|---|---|\n| FR-001 | ??? |\n"
+        _, warnings, _ = self.check_text(self.REQUIREMENT, register, "client")
+        self.assertIn("nie rozpoznano", warnings)
+
+    def test_material_without_description(self):
+        register = self.MATERIALS.strip() + "\n| SRC-002 | |\n"
+        self.assertIn("pusty opis", self.check_text("Tekst", register)[1])
+
     def test_final_without_register(self):
         self.assertEqual(self.cli("Tekst", "--mode", "final")[0], 4)
 

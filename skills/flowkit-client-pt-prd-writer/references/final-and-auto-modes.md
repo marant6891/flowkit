@@ -51,6 +51,9 @@ użyj szablonu zapasowego z tymi samymi regułami.
 
 ## Tryb AUTO: cała praca na rekomendacjach
 
+Stosuj [zasady decyzji](decision-policy.md). Każda rekomendacja AUTO ma stan PROPOSED.
+Istotne luki i konflikty blokują dokument końcowy. Neutralizacja i pominięcie dotyczą wyłącznie detali bez wpływu na zakres.
+
 Włącz, gdy użytkownik użyje prefiksu `AUTO:` albo poprosi wprost o realizację całości bez pytań
 („zrób całość”, „akceptuj rekomendacje”, „bez dopytywania”). Skill przechodzi Etapy 0-6 bez
 zatrzymywania się, a każde pytanie rozstrzyga swoją rekomendacją:

@@ -22,6 +22,21 @@ class TestAssumptionsSection(unittest.TestCase):
             path.write_text(text, encoding="utf-8")
             return ccv.find_issues(path, mode)
 
+    def test_proposed_in_body(self):
+        self.assertTrue(self.check("Z-01: PROPOSED"))
+
+    def test_conflict_in_questions(self):
+        self.assertIn("wewnętrzny status", str(self.check("## Kwestie do wyjaśnienia\nK-01: CONFLICT")))
+
+    def test_approved_in_final(self):
+        self.assertIn("wewnętrzny status", str(self.check("Z-01: APPROVED", "final")))
+
+    def test_domain_status_allowed(self):
+        self.assertEqual(self.check("Status zamówienia to APPROVED."), [])
+
+    def test_natural_proposal_allowed(self):
+        self.assertEqual(self.check("Propozycja do akceptacji. Rozliczenia miesięczne."), [])
+
     def test_fixture_with_clause_passes(self):
         self.assertEqual(ccv.find_issues(FIXTURE, "client"), [])
 

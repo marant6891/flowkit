@@ -1,5 +1,9 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.21 (develop)
+
+- Historia decyzji, jawne propozycje i wyłączenie nierozstrzygniętych kwestii z akceptacji.
+
 ## 3.20 (18.12.2026)
 
 - **Kontrola źródeł w `check_pt_quality.py`:** źródło muszą mieć FR, NFR, US, INT, DATA i RISK (wcześniej tylko FR). W wersji dla klienta i dokumencie końcowym skrypt porównuje elementy dokumentu, także Z-NN, z rejestrem pochodzenia (`--register`).

@@ -1,4 +1,4 @@
-# UPDATE — aktualizacja istniejącego PT/PRD
+# UPDATE - aktualizacja istniejącego PT/PRD
 
 Włącz przy zmianie dokumentu, nowych ustaleniach, odpowiedziach lub recenzji. Obowiązuje również
 w AUTO i przy aktualizacji jednego rozdziału. Zachowaj tryb odbiorcy. Przy komentarzach wykonaj też
@@ -19,7 +19,7 @@ procedurę review-comments.md, łącznie z akceptacją odpowiedzi przed zapisem.
 5. Przez executor roli analyst lub verifier uruchom skrypt skilla
    `python <skill>/scripts/check_document_changes.py baza.docx wynik.docx`.
    Kod 4 oznacza podgląd JSON. Porównaj każdą różnicę z wcześniejszym planem i obejrzyj treść przed i po.
-   Nie zatwierdzaj automatycznie listy z podglądu. Cofnij różnice spoza zakresu w kopii.
+   Wskaż treść przez pozycję w pliku (dla Worda sprawdź akapit lub wiersz w XML). Nie zatwierdzaj automatycznie listy z podglądu. Cofnij różnice spoza zakresu w kopii.
 6. W osobnym JSON zachowaj baseline (SHA-256 pliku bazowego) i listę changes w kolejności podglądu.
    Dla każdego zatwierdzonego wpisu zachowaj op, before i after oraz dopisz source (np. SRC-007)
    i reason (przyczyna z planu). RESOLVE zwykle odpowiada MODIFY lub REMOVE. PRESERVE nie ma wpisu.

@@ -5,7 +5,7 @@ materiały ani użytkownik nie dają propozycji.
 
 ## Kolejność wyboru
 
-Wybierz założenie:
+Zastosuj [zasady decyzji](decision-policy.md). Jeśli istnieje bezpieczny wariant, zaproponuj założenie:
 
 1. zgodne z obecnym działaniem aplikacji i jej wzorcami z analizy kodu (np. uprawnienie jak w sąsiednim
    module, podział danych między organizacje),
@@ -16,10 +16,8 @@ Wybierz założenie:
 
 ## Spójność
 
-Założenia nie przeczą sobie ani wymaganiom. Wymagania, scenariusze US i testy opisują zachowanie według
-założeń. W treści dokumentu nadal jest odwołanie „Do ustalenia (K-NN)”.
+Założenia nie przeczą sobie ani wymaganiom. Do akceptacji opisuj wpływ propozycji na FR, US i testy warunkowo. W treści dokumentu nadal jest odwołanie „Do ustalenia (K-NN)”.
 
 ## Fakty klienta
 
-Nie zakładasz terminu, budżetu, osób, nazw ani wartości prawnych. Gdy bez nich realizacja nie ruszy,
-założenie brzmi: „Zamawiający wskaże przed startem prac”.
+Nie zakładasz terminu, budżetu, osób, nazw ani wartości prawnych. Gdy bez nich realizacja nie ruszy, pozostaw kwestię otwartą bez założenia.

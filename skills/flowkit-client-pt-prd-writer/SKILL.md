@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.20"
+version: "3.21"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -37,7 +37,7 @@ a nie kompletność wszystkich sekcji.
 2. **Każdy wpis ma oznaczenie pochodzenia** (kolumna „Źródło” lub dopisek):
    - `SRC-NNN` - fakt potwierdzony pozycją z rejestru źródeł (Etap 1); dla kodu
      dodatkowo `plik:linia`,
-   - `ASSUMPTION-NNN` - założenie zaakceptowane przez użytkownika do czasu potwierdzenia,
+   - `ASSUMPTION-NNN` - założenie ze statusem według [zasad decyzji](./references/decision-policy.md) (obowiązkowe również w AUTO),
    - `OPEN-NNN` - brak informacji, temat do wyjaśnienia,
    - `DO POTWIERDZENIA` - nieznana wartość w polu lub komórce (zawsze w parze z `OPEN-NNN`).
 3. **Nie przepisuj zmiany na „większą”.** Opisuj dokładnie zakres z materiałów.
@@ -457,10 +457,11 @@ w jednej sekcji na końcu dokumentu.
 
      Założenie to zdanie oznajmujące o tym, jak rozwiązanie zostanie zrealizowane, nie pytanie. W treści
      możesz odesłać do założenia: „(założenie Z-02)”.
-   - **Każda kwestia K-NN ma założenie** (odwołanie K-NN w kolumnie „Czego dotyczy”). Pierwszeństwo ma
+   - **Każda kwestia K-NN ma założenie**, o ile można je bezpiecznie zaproponować (odwołanie K-NN w kolumnie „Czego dotyczy”). Pierwszeństwo ma
      propozycja z materiałów albo od użytkownika (`ASSUMPTION-NNN`, w tym `(AUTO)`); w Etapie 4 przy każdym
-     pytaniu z „Propozycją domyślną” zapytaj, czy przyjąć ją jako założenie realizacji. Bez propozycji
-     zaproponuj założenie sam według reguł niżej. Wyjątek: kwestia, która nie zmienia zakresu prac (np. nazwa
+     pytaniu z „Propozycją domyślną” zapytaj, czy przyjąć ją jako założenie realizacji. Własny wariant oznacz „Propozycja do akceptacji” w tabeli Z.
+     Bez bezpiecznego wariantu lub przy konflikcie pozostaw K bez Z i zastosuj wyłączenie
+     z akceptacji poniżej (również w AUTO). Nie wymagaj pustej tabeli Z. Wyjątek: kwestia, która nie zmienia zakresu prac (np. nazwa
      klienta w metryczce) - w kolumnie założenia wpisz „Nie wpływa na realizację”.
    - **Jak wybierać założenie, spójność i fakty klienta:** zasady w
      [założeniach realizacji](./references/acceptance-assumptions.md). Faktów klienta (termin, budżet, osoby)
@@ -471,8 +472,8 @@ w jednej sekcji na końcu dokumentu.
      > zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu. Zmiana założenia po
      > akceptacji wymaga aktualizacji dokumentu i może wpłynąć na zakres lub termin realizacji.
 
-     Gdy użytkownik zostawił kwestię bez założenia (`--no-assumptions`), dodaj zdanie: „Akceptacja nie
-     obejmuje kwestii z rozdziału <numer>: elementy, których dotyczą, wymagają decyzji przed ich
+     Gdy jakakolwiek kwestia została bez założenia (`--no-assumptions`), dodaj zdanie: „Akceptacja nie
+     obejmuje kwestii <lista K bez Z>: elementy, których dotyczą, wymagają decyzji przed ich
      realizacją.” Gdy szablon lub umowa klienta mają własną klauzulę akceptacji, użyj jej brzmienia.
    - Rozdział nie zmienia statusu dokumentu: status „Zaakceptowany” nadaje tylko użytkownik.
    - W rejestrze pochodzenia przy każdym Z-NN zapisz podstawę wyboru, np. wzorzec z kodu (`SRC-NNN`) albo
@@ -487,8 +488,7 @@ w jednej sekcji na końcu dokumentu.
 6. **Diagramy:** generuj z `--mode final`; wątpliwości dotyczące diagramu przenieś do sekcji końcowej
    zamiast „Uwag do rysunku”.
 7. **Kontrola:** uruchom `${CLAUDE_SKILL_DIR}/scripts/check_client_version.py <dokument> --mode client`
-   (`--questions-heading`, gdy szablon nazywa sekcję inaczej; `--no-assumptions`, gdy użytkownik zrezygnował
-   z założeń do realizacji). Skrypt sprawdza też, czy każda kwestia K-NN ma założenie i czy jest klauzula
+   (`--questions-heading`, gdy szablon nazywa sekcję inaczej; `--no-assumptions`, gdy istnieją kwestie bez założeń). Skrypt sprawdza też, czy każda kwestia K-NN ma założenie i czy jest klauzula
    akceptacji. Wynik musi być `PASS`; każde trafienie popraw w dokumencie, nie w rejestrze.
 8. **Na prośbę oddaj obie wersje:** roboczą z oznaczeniami (dla zespołu) i wersję dla klienta,
    z tej samej treści.
@@ -496,7 +496,7 @@ w jednej sekcji na końcu dokumentu.
 # Tryb „Dokument końcowy bez dopisków”
 
 Gdy użytkownik prosi o wersję końcową, przeczytaj [opis trybu](./references/final-and-auto-modes.md#tryb-dokument-końcowy-bez-dopisków).
-W skrócie: dokument dokładnie w szablonie, bez oznaczeń i bez sekcji wątpliwości. Każdą lukę
+W skrócie: dokument dokładnie w szablonie, bez oznaczeń i bez sekcji wątpliwości. Każdą istotną lukę, także w AUTO,
 rozstrzyga użytkownik przed generowaniem, a pochodzenie treści trafia do rejestru poza dokumentem.
 Kontrola: `check_client_version.py <dokument> --mode final`.
 

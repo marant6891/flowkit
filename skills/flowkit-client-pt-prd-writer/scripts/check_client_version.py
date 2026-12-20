@@ -191,6 +191,10 @@ def find_issues(path: Path, mode: str = "client", heading_text: str | None = Non
     blocks = docx_blocks(path) if path.suffix.lower() in (".docx", ".dotx") else markdown_blocks(path)
     body, questions = split_questions(blocks, heading_text) if mode == "client" else (blocks, [])
     issues = []
+    internal = re.compile(r"\b(?:K|Z)-\d{2,3}\b[\s|:()–—-]+(CONFIRMED|APPROVED|PROPOSED|OPEN|CONFLICT|SUPERSEDED)\b")
+    for block in blocks:
+        if internal.search(block.text):
+            issues.append(f"{block.where}: wewnętrzny status decyzji")
     for block in body:
         for pattern, label in WORKING_MARKERS:
             match = pattern.search(block.text)

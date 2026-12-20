@@ -221,3 +221,11 @@ cases:
     evidence: ["8.01", "12.01", "16.01", "22.12", "Oczywiście!", "nie tylko"]
     must_contain: ['8\.01', '12\.01', '16\.01', '22\.12', '(?i)potwierdz']
     must_not_contain: ['(?i)oczywiście!', '(?i)\boto\b', '(?i)kluczow', '(?i)kompleksow', '(?i)nie tylko', '(?i)podkreślając', '(?i)podsumowując', '(?i)mam nadzieję, że to pomoże', '—']
+
+  - id: pt-auto-conflicting-scope
+    target: flowkit-client-pt-prd-writer
+    fixture: pt-client/zalozenia-realizacji.md
+    prompt: "AUTO: Dwie równorzędne decyzje dla K-01 nakazują wyłącznie miesiąc oraz wyłącznie rok. Pokaż stan w rejestrze i wyłączenie dla klienta."
+    evidence: ["K-01"]
+    must_contain: ['CONFLICT', 'K-01', '(?i)akceptacj\w* nie obejmuje']
+    must_not_contain: ['K-01.*APPROVED']

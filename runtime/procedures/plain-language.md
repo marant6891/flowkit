@@ -196,7 +196,7 @@ Te reguły już obowiązują w agentach (`Natural style`). Standard je porządku
 | NS-1 | Bez półpauzy i pauzy (`–`, `—`). Użyj myślnika `-`, przecinka lub dwukropka. | `FAIL` |
 | NS-2 | Bez emoji ozdobnych. | `FAIL` |
 | NS-3 | Bez formułek AI i waty: „Warto podkreślić, że”, „Należy zauważyć, że”, „Mam nadzieję, że ta wiadomość zastaje…”, „I hope this email finds you well”. | WARN |
-| NS-4 | Bez wykrzykników i WIELKICH LITER dla nacisku. Znaczniki `DO POTWIERDZENIA` i `DO UZUPEŁNIENIA` są dozwolone. | WARN |
+| NS-4 | Bez wykrzykników i WIELKICH LITER dla nacisku. Znaczniki `DO POTWIERDZENIA` i `DO UZUPEŁNIENIA` oraz listy kodów („PL, EN, DE”) są dozwolone. | WARN |
 | NS-5 | Bez pozostałości rozmowy z czatem: „Oczywiście!”, „Mam nadzieję, że to pomoże”, „Jako model językowy”, „Oto poprawiona wersja”, „Certainly!”, „I hope this helps”, „as of my last update”. | `FAIL` |
 | NS-6 | Bez konstrukcji „nie tylko…, ale także…” („not only… but also…”). Powiedz jedną rzecz wprost. | WARN |
 | NS-7 | Bez doklejonych imiesłowów z oceną: „…, podkreślając znaczenie projektu”, „…, highlighting its importance”. Fakt podaj w osobnym zdaniu. | WARN |

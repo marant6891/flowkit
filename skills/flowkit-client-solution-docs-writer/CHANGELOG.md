@@ -1,5 +1,9 @@
 # Historia zmian skilla flowkit-client-solution-docs-writer
 
+## 1.6 (21.12.2026)
+
+- **Strona tytułowa, nagłówek i stopka szablonu zostają bez zmian:** `--title-page` ich nie zastępuje. W szablonie z kilkoma sekcjami obowiązuje stopka pierwszego rozdziału, a nie ostatniego załącznika.
+
 ## 1.5 (18.12.2026)
 
 - **Strona tytułowa nie znika:** `md-to-docx --reference-doc` zachowuje stronę tytułową, metryczkę i spis treści szablonu, a usuwa tylko jego rozdziały. Bez szablonu skill konwertuje z `--title-page`. Nowy punkt checklisty.

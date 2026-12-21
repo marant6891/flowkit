@@ -425,7 +425,7 @@ class TestDocxWriting(unittest.TestCase):
     @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
     def test_reference_doc_keeps_title_page_and_drops_sample_chapters(self):
         for separator, cover in (("break", "style"), ("section", "plain"), ("heading", "plain"), ("none", "style"),
-                                 ("none", "control")):
+                                 ("none", "plain"), ("none", "control")):
             with self.subTest(separator=separator, cover=cover):
                 doc, report = self.convert_with_reference(self.title_page_template(separator, cover))
                 xml = doc.element.xml
@@ -441,7 +441,12 @@ class TestDocxWriting(unittest.TestCase):
 
     @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
     def test_reference_doc_without_title_page_warns_and_styles_only_drops_it(self):
-        doc, report = self.convert_with_reference(self.title_page_template("none", "plain"))
+        from docx import Document
+        plain = Document()
+        plain.add_paragraph("Wstęp [TYTUŁ]")
+        plain.add_heading("Przykładowy rozdział", 1)
+        plain.save(self.dir / "zwykly.docx")
+        doc, report = self.convert_with_reference(self.dir / "zwykly.docx")
         self.assertNotIn("Pomoc: Zwroty", doc.element.xml)
         self.assertIn("nie rozpoznano strony tytułowej", " ".join(report.warnings))
         doc, report = self.convert_with_reference(self.title_page_template(), styles_only=True)
@@ -449,6 +454,47 @@ class TestDocxWriting(unittest.TestCase):
         self.assertEqual(report.warnings, [])
         _doc, report = self.convert_with_reference(self.title_page_template(), "# Pomoc\n\n## 1. Zakres\n\nTreść.\n")
         self.assertIn("powtarza stronę tytułową", " ".join(report.warnings))
+
+    @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
+    def test_title_page_does_not_replace_template_cover_or_footer(self):
+        import md_to_docx as md
+        from docx import Document
+        template = self.title_page_template()
+        doc = Document(str(template))
+        doc.sections[0].footer.paragraphs[0].text = "Klient SA · poufne"
+        doc.save(template)
+        source = "# Pomoc\n\n| Pole | Wartość |\n|---|---|\n| Wersja | 1.0 |\n\n## 1. Zakres\n\nTreść.\n"
+        for options in ({"title_page": True}, {"title_page": True, "styles_only": True}):
+            with self.subTest(options):
+                doc, _report = self.convert_with_reference(template, source, **options)
+                self.assertEqual(doc.sections[0].footer.paragraphs[0].text, "Klient SA · poufne")
+                self.assertFalse(doc.sections[0].different_first_page_header_footer)
+                self.assertEqual("Pomoc: Zwroty" in doc.element.xml, "styles_only" not in options)
+        path = self.dir / "pomoc.md"
+        path.write_text(source, encoding="utf-8")
+        self.assertEqual(md.main([str(path), str(self.dir / "w.docx"), "--reference-doc", str(template), "--title-page"]), 0)
+
+    @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
+    def test_reference_doc_uses_first_chapter_section_not_last_appendix(self):
+        from docx import Document
+        from docx.enum.section import WD_SECTION
+        for own_footer in (True, False):
+            with self.subTest(own_footer=own_footer):
+                template = self.title_page_template("section")
+                doc = Document(str(template))
+                chapter = doc.sections[1]
+                chapter.footer.is_linked_to_previous = not own_footer
+                (chapter if own_footer else doc.sections[0]).footer.paragraphs[0].text = "Stopka rozdziału"
+                appendix = doc.add_section(WD_SECTION.NEW_PAGE)
+                appendix.page_width, appendix.page_height = appendix.page_height, appendix.page_width
+                appendix.footer.is_linked_to_previous = False
+                appendix.footer.paragraphs[0].text = "Stopka załącznika"
+                doc.add_heading("Załącznik", 1)
+                doc.save(template)
+                doc, _report = self.convert_with_reference(template)
+                self.assertEqual(len(doc.sections), 2)
+                self.assertEqual(doc.sections[1].footer.paragraphs[0].text, "Stopka rozdziału")
+                self.assertGreater(doc.sections[1].page_height, doc.sections[1].page_width)
 
     @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
     def test_title_page_turns_horizontal_header_table_into_pairs(self):

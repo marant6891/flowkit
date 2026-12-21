@@ -6,6 +6,8 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [1.11.2] — 2026-12-21
+
 - Ujednolicono opis trybów PT/PRD, instrukcje aktualizacji, recenzji i zasady PR do `develop`.
 - PT/PRD 3.22 dodaje REVIEW CLIENT, sprawdzanie znaczenia testów i odczyt starszych mapowań źródeł.
 - PT/PRD 3.21 rozróżnia propozycje, konflikty i zatwierdzone decyzje również w AUTO.

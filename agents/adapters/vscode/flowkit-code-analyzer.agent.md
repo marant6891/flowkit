@@ -8,7 +8,7 @@ tools:
 - execute
 ---
 
-<!-- FlowKit 1.11.1 · Plik generowany przez scripts/build_agents.py ze źródła agents/flowkit-code-analyzer_agent.md. Nie edytuj ręcznie. -->
+<!-- FlowKit 1.11.2 · Plik generowany przez scripts/build_agents.py ze źródła agents/flowkit-code-analyzer_agent.md. Nie edytuj ręcznie. -->
 
 ## Questions for the user
 

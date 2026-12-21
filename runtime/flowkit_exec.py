@@ -152,6 +152,9 @@ READONLY_SKILL_SCRIPTS = {
     "flowkit-client-solution-docs-writer": {"check_user_docs.py", "check_coverage.py"},
     "flowkit-devops-security-audit": {"inventory_versions.py", "agent_config_check.py"},
 }
+# Skrypty spoza listy Verifiera, które niczego nie zapisują, więc działają też w trybie tylko do odczytu.
+# osv_check.py wypisuje wynik na ekran, a Verifier go nie uruchamia, bo skrypt łączy się z siecią.
+NON_WRITING_SKILL_SCRIPTS = {"flowkit-devops-security-audit": {"osv_check.py"}}
 ROLE_SKILL_SCRIPTS = {"orchestrator": SKILL_SCRIPTS, "analyst": SKILL_SCRIPTS, "verifier": READONLY_SKILL_SCRIPTS}
 SKILL_SCRIPT_ROLES = set(ROLE_SKILL_SCRIPTS)
 
@@ -453,7 +456,8 @@ def check(role: str, raw_argv: list[str]) -> str | None:
     if problem:
         return problem
     if skill_script:
-        if readonly() and not is_skill_script(argv, READONLY_SKILL_SCRIPTS):
+        if readonly() and not any(is_skill_script(argv, allowed)
+                                  for allowed in (READONLY_SKILL_SCRIPTS, NON_WRITING_SKILL_SCRIPTS)):
             return f"tryb tylko do odczytu ({READONLY_ENV}): skrypt może zapisywać pliki"
         return None
     user_rule = None

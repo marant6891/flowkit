@@ -3,6 +3,8 @@
 ## 3.22 (develop)
 
 - REVIEW CLIENT, ocena powiązań, komentarze Word i obsługa starszych rejestrów źródeł.
+- Dowodem dla założenia Z-NN jest też opis z kolumny „Jak sprawdzimy przy odbiorze”.
+- Istotna luka lub konflikt zatrzymuje dokument końcowy również w AUTO. Instrukcje trybów są zgodne.
 
 ## 3.21 (develop)
 

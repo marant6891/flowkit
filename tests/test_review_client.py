@@ -60,6 +60,29 @@ class Review(unittest.TestCase):
         self.assertEqual(self.row["links"], ["US-001/S2"])
         self.assertIn("Brak sieci", self.review["evidence"]["US-001/S2"])
 
+    def assumption(self, check):
+        self.doc.write_text("| Nr | Założenie | Czego dotyczy | Jak sprawdzimy przy odbiorze |\n|---|---|---|---|\n"
+                            f"| Z-01 | Rozliczenie jest miesięczne. | K-01 | {check} |\n", encoding="utf-8")
+        base = rc.inventory(self.doc)
+        review = copy.deepcopy(base)
+        review["reviews"]["Z-01"].update(result="OK", reason="Opis podaje datę i wynik.")
+        return base, review
+
+    def test_acceptance_check_is_evidence_for_assumption(self):
+        base, review = self.assumption("Faktura powstaje 1. dnia miesiąca")
+        self.assertEqual(review["reviews"]["Z-01"]["links"], ["Z-01/ODBIÓR"])
+        rc.validate(base, review)
+        review["evidence"]["Z-01/ODBIÓR"] = "inna treść"
+        with self.assertRaises(ValueError):
+            rc.validate(base, review)
+
+    def test_reference_or_empty_acceptance_check_is_not_evidence(self):
+        for check in ("", "-", "Do ustalenia", "US-009/S1, TEST-009"):
+            base, review = self.assumption(check)
+            self.assertNotIn("Z-01/ODBIÓR", base["evidence"], check)
+            with self.assertRaises(ValueError, msg=check):
+                rc.validate(base, review)
+
     def test_missing_row(self):
         self.review["reviews"].clear()
         with self.assertRaises(ValueError):

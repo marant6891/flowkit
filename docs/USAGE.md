@@ -273,7 +273,7 @@ model `D-01-screen-mockup.yaml` i generuje rysunek od nowa. Nie przerabia obrazu
 **Dokument Word bez szablonu:** dostaje stronę tytułową z metryczki, spis treści i numery stron
 (`md-to-docx --title-page`). Przed eksportem do PDF otwórz plik w Wordzie, odśwież spis treści i sprawdź numery stron.
 Jeżeli zamiast spisu widzisz instrukcję, zaznacz pole spisu i naciśnij F9.
-Z szablonem klienta strona tytułowa pochodzi z szablonu. Gdy chcesz same style szablonu, bez jego strony tytułowej,
+Z szablonem klienta strona tytułowa, nagłówek i stopka pochodzą z szablonu i zostają bez zmian. Gdy chcesz same style szablonu, bez jego strony tytułowej,
 poproś o to wprost (`--styles-only`).
 
 ---

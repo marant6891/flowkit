@@ -6,6 +6,13 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Naprawiono
+
+- **Stopka i strona tytułowa szablonu nie są nadpisywane (`md-to-docx`)**: `--title-page` z `--reference-doc` usuwał stronę
+  tytułową szablonu i zastępował jego stopkę. Teraz obie zostają, a stopka FlowKit powstaje tylko w dokumencie bez własnego
+  nagłówka i stopki. W szablonie z kilkoma sekcjami dokument przejmował stopkę i orientację ostatniej sekcji, np. poziomego
+  załącznika. Teraz przejmuje je z pierwszego rozdziału. Stronę tytułową bez podziału strony rozpoznaje też po tabeli lub grafice.
+
 ## [1.11.2] — 2026-12-21
 
 - Ujednolicono opis trybów PT/PRD, instrukcje aktualizacji, recenzji i zasady PR do `develop`.

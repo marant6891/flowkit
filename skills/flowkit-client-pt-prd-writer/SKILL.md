@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.22"
+version: "3.23"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy i aktualizuje dokumentację PT/PRD (projekt techniczny, specyfikacja
@@ -135,7 +135,7 @@ Claude Code: `AskUserQuestion`):
    Wybór podaj jednym zdaniem w Etapie 4 („Wariant skrócony - zmiana obejmuje 2 wymagania w jednym
    ekranie”). Użytkownik może go zmienić. Gdy w trakcie pracy zakres urośnie ponad kryteria, przejdź na
    wariant pełny i powiedz o tym. Wariant skrócony nie zwalnia z zasad 1-3, 6 i 7: brakujące
-   informacje nadal są `OPEN-NNN`. Wynik .docx bez szablonu konwertuj z `--title-page` (strona tytułowa, spis treści).
+   informacje nadal są `OPEN-NNN`. Wynik .docx bez szablonu konwertuj z `--title-page`. Strony tytułowej i stopki szablonu nie zastępuj.
 4. Przy zmianie istniejącego PT/PRD, także po recenzji, najpierw zastosuj [UPDATE](./references/document-update.md).
    Tylko gdy poprzedni dokument jest wzorem, przejmij strukturę, styl i poziom szczegółowości, **nie treść merytoryczną**.
 5. Ustal tryb wyniku (zasada 12):

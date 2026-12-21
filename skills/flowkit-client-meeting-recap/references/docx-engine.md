@@ -68,13 +68,17 @@ Wynik zgłasza linię `Style szablonu: ...` - sprawdź, czy wskazuje style klien
 | `--engine auto\|pandoc\|python-docx` | `auto`: z szablonem python-docx, bez szablonu Pandoc; `pandoc` przejmuje z szablonu tylko część stylów |
 | `--keep-images` | zachowuje wyrenderowane diagramy w `<wynik>_diagrams/` |
 | `--pdf` | podgląd PDF przez LibreOffice (`soffice`); bez LibreOffice status `NOT_RUN` |
-| `--title-page` | bez szablonu z treścią: strona tytułowa z tytułu `#` i metryczki (pierwsza tabela pod tytułem), spis treści i stopka z numerem strony (pierwsza strona bez stopki); nie łączy się z `--template` |
+| `--title-page` | bez szablonu z treścią: strona tytułowa z tytułu `#` i metryczki (pierwsza tabela pod tytułem), spis treści i stopka z numerem strony (pierwsza strona bez stopki); nie łączy się z `--template`. Przy `--reference-doc` nie zastępuje strony tytułowej, nagłówka ani stopki szablonu |
 | `--set POLE=WARTOŚĆ` | wypełnia pole szablonu (treść, tabele metryczki, nagłówki, stopki) z zachowaniem formatowania; powtarzalne, np. `--set "[TYTUŁ]=Analiza zmian" --set "[WERSJA]=1.0"` |
 
 **Strona tytułowa nie może zniknąć.** Gdy szablon lub aktualizowany dokument ją ma, wynik też ją ma. Sprawdź w wyniku
 linię `Strona tytułowa szablonu: zachowana` (przy `--reference-doc`), a ostrzeżenie o nierozpoznanej stronie tytułowej
 potraktuj jak błąd: użyj `--template` ze znacznikiem. Markdown zacznij wtedy od pierwszego rozdziału, bez tytułu
 `#` i metryczki: te wartości wpisz przez `--set`.
+
+**Nagłówek i stopka szablonu zostają bez zmian.** Nie zastępuj ich własnym tekstem ani nie poprawiaj skryptem
+`python-docx`: zmieniaj tylko pola przez `--set`. Obowiązują ustawienia strony i stopka pierwszego rozdziału szablonu,
+nie jego ostatniego załącznika. Istniejący dokument klienta traktuj jak szablon, także gdy go aktualizujesz.
 
 **Dokument dla klienta bez szablonu:** konwertuj z `--title-page`. Dokument dostaje stronę tytułową z metryczką
 i spis treści, który Word uzupełnia przy otwarciu.

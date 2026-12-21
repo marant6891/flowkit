@@ -780,6 +780,11 @@ class TestReadonlyMode(unittest.TestCase):
             self.assertIn(fx.READONLY_ENV, fx.check(role, write) or "")
             read = ["python", prefix + "check_document_changes.py", "a.md", "b.md"]
             self.assertIsNone(fx.check(role, read))
+        audit = "skills/flowkit-devops-security-audit/scripts/"
+        # osv_check.py niczego nie zapisuje: audyt działa w tym trybie, a raport HTML nie powstaje.
+        self.assertIsNone(fx.check("orchestrator", ["python", audit + "osv_check.py", "."]))
+        self.assertIsNotNone(fx.check("verifier", ["python", audit + "osv_check.py", "."]))
+        self.assertIn(fx.READONLY_ENV, fx.check("orchestrator", ["python", audit + "render_report.py", "a.md"]) or "")
 
     def test_hook_blocks_every_agent_edit_but_not_user_sessions(self):
         for agent in ("flowkit-implementer", "flowkit-devops", "flowkit-orchestrator"):

@@ -42,6 +42,8 @@ użyj szablonu zapasowego z tymi samymi regułami.
    Nigdy nie wypełniaj luki samodzielnie „typową” treścią. Jeśli użytkownik
    każe generować bez odpowiedzi, zastosuj (d), a gdy element bez tej
    informacji nie ma sensu - (c), i wypisz te miejsca pod dokumentem.
+   Tak rozstrzygasz tylko detale bez wpływu na zakres. Istotna luka lub konflikt
+   blokuje dokument końcowy do decyzji użytkownika ([zasady decyzji](decision-policy.md)).
 5. **Status dokumentu** w metryczce wpisz taki, jaki wskaże użytkownik; nie
    nadawaj samodzielnie statusu „Zaakceptowany”.
 6. **Weryfikacja:** oprócz zwykłej checklisty wykonaj sekcję F
@@ -64,9 +66,10 @@ zatrzymywania się, a każde pytanie rozstrzyga swoją rekomendacją:
    merytorycznej: zasady 1, 3, 6 i 7 obowiązują bez zmian.
 3. Plan sekcji i plan diagramów z Etapu 4 realizuj w wersji rekomendowanej (diagram tam, gdzie spełnia
    kryterium).
-4. Domyślnie oddaj **Wersję dla klienta** (status dokumentu: „Roboczy” lub zgodnie z szablonem): założenia trafiają do rozdziału „Założenia realizacji” (Z-NN) z klauzulą akceptacji, a luki do sekcji „Kwestie do wyjaśnienia” (K-NN), a rejestr pochodzenia powstaje poza dokumentem. W trybie końcowym bez dopisków luki rozstrzygaj według pkt 4 tego trybu: (d) neutralne sformułowanie, a gdy element bez informacji nie ma sensu - (c) pominięcie. W trybie roboczym (tylko na prośbę) zostaw `OPEN-NNN` i `ASSUMPTION-NNN (AUTO)` w treści.
+4. Domyślnie oddaj **Wersję dla klienta** (status dokumentu: „Roboczy” lub zgodnie z szablonem): założenia trafiają do rozdziału „Założenia realizacji” (Z-NN) z klauzulą akceptacji, a luki do sekcji „Kwestie do wyjaśnienia” (K-NN), a rejestr pochodzenia powstaje poza dokumentem. W trybie końcowym bez dopisków detale bez wpływu na zakres rozstrzygaj według pkt 4 tego trybu: (d) neutralne sformułowanie, a gdy element bez informacji nie ma sensu - (c) pominięcie. W trybie roboczym (tylko na prośbę) zostaw `OPEN-NNN` i `ASSUMPTION-NNN (AUTO)` w treści.
 5. Zapis: jeśli jest szablon, `md-to-docx` z `--template` lub `--reference-doc`; potem Etap 6 w całości.
 6. Zatrzymaj się tylko, gdy: brak materiałów źródłowych, szablon wspomniany, ale niedostępny, polecenie
    zostało odrzucone dwa razy, albo działanie wymaga zgody (usunięcie plików, wysyłka, publikacja).
+   W trybie końcowym zatrzymuje też istotna luka lub konflikt: pokaż listę decyzji i nie twórz dokumentu końcowego.
 7. Pod dokumentem wypisz **rejestr decyzji AUTO**: każde pytanie, przyjętą rekomendację i jej
    identyfikator, aby użytkownik mógł je potwierdzić lub odrzucić po fakcie.

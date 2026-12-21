@@ -20,4 +20,12 @@ Założenia nie przeczą sobie ani wymaganiom. Do akceptacji opisuj wpływ propo
 
 ## Fakty klienta
 
-Nie zakładasz terminu, budżetu, osób, nazw ani wartości prawnych. Gdy bez nich realizacja nie ruszy, pozostaw kwestię otwartą bez założenia.
+Nie zakładasz terminu, budżetu, osób, nazw ani wartości prawnych. Gdy bez nich realizacja nie ruszy,
+założenie brzmi: „Zamawiający wskaże <co> przed startem prac”, np. „Zamawiający wskaże termin wdrożenia przed startem prac”.
+
+## Brak bezpiecznego wariantu i konflikt
+
+Użyj tego samego zdania. Przy sprzecznych ustaleniach napisz, o czym zdecyduje klient, i nie wybieraj strony:
+„Zamawiający wskaże przed startem prac, czy raport grupuje przychód według produktu, czy regionu”.
+Jako sprawdzenie przy odbiorze podaj zapisaną decyzję, np. „Decyzja zapisana w zaktualizowanym dokumencie”.
+W rejestrze zostaje stan OPEN lub CONFLICT. Elementy zależne czekają na decyzję.

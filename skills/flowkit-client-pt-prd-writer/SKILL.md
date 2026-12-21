@@ -455,11 +455,11 @@ w jednej sekcji na końcu dokumentu.
 
      Założenie to zdanie oznajmujące o tym, jak rozwiązanie zostanie zrealizowane, nie pytanie. W treści
      możesz odesłać do założenia: „(założenie Z-02)”.
-   - **Każda kwestia K-NN ma założenie**, o ile można je bezpiecznie zaproponować (odwołanie K-NN w kolumnie „Czego dotyczy”). Pierwszeństwo ma
+   - **Każda kwestia K-NN ma założenie** (odwołanie K-NN w kolumnie „Czego dotyczy”). Pierwszeństwo ma
      propozycja z materiałów albo od użytkownika (`ASSUMPTION-NNN`, w tym `(AUTO)`); w Etapie 4 przy każdym
      pytaniu z „Propozycją domyślną” zapytaj, czy przyjąć ją jako założenie realizacji. Własny wariant oznacz „Propozycja do akceptacji” w tabeli Z.
-     Bez bezpiecznego wariantu lub przy konflikcie pozostaw K bez Z i zastosuj wyłączenie
-     z akceptacji poniżej (również w AUTO). Nie wymagaj pustej tabeli Z. Wyjątek: kwestia, która nie zmienia zakresu prac (np. nazwa
+     Bez bezpiecznego wariantu lub przy konflikcie wpisz założenie „Zamawiający wskaże <co> przed startem prac”
+     (również w AUTO). Nie wybieraj wariantu za klienta. Wyjątek: kwestia, która nie zmienia zakresu prac (np. nazwa
      klienta w metryczce) - w kolumnie założenia wpisz „Nie wpływa na realizację”.
    - **Jak wybierać założenie, spójność i fakty klienta:** zasady w
      [założeniach realizacji](./references/acceptance-assumptions.md). Faktów klienta (termin, budżet, osoby)
@@ -470,7 +470,7 @@ w jednej sekcji na końcu dokumentu.
      > zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu. Zmiana założenia po
      > akceptacji wymaga aktualizacji dokumentu i może wpłynąć na zakres lub termin realizacji.
 
-     Gdy jakakolwiek kwestia została bez założenia (`--no-assumptions`), dodaj zdanie: „Akceptacja nie
+     Gdy użytkownik zostawił kwestię bez założenia (`--no-assumptions`), dodaj zdanie: „Akceptacja nie
      obejmuje kwestii <lista K bez Z>: elementy, których dotyczą, wymagają decyzji przed ich
      realizacją.” Gdy szablon lub umowa klienta mają własną klauzulę akceptacji, użyj jej brzmienia.
    - Rozdział nie zmienia statusu dokumentu: status „Zaakceptowany” nadaje tylko użytkownik.
@@ -486,7 +486,7 @@ w jednej sekcji na końcu dokumentu.
 6. **Diagramy:** generuj z `--mode final`; wątpliwości dotyczące diagramu przenieś do sekcji końcowej
    zamiast „Uwag do rysunku”.
 7. **Kontrola:** uruchom `${CLAUDE_SKILL_DIR}/scripts/check_client_version.py <dokument> --mode client`
-   (`--questions-heading`, gdy szablon nazywa sekcję inaczej; `--no-assumptions`, gdy istnieją kwestie bez założeń). Skrypt sprawdza też, czy każda kwestia K-NN ma założenie i czy jest klauzula
+   (`--questions-heading`, gdy szablon nazywa sekcję inaczej; `--no-assumptions`, gdy użytkownik zrezygnował z założeń). Skrypt sprawdza też, czy każda kwestia K-NN ma założenie i czy jest klauzula
    akceptacji. Wynik musi być `PASS`; każde trafienie popraw w dokumencie, nie w rejestrze.
 8. **Na prośbę oddaj obie wersje:** roboczą z oznaczeniami (dla zespołu) i wersję dla klienta,
    z tej samej treści.

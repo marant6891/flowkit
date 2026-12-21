@@ -9,9 +9,21 @@ from zipfile import BadZipFile
 
 import check_pt_quality as quality
 from check_client_version import find_issues
+from source_check import find_column, is_empty
 
 REF = re.compile(r"\b(?:US-\d+(?:/S\d+)?|TEST-\d+)\b")
+ACCEPTANCE = "/ODBIÓR"
 INTERNAL = re.compile(r"\b(?:SRC|OPEN|ASSUMPTION|Q)-\d+|PROPOSED|APPROVED|CONFLICT|SUPERSEDED|DO POTWIERDZENIA", re.I)
+
+
+
+def acceptance_check(definition):
+    """Opis odbioru założenia z kolumny „Jak sprawdzimy…”. Same numery testów to odwołania, nie opis."""
+    index = find_column(definition.table, "jak sprawdzimy") if definition.table is not None else None
+    if index is None or index >= len(definition.cells):
+        return ""
+    text = quality.clean(definition.cells[index])
+    return "" if is_empty(text) or not re.search(r"[^\W\d_]{2,}", REF.sub("", text)) else text
 
 
 def inventory(path):
@@ -39,8 +51,12 @@ def inventory(path):
         if d.ident.startswith(("FR-", "NFR-", "Z-")):
             if d.ident in rows:
                 raise ValueError(f"powtórzony identyfikator {d.ident}")
-            rows[d.ident] = {"text": d.text, "links": sorted(set(REF.findall(d.text))),
-                             "result": "", "reason": ""}
+            links = sorted(set(REF.findall(d.text)))
+            check = acceptance_check(d) if d.ident.startswith("Z-") else ""
+            if check:
+                evidence[d.ident + ACCEPTANCE] = check
+                links.append(d.ident + ACCEPTANCE)
+            rows[d.ident] = {"text": d.text, "links": links, "result": "", "reason": ""}
     return {"sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "reviews": rows,
             "evidence": evidence, "findings": [], "questions": []}
 
@@ -72,7 +88,8 @@ def validate(current, review):
         if not set(original["links"]).issubset(links):
             raise ValueError(f"{ident}: pominięte odwołanie")
         if row["result"] == "OK" and (not links or set(links) - current["evidence"].keys()
-                                      or not any("/S" in link or link.startswith("TEST-") for link in links)):
+                                      or not any("/S" in link or link.startswith("TEST-") or link == ident + ACCEPTANCE
+                                                 for link in links)):
             raise ValueError(f"{ident}: brak rozpoznanego testu lub scenariusza")
     for key in ("findings", "questions"):
         if not isinstance(review.get(key), list):

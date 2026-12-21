@@ -18,7 +18,7 @@ This repository provides reusable **Agent Skills** and **Agents** for Business/S
 
 Activate a skill when the user requests an output that matches the skill's `description`. Key triggers:
 - User has an **idea, concept or problem** and wants a **guided requirements workshop** up to the target document, or asks to resume a workshop → `flowkit-requirements-workshop` (always interactive, ask and wait at every gate)
-- User asks for a **PT, PRD, change spec, or requirements document** → `flowkit-client-pt-prd-writer`
+- User asks to create, update or review a **PT, PRD, change spec, or requirements document** (including UPDATE and REVIEW CLIENT) → `flowkit-client-pt-prd-writer`
 - User provides a **meeting transcript (.vtt, .docx)** and asks for a **summary or email** → `flowkit-client-meeting-recap`
 - User asks for **documentation of an existing solution** — **end-user help, user guide, manual, quick start, FAQ, admin guide or technical documentation** — based on its **source code**, for a given audience and Word template → `flowkit-client-solution-docs-writer`
 - User pastes a **draft e-mail or chat message to a client** and asks to **improve, soften, shorten or turn it into a written confirmation ("dupokrytka")** → `flowkit-client-message-editor`

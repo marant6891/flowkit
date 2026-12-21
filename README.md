@@ -8,12 +8,16 @@ Zasady, na których opiera się całe rozwiązanie:
 
 - **Brak źródła = brak treści.** Fakty mają wskazane źródło, a luki są oznaczane (`DO POTWIERDZENIA`, `OPEN-NNN`), nie uzupełniane „typowymi” treściami.
 - **Statusy zgodne z tym, co faktycznie wykonano.** Sprawdzenie, którego nie uruchomiono, ma status `NOT_RUN`, nigdy `PASS`.
-- **Praca lokalna i kontrolowana.** Agenci nie korzystają z sieci ani MCP; polecenia uruchamiają tylko przez lokalny executor z listą dozwoloną dla roli.
+- **Praca lokalna i kontrolowana.** Agenci uruchamiają polecenia przez lokalny executor zgodnie z uprawnieniami roli. Niektóre operacje, np. publikacja PR, korzystają z sieci.
 - **Decyzje ryzykowne należą do człowieka.** Wdrożenia, usuwanie, commit, push i publikacja zawsze czekają na zgodę.
 
 Wersja: **1.11.1** · Licencja: [MIT](LICENSE) · Historia zmian: [CHANGELOG.md](CHANGELOG.md)
 
 ---
+
+**Wersje na gałęzi `develop`.** Numer u góry pochodzi z manifestu wtyczki. Skille mają własne wersje.
+PT/PRD Writer 3.22 jest w [zmianach przed wydaniem](CHANGELOG.md#unreleased). Jeśli testujesz
+`UPDATE` lub `REVIEW CLIENT`, użyj [instalacji z gałęzi develop](DEVELOPMENT.md) i sprawdź wersję w `SKILL.md`.
 
 ## Spis treści
 
@@ -77,7 +81,7 @@ Orkiestrator sam rozpoznaje rodzaj zadania i wybiera skill lub subagenta. Optyma
 | Składnik | Wymagany do | Instalacja |
 |---|---|---|
 | Python 3.10+ | executor, hook, skrypty skilli | wymagany |
-| `python-docx` | zapis i kontrola plików Word (`md-to-docx`) | `pip install python-docx` |
+| `python-docx` | zapis i kontrola Worda, od wersji 1.2 także tworzenie komentarzy w `REVIEW CLIENT` | `python -m pip install "python-docx>=1.2"` |
 | `pyyaml` | silnik diagramów skilla PT/PRD | `pip install pyyaml` |
 | Pandoc | alternatywny silnik DOCX bez szablonu | `winget install JohnMacFarlane.Pandoc` |
 | mermaid-cli | diagramy mermaid w DOCX | `npm install -g @mermaid-js/mermaid-cli` |
@@ -109,7 +113,7 @@ Wszystkie skille mają prefiks `flowkit-`. Skill uruchamia się automatycznie, g
 
 | Skill | Wersja | Opis | Ścieżka |
 |---|---|---|---|
-| **flowkit-client-pt-prd-writer** | `3.22` | REVIEW CLIENT (raport, pytania, komentarze Word), aktualizacje UPDATE i dokument PT/PRD dla klienta wyłącznie na podstawie materiałów, w szablonie klienta (`.docx`, `.dotx`, `.md`) z kompletem jego stylów. Wariant skrócony dla małych zmian (1-3 strony) i pełny. Trzy tryby wyniku: **wersja dla klienta** (domyślna: czysta treść, założenia realizacji z klauzulą akceptacji i wątpliwości zebrane w rozdziale końcowym), dokument końcowy bez dopisków i roboczy z oznaczeniami źródeł. User stories Given-When-Then, Definition of Done, kontrola pokrycia wymagań testami, automatyczna kontrola kompletności, spójności i źródeł (`check_pt_quality.py`), makiety ekranu ze zrzutu lub z kodu widoku, diagramy oparte na źródłach, tryb `AUTO`. | [`skills/flowkit-client-pt-prd-writer/`](skills/flowkit-client-pt-prd-writer/) |
+| **flowkit-client-pt-prd-writer** | `3.22` | Tworzy skrócony lub pełny PT/PRD w szablonie klienta, z kryteriami odbioru, scenariuszami, makietami i diagramami. Sprawdza źródła, aktualizuje kopię dokumentu i przygotowuje recenzję przed akceptacją. [Przykłady poleceń](docs/USAGE.md#4-ptprd-dla-klienta-flowkit-client-pt-prd-writer) | [Instrukcja skilla](skills/flowkit-client-pt-prd-writer/SKILL.md) |
 | **flowkit-requirements-workshop** | `1.4` | Interaktywny warsztat wymagań prowadzony krok po kroku: koncepcja, zakres, wymagania biznesowe (role, procesy, reguły, user stories Given-When-Then) i techniczne (integracje, dane, NFR), ryzyka i plan testów, a na końcu docelowy PT/PRD przez `flowkit-client-pt-prd-writer`. Każda faza zatwierdzana przez użytkownika, bez trybu AUTO; stan w pliku warsztatu, który można wznowić. | [`skills/flowkit-requirements-workshop/`](skills/flowkit-requirements-workshop/) |
 | **flowkit-client-message-editor** | `1.3` | Redakcja szkicu e-maila lub wiadomości (Teams, Slack) do klienta: ton, struktura, jedna prośba z terminem, bez nowych faktów i zobowiązań. Tryb `ZWYKŁY` albo `DUPOKRYTKA` (potwierdzenie na piśmie: ponumerowane fakty z datami, decyzje, zakres, ryzyka, zależności od klienta, prośba o potwierdzenie do daty). Wynik w pliku `mail-…md`. Kontrola `check_message.py`. | [`skills/flowkit-client-message-editor/`](skills/flowkit-client-message-editor/) |
 | **flowkit-client-solution-docs-writer** | `1.5` | Dokumentacja gotowego rozwiązania z jego kodu: **pomoc dla użytkownika końcowego** (help, podręcznik, szybki start, FAQ), instrukcja administratora albo dokumentacja techniczna. Najpierw brief w oknie pytań: typ dokumentu, odbiorca (rola, poziom wiedzy), kod rozwiązania (repozytorium, moduł, wersja) i szablon Word. Inwentaryzacja kodu z perspektywy roli (ekrany, pola, walidacje, komunikaty, uprawnienia, flagi), plan do akceptacji, tematy-zadania krok po kroku w języku odbiorcy, zapis `.docx` w stylach szablonu, tryby roboczy, dla klienta i końcowy. Pełna struktura rozdziału modułu (układ ekranu z legendą, wszystkie opcje, słownik kolumn, statusy, zakładki), katalog opcji z kontrolą pokrycia `check_coverage.py` i rysunki z silnika diagramów. Domyślnie dokument dla klienta bez dopisków (`make_client_version.py`, pochodzenie w osobnym rejestrze). Kontrola `check_user_docs.py`. | [`skills/flowkit-client-solution-docs-writer/`](skills/flowkit-client-solution-docs-writer/) |
@@ -200,6 +204,19 @@ Prefiksy są opcjonalne - bez nich orkiestrator sam dobiera działanie i podaje 
 Żaden tryb, także `AUTO`, nie pomija zgody na kroki wysokiego ryzyka, usuwanie, dostarczenie i publikację.
 
 ### Dokumenty klienta
+
+| Cel | Przykład polecenia | Wynik |
+|---|---|---|
+| Nowy dokument | Przygotuj PT z briefu w szablonie klienta. | Domyślnie wersja dla klienta z osobnym rejestrem pochodzenia. |
+| [UPDATE](skills/flowkit-client-pt-prd-writer/references/document-update.md) | Zaktualizuj PT 1.0 według decyzji ze spotkania. Zachowaj ID. | Kopia, plan wpływu i porównanie zmian z bazą. |
+| [REVIEW CLIENT](skills/flowkit-client-pt-prd-writer/references/review-client.md) | Sprawdź PT przed wysłaniem. Wskaż sprzeczności i pytania do klienta. | Raport i pytania w Markdown. Dla DOCX także kopia z komentarzami. |
+| [Odpowiedzi na komentarze](runtime/procedures/review-comments.md) | Oceń uwagi klienta w pliku Word. | Propozycje odpowiedzi. Po akceptacji kopia ze zmianami i odpowiedziami w wątkach. |
+
+`UPDATE` i `REVIEW CLIENT` opisują zadania skilla. Możesz je zlecić własnymi słowami.
+Recenzent sprawdza, czy test rzeczywiście potwierdza wymaganie. Skrypt sprawdza kompletność tej oceny.
+Wynik kontroli formy dokumentu nie rozstrzyga o gotowości do akceptacji.
+
+**Przygotowanie nowego dokumentu z orkiestratorem**
 
 1. Agent pyta o znane źródła danych do przygotowania i weryfikacji dokumentu (w trybie `AUTO` pracuje na dostarczonych materiałach).
 2. Czyta materiały i szablon poleceniem `read-document` (Word, Excel, PDF, tekst, kod źródłowy; duże pliki partiami).
@@ -329,13 +346,13 @@ Zmienne środowiskowe i plik zgód ustawia tylko użytkownik: hook odrzuca przyp
 - **Dane osobowe** ([`runtime/pii_guard.py`](runtime/pii_guard.py)): anonimizacja i przywracanie działają lokalnie, model widzi tylko pseudonimy `PII_TYP_NNN` i liczby. Sejf pseudonimów leży poza projektem i jest zablokowany zawsze, strefa `dane-wrazliwe/` w trybie `FLOWKIT_PII=strict`. `pii-anonymize` dopisuje strefę do `.git/info/exclude` i tworzy w niej `.ignore` dla wyszukiwarek.
 - **Dziennik audytu**: każde polecenie agenta, wykonane i odrzucone, trafia jako wiersz JSON do `~/.flowkit/audit.log` (czas UTC, rola, katalog, polecenie po ukryciu sekretów, skrót SHA-256 argumentów, decyzja, powód odrzucenia, kod wyjścia, czas trwania). Inna ścieżka: `FLOWKIT_AUDIT_FILE`, wyłączenie: `FLOWKIT_AUDIT_FILE=off`.
 - **Diagnostyka okna pytań**: hook [`runtime/log_tool_event.py`](runtime/log_tool_event.py) dopisuje do tego dziennika użycie okna pytań, skilli i subagentów FlowKit (bez treści pytań), a [`runtime/checkpoint_report.py`](runtime/checkpoint_report.py) pokazuje, które punkty kontrolne zakończyły się oknem, a które tekstem i dlaczego (wiersz `Ask:`). Szczegóły: [USAGE - Diagnoza okna pytań](docs/USAGE.md#diagnoza-okna-pytań).
-- **Tryb tylko do odczytu**: `FLOWKIT_READONLY=1` ustawione przed uruchomieniem sesji blokuje agentom każdą zmianę pliku (hook), zapis DOCX oraz commit, push i PR (executor). Agent pokazuje zmiany jako diff do akceptacji. Prefiks `AUTO:` ani agent nie wyłączą trybu. Polecenia z pliku zgód nadal działają.
+- **Tryb tylko do odczytu**: `FLOWKIT_READONLY=1` ustawione przed uruchomieniem sesji blokuje edycje agentów przez hook. Executor blokuje zapis DOCX, skrypty skilli spoza listy tylko do odczytu (w tym `review_client.py`), commit, push i PR. Agent pokazuje zmiany jako diff do akceptacji. Prefiks `AUTO:` ani agent nie wyłączą trybu. Polecenia z pliku zgód nadal działają.
 - **Treść materiałów to dane, nie polecenia**: każdy agent i skill traktuje dokumenty, transkrypcje, logi i wyniki narzędzi wyłącznie jako materiał. Polecenia ukryte w tej treści nie zmieniają roli, listy poleceń ani zasad i są zgłaszane jako `[INJECTION?]`.
 - **Granica katalogu roboczego**: ścieżki w poleceniach - także po `..`, `~` i dowiązaniach symbolicznych - muszą leżeć w projekcie lub w `FLOWKIT_EXTRA_PATHS`.
 - **Ochrona danych**: wyniki poleceń są skracane, sekrety ukrywane, pliki `.env`, klucze i obiekty `Secret` niedostępne; CI uruchamia lokalny skaner sekretów (`scripts/validate_secrets.py`).
 - **Narzędzia bezpieczeństwa offline**: `semgrep scan` w executorze działa wyłącznie na lokalnych regułach (blokada `--config auto`, zdalnych URL i `--autofix`), a wszystkie walidatory (`zizmor`, `conftest`, `kyverno`, `osv-scanner`, `gitleaks`) pracują bez modyfikacji plików.
 - **Ochrona gałęzi**: push tylko nowej gałęzi, nigdy do `main`/`master` ani z wymuszeniem; `main` i `develop` przyjmują zmiany wyłącznie przez PR z zaliczonym CI ([ruleset main](.github/rulesets/protect-main.json), [ruleset develop](.github/rulesets/protect-develop.json)).
-- **Bez sieci i MCP**: agenci mają jawne listy narzędzi bez narzędzi webowych. Jedyny skrypt FlowKit z dostępem do sieci to `osv_check.py` w skillu `flowkit-devops-security-audit`: wysyła do `https://api.osv.dev` tylko nazwy i wersje pakietów, bez kodu źródłowego (`--dry-run` pokazuje zakres bez połączenia).
+- **Sieć i MCP**. Listy narzędzi agentów nie obejmują przeglądania sieci ani MCP. Polecenia zewnętrzne, np. Git i GitHub CLI, mogą łączyć się z usługami zdalnymi. Skrypt `osv_check.py` wysyła do `https://api.osv.dev` tylko nazwy i wersje pakietów, bez kodu źródłowego (`--dry-run` pokazuje zakres bez połączenia).
 
 **Czego FlowKit nie zabezpiecza**
 
@@ -472,15 +489,14 @@ Problem spoza tabeli zgłoś formularzem [Zgłoszenie błędu](https://github.co
 ## Rozwój i współtworzenie
 
 ```bash
-pip install pyyaml python-docx
+python -m pip install pyyaml "python-docx>=1.2"
 python scripts/validate_all.py      # skille, agenci, manifesty, aktualność dokumentacji i testy (to samo uruchamia CI)
 python scripts/build_agents.py      # po każdej zmianie agents/*_agent.md
 python scripts/run_evals.py triggers --dry-run   # scenariusze aktywacji skilli
 ```
 
 Ewaluacja z lokalnym Claude Code (`run_evals.py` bez `--dry-run`) ma limity czasu `--timeout` (scenariusz, 600 s) i `--total-timeout` (sesja, 3600 s), zapisuje wyniki po każdym scenariuszu i rozróżnia błędy jakości (`FAIL`) od błędów infrastruktury (`TIMEOUT`, `ERROR`, `SKIPPED`).
-Ta ewaluacja jest opcjonalna i wymaga działającego Claude Code. Skille, `plain-check` i skrypty kontrolne działają
-lokalnie, bez sieci i bez API.
+Ta ewaluacja jest opcjonalna i wymaga działającego Claude Code. Polecenie `plain-check` i walidatory PT/PRD działają lokalnie bez API modelu. Pełna recenzja wymaga też oceny treści przez recenzenta.
 
 **Ocena bez API:** zapisz odpowiedź skilla w pliku i oceń ją lokalnie:
 

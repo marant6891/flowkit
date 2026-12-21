@@ -45,14 +45,16 @@ numeru (kontekst, liczby, terminy, role) opisz wierszem z nazwą rozdziału.
 ## Kontrola skryptem
 
 ```bash
-python "${CLAUDE_SKILL_DIR}/scripts/check_pt_quality.py" <dokument>                          # wersja robocza
-python "${CLAUDE_SKILL_DIR}/scripts/check_pt_quality.py" <dokument> --register <rejestr.md>  # dla klienta, końcowa
+python "${CLAUDE_SKILL_DIR}/scripts/check_pt_quality.py" roboczy.md --mode working
+python "${CLAUDE_SKILL_DIR}/scripts/check_pt_quality.py" klient.docx --mode client --register rejestr.md
+python "${CLAUDE_SKILL_DIR}/scripts/check_pt_quality.py" final.docx --mode final --register rejestr.md
 ```
 
 | Wynik | Co oznacza |
 |---|---|
 | `FAIL` | Element bez źródła lub bez wpisu w rejestrze, pusta komórka w „Pochodzeniu danych”, źródło spoza listy |
-| `WARN` | Wymaganie pokazuje dane bez wpisu o pochodzeniu, źródło bez odwołania, nieaktualny wpis w rejestrze, brak `--register` |
+| `WARN` | Wymaganie pokazuje dane bez wpisu o pochodzeniu, źródło bez odwołania, nieaktualny wpis w rejestrze |
+| `INCOMPLETE` | Brak rejestru dla wersji klienta lub końcowej, brak numerowanych elementów albo wpis grupowy do sprawdzenia |
 
 Gdy sprawdzasz cudzy dokument bez rejestru, powiedz wprost, że źródeł nie dało się potwierdzić.
 
@@ -64,5 +66,20 @@ Skrypt sprawdza tylko, czy źródło jest podane. Dlatego na końcu **otwórz ź
 2. każdą pozycję „Pochodzenia danych”,
 3. każdą liczbę, limit, termin, rolę i właściciela, także w zwykłych akapitach i na makietach.
 
-Różnicę popraw w dokumencie. Czego źródło nie potwierdza, usuń albo zamień na pytanie. W odpowiedzi podaj, ile elementów
+W recenzji opisz różnicę w raporcie. Przy tworzeniu lub aktualizacji popraw ją w uzgodnionym zakresie. Czego źródło nie potwierdza, usuń albo zamień na pytanie. W odpowiedzi podaj, ile elementów
 porównano ze źródłem i czego nie dało się sprawdzić.
+
+## Interpretacja wyniku
+
+Kod 1 oznacza błąd, także przy pustym dokumencie. Kod 4 (INCOMPLETE) oznacza brak podstaw do pełnej
+kontroli źródeł. W client i final wymagany jest osobny rejestr z tabelą materiałów (SRC i opis).
+Przy braku numerowanych elementów sprawdź ręcznie treść, źródła i powiązania, zapisz wynik w rejestrze.
+Nie zastępuj wyniku skryptu ręcznym PASS. Kontrola wersji klienta dotyczy formy, nie pochodzenia treści.
+
+## Starsze rejestry
+
+Kontrola czyta tabele „Klient / Wewnętrzne / Podstawa” i „Założenie / Pozycja robocza / Podstawa wyboru”.
+Wiąże tylko Z z pierwszej kolumny. Jawny wpis w tabeli „Źródło” ma pierwszeństwo, również gdy jest pusty.
+Listy pod nagłówkiem „Sekcje rozdziałów -> źródła” z zakresem FR-001..006 dają wskazówkę do ręcznej
+weryfikacji (INCOMPLETE). Numery rozdziałów nie nadają źródła wszystkim wymaganiom. W kopii rejestru
+przenieś potwierdzone wpisy do tabeli „Element | Co opisuje | Źródło”. Nie zmieniaj oryginału.

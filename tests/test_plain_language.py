@@ -152,6 +152,13 @@ class TestRules(unittest.TestCase):
         findings = pl.check_text("Termin DO POTWIERDZENIA jest WYJĄTKOWO ważny.", lang="pl")
         self.assertEqual([("NS-4", "WYJĄTKOWO")], [(f.rule_id, f.excerpt) for f in findings])
 
+    def test_code_lists_and_contractor_are_not_reported(self):
+        text = "Aplikacja pokazuje języki PL, EN, DE. Wykonawca zmian na serwerze przygotuje listę."
+        self.assertEqual([], pl.check_text(text, lang="pl"))
+        for wrong in ("UWAGA, WAŻNE, PILNE dla zespołu.", "TO JEST BŁĄD w raporcie."):
+            self.assertIn("NS-4", ids(pl.check_text(wrong, lang="pl")), wrong)
+        self.assertIn("PL-Z3", ids(pl.check_text("Zespół wykona analizę danych.", lang="pl")))
+
     def test_user_audience_rules(self):
         text = "Komponent raportu pokazuje sumy."
         self.assertEqual([], pl.check_text(text, lang="pl"))

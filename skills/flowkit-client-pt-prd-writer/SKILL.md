@@ -1,9 +1,9 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.20"
+version: "3.22"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
-  Tworzy profesjonalną dokumentację PT/PRD (projekt techniczny, specyfikacja
+  Tworzy i aktualizuje dokumentację PT/PRD (projekt techniczny, specyfikacja
   zmiany, analiza przedwdrożeniowa) dla klienta końcowego, opisującą rzeczywiste
   zmiany w aplikacji wyłącznie na podstawie dostarczonych materiałów, bez
   dopisywania treści. Pracuje na szablonie dokumentu użytkownika (.docx, .dotx,
@@ -17,12 +17,11 @@ description: >
   komponentami, a gdy poprawia to zrozumienie, dodaje do dokumentu diagramy
   oparte wyłącznie na źródłach. Użyj także do poprawy makiety (mockupu) lub
   diagramu z takiego dokumentu: zmienia model YAML i generuje rysunek od nowa.
-  Użyj też, gdy dokument wraca z recenzji z komentarzami: ocenia każdy i
+  Użyj do audytu PT/PRD pod klienta (REVIEW CLIENT) i gdy dokument wraca z recenzji z komentarzami: ocenia każdy i
   przygotowuje poprawkę albo wyjaśnienie w pliku Word.
 ---
 
 # Cel
-
 Przygotuj rzetelny dokument PT/PRD opisujący **rzeczywistą** zmianę w aplikacji:
 na szablonie, na którym pracuje użytkownik, wyłącznie na podstawie dostarczonych
 materiałów. Dokument ma być profesjonalny, ale jego wartością jest prawdziwość,
@@ -37,7 +36,7 @@ a nie kompletność wszystkich sekcji.
 2. **Każdy wpis ma oznaczenie pochodzenia** (kolumna „Źródło” lub dopisek):
    - `SRC-NNN` - fakt potwierdzony pozycją z rejestru źródeł (Etap 1); dla kodu
      dodatkowo `plik:linia`,
-   - `ASSUMPTION-NNN` - założenie zaakceptowane przez użytkownika do czasu potwierdzenia,
+   - `ASSUMPTION-NNN` - założenie ze statusem według [zasad decyzji](./references/decision-policy.md) (obowiązkowe również w AUTO),
    - `OPEN-NNN` - brak informacji, temat do wyjaśnienia,
    - `DO POTWIERDZENIA` - nieznana wartość w polu lub komórce (zawsze w parze z `OPEN-NNN`).
 3. **Nie przepisuj zmiany na „większą”.** Opisuj dokładnie zakres z materiałów.
@@ -110,7 +109,6 @@ Claude Code: `AskUserQuestion`):
 
 
 # Etap 0: Ustal szablon i format wyjściowy
-
 1. Sprawdź, czy użytkownik dostarczył szablon (plik .docx/.dotx/.md/.pdf, wzór
    poprzedniego dokumentu, link). Jeśli wspomina o szablonie, ale go nie
    załączył - poproś o niego jednym pytaniem.
@@ -138,8 +136,8 @@ Claude Code: `AskUserQuestion`):
    ekranie”). Użytkownik może go zmienić. Gdy w trakcie pracy zakres urośnie ponad kryteria, przejdź na
    wariant pełny i powiedz o tym. Wariant skrócony nie zwalnia z zasad 1-3, 6 i 7: brakujące
    informacje nadal są `OPEN-NNN`. Wynik .docx bez szablonu konwertuj z `--title-page` (strona tytułowa, spis treści).
-4. Gdy użytkownik dostarczy poprzedni dokument jako wzór - przejmij z niego
-   strukturę, styl i poziom szczegółowości, **nie treść merytoryczną**.
+4. Przy zmianie istniejącego PT/PRD, także po recenzji, najpierw zastosuj [UPDATE](./references/document-update.md).
+   Tylko gdy poprzedni dokument jest wzorem, przejmij strukturę, styl i poziom szczegółowości, **nie treść merytoryczną**.
 5. Ustal tryb wyniku (zasada 12):
    - **wersja dla klienta** (domyślny) - gdy użytkownik nie wskaże inaczej albo prosi o dokument
      „dla klienta”, „do wysłania klientowi”, „czysty”, „bez dopisków o źródłach”;
@@ -347,6 +345,7 @@ Rozdziały końcowe (założenia realizacji i kwestie do wyjaśnienia) nie wlicz
 
 # Przegląd dokumentu bez pętli poprawek
 
+Przy audycie gotowego PT/PRD przed wysyłką wykonaj [REVIEW CLIENT](./references/review-client.md). Bez edycji treści.
 **Dokument wrócił z komentarzami recenzenta:** pracuj według `<runtime>/procedures/review-comments.md` (`read-comments`, ocena każdego komentarza, akceptacja użytkownika, `answer-comments`). Poniższe zasady dotyczą Etapu 6 i prośby o przegląd gotowego dokumentu. Pętla „poprawka → audyt → nowa poprawka” zwykle oznacza,
 że nie ustalono jednego modelu tego, co dokument opisuje. Dlatego:
 
@@ -363,8 +362,7 @@ Rozdziały końcowe (założenia realizacji i kwestie do wyjaśnienia) nie wlicz
    rundy nie zaczynaj bez jego decyzji, także w trybach `AUTO` i `FAST`.
 
 # Etap 6: Weryfikacja przed oddaniem
-
-Najpierw wykonaj **krytyczny przegląd** dokumentu z perspektywy osoby, która ma go podważyć: przypadki
+Sprawdź [znaczenie powiązań](./references/review-client.md#ocena-semantyczna) dla każdego FR, NFR i Z. Wykonaj **krytyczny przegląd** dokumentu z perspektywy osoby, która ma go podważyć: przypadki
 brzegowe, sprzeczności, wymagania niesprawdzalne, niejawne założenia, treści wykraczające poza źródła,
 sformułowania bagatelizujące pracochłonność oraz zgodność sekcji technicznych z wybranym profilem stylu.
 Znalezione braki popraw albo zapisz jako `OPEN-NNN`, według zasad „Przeglądu dokumentu bez pętli poprawek”.
@@ -372,9 +370,9 @@ Znalezione braki popraw albo zapisz jako `OPEN-NNN`, według zasad „Przeglądu
 W wersji dla klienta uruchom `${CLAUDE_SKILL_DIR}/scripts/check_client_version.py <dokument> --mode client`,
 a w trybie końcowym z `--mode final`; wynik musi być `PASS`.
 
-Uruchom `${CLAUDE_SKILL_DIR}/scripts/check_pt_quality.py <dokument>` na gotowym dokumencie, a w wersji dla klienta i końcowej z `--register <rejestr pochodzenia>`. Skrypt sprawdza źródła, ID,
+Uruchom `${CLAUDE_SKILL_DIR}/scripts/check_pt_quality.py <dokument>` na gotowym dokumencie z jawnym `--mode working|client|final` odpowiednim dla wyniku, a w wersji dla klienta i końcowej z `--register <rejestr pochodzenia>`. Skrypt sprawdza źródła, ID,
 odwołania, puste komórki, kryteria akceptacji, scenariusze Given-When-Then, placeholdery, nazwy statusów
-(jak `check_status_labels.py`) i objętość. Każdy `FAIL` popraw. Każde `WARN` popraw albo uzasadnij jednym zdaniem
+(jak `check_status_labels.py`) i objętość. Każdy `FAIL` popraw. Przy `INCOMPLETE` (kod 4) zastosuj [procedurę ręczną](./references/source-check.md#interpretacja-wyniku). Każde `WARN` popraw albo uzasadnij jednym zdaniem
 w odpowiedzi. Przy aktualizacji istniejącego dokumentu albo w szablonie użytkownika kontrola nie jest powodem
 do zmiany numeracji, układu tabel ani treści spoza zakresu zmiany: takie uwagi uzasadnij w odpowiedzi. Jeśli są diagramy, przejdź też przez [checklistę jakości diagramów](./checklists/diagram-quality-checklist.md).
 
@@ -459,8 +457,9 @@ w jednej sekcji na końcu dokumentu.
      możesz odesłać do założenia: „(założenie Z-02)”.
    - **Każda kwestia K-NN ma założenie** (odwołanie K-NN w kolumnie „Czego dotyczy”). Pierwszeństwo ma
      propozycja z materiałów albo od użytkownika (`ASSUMPTION-NNN`, w tym `(AUTO)`); w Etapie 4 przy każdym
-     pytaniu z „Propozycją domyślną” zapytaj, czy przyjąć ją jako założenie realizacji. Bez propozycji
-     zaproponuj założenie sam według reguł niżej. Wyjątek: kwestia, która nie zmienia zakresu prac (np. nazwa
+     pytaniu z „Propozycją domyślną” zapytaj, czy przyjąć ją jako założenie realizacji. Własny wariant oznacz „Propozycja do akceptacji” w tabeli Z.
+     Bez bezpiecznego wariantu lub przy konflikcie wpisz założenie „Zamawiający wskaże <co> przed startem prac”
+     (również w AUTO). Nie wybieraj wariantu za klienta. Wyjątek: kwestia, która nie zmienia zakresu prac (np. nazwa
      klienta w metryczce) - w kolumnie założenia wpisz „Nie wpływa na realizację”.
    - **Jak wybierać założenie, spójność i fakty klienta:** zasady w
      [założeniach realizacji](./references/acceptance-assumptions.md). Faktów klienta (termin, budżet, osoby)
@@ -472,7 +471,7 @@ w jednej sekcji na końcu dokumentu.
      > akceptacji wymaga aktualizacji dokumentu i może wpłynąć na zakres lub termin realizacji.
 
      Gdy użytkownik zostawił kwestię bez założenia (`--no-assumptions`), dodaj zdanie: „Akceptacja nie
-     obejmuje kwestii z rozdziału <numer>: elementy, których dotyczą, wymagają decyzji przed ich
+     obejmuje kwestii <lista K bez Z>: elementy, których dotyczą, wymagają decyzji przed ich
      realizacją.” Gdy szablon lub umowa klienta mają własną klauzulę akceptacji, użyj jej brzmienia.
    - Rozdział nie zmienia statusu dokumentu: status „Zaakceptowany” nadaje tylko użytkownik.
    - W rejestrze pochodzenia przy każdym Z-NN zapisz podstawę wyboru, np. wzorzec z kodu (`SRC-NNN`) albo
@@ -487,8 +486,7 @@ w jednej sekcji na końcu dokumentu.
 6. **Diagramy:** generuj z `--mode final`; wątpliwości dotyczące diagramu przenieś do sekcji końcowej
    zamiast „Uwag do rysunku”.
 7. **Kontrola:** uruchom `${CLAUDE_SKILL_DIR}/scripts/check_client_version.py <dokument> --mode client`
-   (`--questions-heading`, gdy szablon nazywa sekcję inaczej; `--no-assumptions`, gdy użytkownik zrezygnował
-   z założeń do realizacji). Skrypt sprawdza też, czy każda kwestia K-NN ma założenie i czy jest klauzula
+   (`--questions-heading`, gdy szablon nazywa sekcję inaczej; `--no-assumptions`, gdy użytkownik zrezygnował z założeń). Skrypt sprawdza też, czy każda kwestia K-NN ma założenie i czy jest klauzula
    akceptacji. Wynik musi być `PASS`; każde trafienie popraw w dokumencie, nie w rejestrze.
 8. **Na prośbę oddaj obie wersje:** roboczą z oznaczeniami (dla zespołu) i wersję dla klienta,
    z tej samej treści.
@@ -496,7 +494,7 @@ w jednej sekcji na końcu dokumentu.
 # Tryb „Dokument końcowy bez dopisków”
 
 Gdy użytkownik prosi o wersję końcową, przeczytaj [opis trybu](./references/final-and-auto-modes.md#tryb-dokument-końcowy-bez-dopisków).
-W skrócie: dokument dokładnie w szablonie, bez oznaczeń i bez sekcji wątpliwości. Każdą lukę
+W skrócie: dokument dokładnie w szablonie, bez oznaczeń i bez sekcji wątpliwości. Każdą istotną lukę, także w AUTO,
 rozstrzyga użytkownik przed generowaniem, a pochodzenie treści trafia do rejestru poza dokumentem.
 Kontrola: `check_client_version.py <dokument> --mode final`.
 

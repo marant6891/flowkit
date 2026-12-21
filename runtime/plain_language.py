@@ -69,7 +69,7 @@ MONTHS = r"(stycz|lut|mar|kwie|maj|czerw|lip|sierp|wrze|październik|listopad|gr
 RULES: tuple[Rule, ...] = (
     # Polski: wata i nominalizacje (gov.pl i FK)
     _r("PL-W1", "pl", r"\bdokon(a|y)\w*\s+\w+", FAIL, "„dokonać X” zamień na czasownik: „zmienić”, „kupić”"),
-    _r("PL-Z3", "pl", r"\b(przeprowadz|wykon|zrealiz)\w*\s+(analiz|weryfikac|aktualizac|modyfikac|zmian|sprawdzeni|wdrożeni)\w*",
+    _r("PL-Z3", "pl", r"\b(?!wykonaw[cs])(przeprowadz|wykon|zrealiz)\w*\s+(analiz|weryfikac|aktualizac|modyfikac|zmian|sprawdzeni|wdrożeni)\w*",
        WARN, "czasownik zamiast rzeczownika: „przeanalizować”, „sprawdzić”, „wdrożyć”"),
     _r("PL-W2", "pl", r"\bule(gł|gła|gło|gły|c|ga|gają)\s+(pogorszeniu|poprawie|zmianie|skróceniu|wydłużeniu|zwiększeniu|zmniejszeniu)",
        WARN, "„uległ pogorszeniu” zamień na „pogorszył się”"),
@@ -189,6 +189,8 @@ MONOTONY_MIN_SENTENCES = 12  # NS-11: rytm oceniamy tylko w dłuższej prozie
 MONOTONY_MAX_VARIATION = 0.3  # współczynnik zmienności długości zdań poniżej tej wartości to rytm monotonny
 CAPS_WORD = re.compile(r"\b[A-ZĄĆĘŁŃÓŚŹŻ]{6,}\b")
 CAPS_RUN = re.compile(r"\b[A-ZĄĆĘŁŃÓŚŹŻ]{2,}(?:[ ,]+[A-ZĄĆĘŁŃÓŚŹŻ]{2,}){2,}\b")  # trzy i więcej słów wielkimi literami
+# Wyliczenie krótkich kodów po przecinku („PL, EN, DE”) to dane, nie nacisk.
+CODE_LIST = re.compile(r"[A-Z]{2,3}(?:, ?[A-Z]{2,3}){2,}")
 # Znaczniki luk wymagane przez skille to nie nacisk ani skrót (wersję dla klienta sprawdzają osobne kontrole).
 GAP_MARKER = re.compile(r"\bDO (?:POTWIERDZENIA|UZUPEŁNIENIA)\b")
 
@@ -333,7 +335,7 @@ def check_text(text: str, lang: str = "auto", strict: bool = False, audience: st
                 match = rule.pattern.search(sentence)
                 if match:
                     add(rule.rule_id, rule.level, number, rule.message, match.group(0))
-            shouting = CAPS_RUN.search(sentence)
+            shouting = next((m for m in CAPS_RUN.finditer(sentence) if not CODE_LIST.fullmatch(m.group(0))), None)
             if shouting:
                 add("NS-4", WARN, number, "WIELKIE LITERY dla nacisku", shouting.group(0))
             else:

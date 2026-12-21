@@ -49,6 +49,14 @@ Skill musi zawierać:
 2. **Zasady nadrzędne** - minimum 3, zawsze obowiązujące reguły (sprawdzalne obiektywnie).
 3. **Etapy pracy** - minimum 3 etapy, ostatni musi być etapem weryfikacji z odesłaniem do checklisty.
 
+Przed uruchomieniem CI sprawdź też reguły z [walidatora skilli](scripts/validate_skills.py).
+
+- Treść po frontmatter ma najwyżej 500 wierszy. Pliki Markdown dłuższe niż 100 wierszy w `references/`,
+  `examples/` i `checklists/` mają spis treści w pierwszych 15 wierszach.
+- Dodaj sekcję `# Pytania do użytkownika` z zasadą `Ask: window` i odwołanie do `procedures/plain-language.md`.
+  Połącz instrukcję z checklistą, która obejmuje prosty język.
+- Pierwszy wpis w historii zmian skilla i wersja w tabeli README muszą odpowiadać wersji w `SKILL.md`.
+
 ### Zasada rzetelności (obowiązkowa we wszystkich skillach)
 
 Każdy skill w FlowKit działa na zasadzie **„brak źródła = brak treści"**. Skill nigdy nie może zmyślać faktów, terminów, właścicieli ani wymagań. Brak danych oznacza się jako `DO POTWIERDZENIA` (w skillach z rejestrem tematów także `OPEN-NNN`) lub `Brak danych`.
@@ -58,25 +66,25 @@ Każdy skill w FlowKit działa na zasadzie **„brak źródła = brak treści"**
 ## 2. Jak dodać nowego skilla krok po kroku
 
 ```bash
-# 1. Sklonuj repozytorium i utwórz gałąź
-git clone https://github.com/marant6891/flowkit.git
+# 1. Zacznij od aktualnego develop
+git clone --branch develop https://github.com/marant6891/flowkit.git
 cd flowkit
-git checkout -b feat/moj-nowy-skill
+git switch -c feat/moj-nowy-skill
 
-# 2. Skopiuj szablon skilla
-cp -r skills/_template skills/moj-nowy-skill
-mv skills/moj-nowy-skill/SKILL.template.md skills/moj-nowy-skill/SKILL.md
+# 2. Skopiuj szablon i dopasuj pole name do katalogu
+cp -r skills/_template skills/flowkit-moj-nowy-skill
+mv skills/flowkit-moj-nowy-skill/SKILL.template.md skills/flowkit-moj-nowy-skill/SKILL.md
 
-# 3. Wypełnij SKILL.md i usuń komentarze szablonu
-# 4. Dodaj szablony, checklists i przykłady
-# 5. Dopisz skill do tabeli w README.md (odpowiednia kategoria)
-# 6. Uruchom lokalną walidację
-python scripts/validate_skills.py
+# 3. Uzupełnij instrukcje, historię zmian, szablony i checklisty.
+# 4. Opisz skill w README, docs/USAGE.md i .github/copilot-instructions.md.
+# 5. Dodaj 10 przypadków w tests/evals/triggers.yaml, w tym co najmniej 3 negatywne.
+git add skills/flowkit-moj-nowy-skill README.md docs/USAGE.md .github/copilot-instructions.md tests/evals/triggers.yaml
+python scripts/validate_all.py
 
-# 7. Zatwierdź zmiany i otwórz PR
-git add skills/moj-nowy-skill README.md
-git commit -m "feat: add moj-nowy-skill"
-git push origin feat/moj-nowy-skill
+# 6. Po udanej walidacji otwórz PR do develop
+git commit -m "feat: add flowkit-moj-nowy-skill"
+git push -u origin feat/moj-nowy-skill
+gh pr create --draft --base develop
 ```
 
 ---
@@ -95,9 +103,9 @@ Pull Request zostanie odrzucony, jeśli:
 
 ## 4. Zgłaszanie pomysłów bez implementacji
 
-Otwórz Issue używając szablonu **„Propozycja nowego skilla"** dostępnego w zakładce [Issues](../../issues/new/choose). Opisz scenariusz biznesowy, grupę docelową i oczekiwany format wyjścia.
+Otwórz Issue używając szablonu **„Propozycja nowego skilla"** dostępnego w zakładce [Issues](https://github.com/marant6891/flowkit/issues/new/choose). Opisz scenariusz biznesowy, grupę docelową i oczekiwany format wyjścia.
 
-Błąd zgłoś formularzem **„Zgłoszenie błędu”** w tej samej zakładce. Pytania i luźne pomysły na rozwój zostaw w [Discussions](../../discussions).
+Błąd zgłoś formularzem **„Zgłoszenie błędu”** w tej samej zakładce. Pytania i luźne pomysły na rozwój zostaw w [Discussions](https://github.com/marant6891/flowkit/discussions).
 
 ---
 

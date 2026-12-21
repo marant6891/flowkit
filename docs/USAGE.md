@@ -61,8 +61,9 @@ klucze). Podaje plik, linię i typ, nigdy samą wartość. Gdy git nie pomija `a
 `python ~/.claude/flowkit/runtime/flowkit_doctor.py init`; polecenia, które agenci mają wykonywać sami, dopisujesz
 do niego ręcznie.
 
-**Chcesz najpierw zobaczyć, co agent zmieni?** Uruchom sesję z `FLOWKIT_READONLY=1`. Agenci nie zmienią wtedy
-żadnego pliku i pokażą zmiany jako diff.
+**Chcesz najpierw zobaczyć, co agent zmieni?** Uruchom sesję z `FLOWKIT_READONLY=1`. Agent może pokazać plan zmian.
+Executor dopuszcza kontrolę różnic przez `check_document_changes.py`, ale blokuje `review_client.py`,
+bo nawet pierwszy etap recenzji zapisuje arkusz. Aby otrzymać pliki, użyj sesji z prawem zapisu.
 
 ---
 
@@ -163,31 +164,75 @@ Szablon: szablony/PT-klient.dotx. Wynik: wersja dla klienta, zapis do wynik/PT-K
 Wariant pełny, z diagramem przepływu i sekwencji integracji.
 ```
 
-**Tryby wyniku** - wskaż wprost, inaczej powstaje wersja robocza:
+**Wybór wersji dokumentu**
 
-| Napisz | Dostajesz |
+| Polecenie | Wynik |
 |---|---|
-| (nic) | **roboczy**: przy każdym zapisie oznaczenie pochodzenia (`SRC-NNN`, `ASSUMPTION-NNN`, `OPEN-NNN`); dla zespołu |
-| „wersja dla klienta”, „do wysłania klientowi” | czysta treść, wszystkie wątpliwości w końcowym rozdziale „Kwestie do wyjaśnienia” (`K-NN`) |
-| „wersja końcowa bez dopisków” | czysta treść dokładnie w szablonie; otwarte kwestie musisz rozstrzygnąć wcześniej |
+| Bez wskazania trybu lub „wersja dla klienta” | Domyślnie czysta treść, ewentualne założenia i kwestie na końcu. Źródła w osobnym rejestrze. |
+| „Wersja robocza dla zespołu” | Oznaczenia `SRC-NNN`, `ASSUMPTION-NNN` i `OPEN-NNN` w treści. |
+| „Wersja końcowa bez dopisków” | Dokument w szablonie, bez sekcji wątpliwości. Istotne luki i konflikty trzeba rozstrzygnąć przed wydaniem. |
 
 **Przebieg i wynik:**
 
 1. Skill pyta jednym blokiem o źródła (jeśli ich nie podałeś), źródło nadrzędne i wykluczenia.
 2. Przed pisaniem pokazuje, jak rozumie zmianę, wariant (skrócony 1-3 strony albo pełny), plan sekcji i diagramów
    oraz pytania. **Tu poprawiasz zakres** - to najtańszy moment.
-3. Oddaje `.docx` w stylach szablonu (nagłówki, stopki, numeracja, tabele) albo `.md`, gdy szablonu nie ma.
+3. Z szablonu Word (`.docx` lub `.dotx`) powstaje `.docx`. Bez szablonu wskaż format, np. Word albo Markdown.
 4. Pod wynikiem: lista luk pokrycia (wymagania bez testów), przyjęte założenia i - po orkiestratorze - wynik
    niezależnego audytu `DOC-AUDIT:` (źródła, sprzeczności `CONTRADICTION-NNN`, styl).
 
-**Założenia realizacji:** gdy coś wymaga potwierdzenia, a masz propozycję (np. „tylko rozliczenia miesięczne”),
-skill pyta, czy przyjąć ją jako założenie. Założenia trafiają do rozdziału „Założenia realizacji” z klauzulą:
-akceptacja dokumentu w całości je zatwierdza. Klient akceptuje wtedy jeden dokument, a realizacja może ruszyć.
-Każda kwestia z „Kwestii do wyjaśnienia” ma założenie. Bez Twojej propozycji skill dobiera wariant zgodny
-z aplikacją, najwęższy działający i sprawdzalny przy odbiorze. Faktów
-klienta (termin, budżet, osoby) nie zakłada. Rezygnacja z tej zasady: `check_client_version.py --no-assumptions`.
-Wtedy dokument mówi wprost, że akceptacja nie obejmuje kwestii bez założenia, i skrypt sprawdza to zdanie.
-Elementy, których dotyczą takie kwestie, czekają na Twoją decyzję przed realizacją.
+**Decyzje i tryb AUTO**
+
+Skill może zaproponować rozwiązanie, np. rozliczenie miesięczne. W rejestrze zapisuje propozycję jako
+`PROPOSED`. Dopiero wyraźna akceptacja punktu lub wersji z odpowiednią klauzulą daje `APPROVED`.
+Polecenie `AUTO: Przygotuj PT bez pytań` nie zatwierdza propozycji. W odpowiedzi otrzymasz rejestr decyzji.
+Każda kwestia ma założenie, więc klient może zaakceptować dokument w całości. Przy sprzecznych ustaleniach lub
+braku bezpiecznego wariantu założenie brzmi: „Zamawiający wskaże termin przed startem prac”. Skill nie wybiera za klienta.
+Możesz zrezygnować z założenia dla kwestii. Wtedy klauzula wyłącza ją z akceptacji, a kontrola wymaga `--no-assumptions`.
+Zobacz [zasady decyzji](../skills/flowkit-client-pt-prd-writer/references/decision-policy.md).
+
+**Aktualizacja istniejącej wersji (UPDATE)**
+
+```text
+Zaktualizuj wynik/PT-1.0.docx na podstawie materialy/decyzje.md i rejestru wynik/rejestr.md.
+Przed edycją pokaż wpływ na wymagania, testy i diagramy. Zapisz kopię, zachowaj numerację.
+```
+
+Wskaż, czy stary dokument jest bazą do edycji, czy tylko wzorem. Przy aktualizacji skill zapisuje plan
+przed edycją i porównuje kopię z bazą. Sprawdź każdą różnicę przed wpisaniem jej do planu JSON.
+Word może zmienić także metadane. Wynik `PASS` potwierdza zgodność różnic z listą po recenzji.
+[Procedura UPDATE](../skills/flowkit-client-pt-prd-writer/references/document-update.md) opisuje format planu.
+
+**Audyt przed wysłaniem (REVIEW CLIENT)**
+
+```text
+Przejrzyj wynik/PT-1.0.docx pod kątem akceptacji przez klienta. Użyj wynik/rejestr.md i źródeł z materialy/.
+Porównaj każdy warunek odbioru z testem. Zaznacz uwagi w kopii Worda. Oddziel pytania od raportu wewnętrznego.
+```
+
+1. Skill tworzy `ocena.json` dla konkretnej wersji DOCX lub MD. Recenzent porównuje FR, NFR i założenia
+   z rzeczywistymi scenariuszami. Przykładowo brak sieci nie sprawdza, co nastąpi po opóźnionej odpowiedzi.
+2. Recenzent uzasadnia każdy wynik. `OK` oznacza zgodność, `GAP` lukę w teście, `CONFLICT` sprzeczność,
+   a `OPEN` brak danych lub decyzji. Zmiana pliku bazowego wymaga nowego arkusza.
+3. Skill zapisuje w nowym katalogu wewnętrzny `raport.md`, osobne `pytania.md` oraz dla DOCX
+   `recenzja.docx` z komentarzami. Komentarze wymagają `python-docx` w wersji co najmniej 1.2.
+   Przejrzyj pytania przed wysłaniem. Raport i komentarze zostają u zespołu.
+4. Sprawdź język, rysunki, strony Worda i treść źródeł. Niezależny audyt `DOC-AUDIT:` wykonuje
+   agent weryfikujący. [Procedura REVIEW CLIENT](../skills/flowkit-client-pt-prd-writer/references/review-client.md)
+   podaje polecenia i format arkusza.
+
+**Jak interpretować wynik kontroli**
+
+| Skrypt | Kod 0 | Kod 4 |
+|---|---|---|
+| `check_document_changes.py` | Różnice odpowiadają planowi. | Podgląd różnic bez planu. |
+| `check_pt_quality.py` | Brak błędów blokujących. Przeczytaj ostrzeżenia. | `INCOMPLETE` oznacza niepełną kontrolę, np. brak rejestru w wersji klienta. |
+| `review_client.py` | Utworzono arkusz lub raport do końcowej weryfikacji. | Raport powstał, ale akceptację trzeba wstrzymać. |
+
+W kontroli jakości kod 1 oznacza błąd, również gdy obok niego występuje `INCOMPLETE`.
+W recenzji kod 1 sygnalizuje problem z wykonaniem lub arkuszem. `check_client_version.py` kontroluje
+formę dokumentu. Starsze rejestry mogą zawierać grupy wymagań, np. `FR-001..006`. Taki wpis wymaga
+[sprawdzenia każdego wymagania](../skills/flowkit-client-pt-prd-writer/references/source-check.md).
 
 **Dokument wrócił z recenzji z komentarzami:** podaj plik `.docx` i źródła, np. „Dokument wrócił z komentarzami:
 wynik/pt-recenzja.docx. Oceń każdy komentarz i przygotuj poprawkę albo wyjaśnienie”. Skill pokazuje tabelę: komentarz,
@@ -195,12 +240,7 @@ ocena, dowód i propozycja. Po Twojej akceptacji zapisuje kopię dokumentu. Popr
 a odpowiedzi trafiają do wątków komentarzy. Decyzje o zakresie, koszcie i terminie zostają po Twojej stronie. Nowych
 wierszy tabeli i rysunków skill nie doda w ten sposób: wskaże, co poprawić ręcznie.
 
-**Przegląd gotowego dokumentu:** skill najpierw spisuje model procesu (ścieżki, stan obecny i docelowy),
-potem oddaje jedną listę ustaleń i poprawia ją w jednej partii. Po 2 rundach zatrzymuje się i pyta Cię
-o decyzję, zamiast poprawiać bez końca. Na diagramie procesu podpis mówi, czy to stan obecny, czy docelowy.
-
-**Wariant bez pytań:** `AUTO: Przygotuj PT ...` - skill przyjmuje rekomendacje i oddaje na końcu rejestr decyzji AUTO
-do potwierdzenia.
+Jeśli po dwóch rundach nadal są błędy, skill zatrzyma się i poprosi o decyzję przed kolejną rundą.
 
 **Makieta ekranu przy zmianie w interfejsie** (np. nowe pole): dołącz zrzut obecnego ekranu i, jeśli wiesz,
 zaznacz na nim miejsce zmiany.
@@ -231,7 +271,8 @@ z kodu aplikacji (`screen.device: mobile`).
 model `D-01-screen-mockup.yaml` i generuje rysunek od nowa. Nie przerabia obrazu, więc zachowaj folder z modelami.
 
 **Dokument Word bez szablonu:** dostaje stronę tytułową z metryczki, spis treści i numery stron
-(`md-to-docx --title-page`). Word przy otwarciu zapyta o aktualizację pól: zgódź się, żeby spis miał numery stron.
+(`md-to-docx --title-page`). Przed eksportem do PDF otwórz plik w Wordzie, odśwież spis treści i sprawdź numery stron.
+Jeżeli zamiast spisu widzisz instrukcję, zaznacz pole spisu i naciśnij F9.
 Z szablonem klienta strona tytułowa pochodzi z szablonu. Gdy chcesz same style szablonu, bez jego strony tytułowej,
 poproś o to wprost (`--styles-only`).
 

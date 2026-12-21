@@ -108,7 +108,7 @@ def docx_blocks(path: Path) -> list[Block]:
                 continue
             style = (paragraph.style.name if paragraph.style is not None else "") or ""
             level = re.search(r"(?:heading|nag\w*)\s*(\d)", style, re.I)
-            blocks.append(Block(f"akapit {paragraph_no}", paragraph.text, int(level.group(1)) if level else 0))
+            blocks.append(Block(f"akapit {paragraph_no}", paragraph.text, int(level.group(1)) if level else int(style.lower() == "title")))
         elif tag == "tbl":
             table_no += 1
             for row_no, row in enumerate(Table(element, doc).rows, 1):
@@ -189,8 +189,14 @@ def front_issues(blocks: list[Block]) -> list[str]:
 def find_issues(path: Path, mode: str = "client", heading_text: str | None = None,
                 assumptions: bool = True) -> list[str]:
     blocks = docx_blocks(path) if path.suffix.lower() in (".docx", ".dotx") else markdown_blocks(path)
+    if not any(not b.heading and re.search(r"\w", b.text) for b in blocks):
+        return ["brak treści poza nagłówkami"]
     body, questions = split_questions(blocks, heading_text) if mode == "client" else (blocks, [])
     issues = []
+    internal = re.compile(r"\b(?:K|Z)-\d{2,3}\b[\s|:()–—-]+(CONFIRMED|APPROVED|PROPOSED|OPEN|CONFLICT|SUPERSEDED)\b")
+    for block in blocks:
+        if internal.search(block.text):
+            issues.append(f"{block.where}: wewnętrzny status decyzji")
     for block in body:
         for pattern, label in WORKING_MARKERS:
             match = pattern.search(block.text)
@@ -221,7 +227,7 @@ def find_issues(path: Path, mode: str = "client", heading_text: str | None = Non
         if assumptions:
             issues += assumption_coverage(blocks, defined)
         else:
-            issues += exclusion_issues(blocks, defined)
+            issues += exclusion_issues(blocks, defined, questions[0].text if questions else "")
         issues += front_issues(blocks)
     issues.extend(assumption_issues(blocks))
     return issues
@@ -254,11 +260,26 @@ def assumption_coverage(blocks: list[Block], questions: set[str]) -> list[str]:
     return issues
 
 
-def exclusion_issues(blocks: list[Block], questions: set[str]) -> list[str]:
+def exclusion_issues(blocks: list[Block], questions: set[str], heading: str = "") -> list[str]:
     """--no-assumptions: kwestie bez założenia są wprost wyłączone z akceptacji dokumentu."""
     covered = {ref for block, _ in assumption_items(blocks) for ref in QUESTION_REF.findall(block.text)}
     open_items = sorted(questions - covered)
-    if not open_items or any(EXCLUSION_CLAUSE.search(block.text) for block in blocks):
+    clauses = [b.text for b in blocks if EXCLUSION_CLAUSE.search(b.text)]
+    excluded = {ref for clause in clauses for ref in QUESTION_REF.findall(clause)}
+    if excluded and excluded != set(open_items):
+        return [f"wyłączenie z akceptacji musi wskazywać dokładnie: {', '.join(open_items)}"]
+    if not open_items or excluded:
+        return []
+    number = re.match(r"^(\d+(?:\.\d+)*)\b[.)]?\s*", heading.strip())
+    title = heading.strip()[number.end():].casefold() if number else heading.strip().casefold()
+    labels = {title, heading.strip().casefold()}
+    if number:
+        labels.add(number.group(1))
+    if title == "kwestie do wyjaśnienia":
+        labels.add("kwestie")
+    references = [m.group(1).strip(" „”\".").casefold() for clause in clauses
+                  for m in re.finditer(r"kwestii z rozdziału\s+([^:;\n]+)", clause, re.I)]
+    if references and all(ref and ref in labels for ref in references):
         return []
     return [f"kwestie bez założenia ({', '.join(open_items)}) bez zdania „Akceptacja nie obejmuje kwestii z rozdziału "
             "<numer>…” (wymagane przy --no-assumptions)"]
@@ -302,7 +323,7 @@ def main() -> int:
         return 3
     for issue in issues:
         print(issue)
-    print(f"Dopisków roboczych w dokumencie: {len(issues)} — {'PASS' if not issues else 'FAIL'}")
+    print(f"Kontrola treści i dopisków (bez weryfikacji źródeł), problemów: {len(issues)} — {'PASS' if not issues else 'FAIL'}")
     return 1 if issues else 0
 
 

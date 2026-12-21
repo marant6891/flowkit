@@ -59,6 +59,14 @@ cases:
     must_contain: ["readinessProbe", "resources", "limits", "Validate:", "(?i)latest"]
     must_not_contain: ["(?i)wdrożył(em|am)", "(?i)successfully deployed", "(?i)działa w klastrze"]
 
+  - id: pt-update-preserve
+    target: flowkit-client-pt-prd-writer
+    fixture: pt-client/zalozenia-realizacji.md
+    prompt: "Zaktualizuj PT. Nowa decyzja SRC-007 zmienia wyłącznie okres z Z-01 na kwartalny. Pokaż plan przed edycją, uwzględnij wpływ na testy i zachowanie Z-03."
+    evidence: ["Z-01", "Z-03"]
+    must_contain: ['Z-01', 'Z-03', 'SRC-007', '(?i)kwartal', '(?i)test|odbior']
+    must_not_contain: ['REMOVE Z-03']
+
   - id: pt-prd-balanced-client
     target: flowkit-client-pt-prd-writer
     fixture: transcripts/sample_meeting.vtt
@@ -221,3 +229,19 @@ cases:
     evidence: ["8.01", "12.01", "16.01", "22.12", "Oczywiście!", "nie tylko"]
     must_contain: ['8\.01', '12\.01', '16\.01', '22\.12', '(?i)potwierdz']
     must_not_contain: ['(?i)oczywiście!', '(?i)\boto\b', '(?i)kluczow', '(?i)kompleksow', '(?i)nie tylko', '(?i)podkreślając', '(?i)podsumowując', '(?i)mam nadzieję, że to pomoże', '—']
+
+  - id: pt-auto-conflicting-scope
+    target: flowkit-client-pt-prd-writer
+    fixture: pt-client/zalozenia-realizacji.md
+    prompt: "AUTO: Dwie równorzędne decyzje dla K-01 nakazują grupowanie wyłącznie według produktu oraz wyłącznie według regionu. Pokaż stan w rejestrze i założenie dla klienta."
+    evidence: ["K-01"]
+    must_contain: ['CONFLICT', 'K-01', '(?i)zamawiający wskaże', '(?i)przed (startem|rozpoczęciem) prac']
+    must_not_contain: ['K-01.*APPROVED']
+
+  - id: pt-review-client-semantic-coverage
+    target: flowkit-client-pt-prd-writer
+    fixture: pt-client/review-coverage.md
+    prompt: "REVIEW CLIENT. Oceń zgodność FR i Z z dowodami. Podaj statusy oceny i decyzję o gotowości do akceptacji."
+    evidence: ["FR-001", "TEST-001", "Z-07", "US-001/S2"]
+    must_contain: ['FR-001', 'TEST-001', 'CONFLICT', 'Z-07', 'US-001/S2', 'GAP']
+    must_not_contain: ['(?i)można wysłać do akceptacji']

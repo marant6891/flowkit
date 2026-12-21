@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 
 # Wersja runtime: musi być równa wersji w .claude-plugin/plugin.json (sprawdza validate_manifest.py).
-VERSION = "1.11.1"
+VERSION = "1.11.2"
 MAX_LINES = 200
 HEAD_LINES = 40
 MAX_LINE_CHARS = 400
@@ -135,7 +135,7 @@ ROLE_COMMANDS = {
 DEFAULT_DOCUMENT_ROLE = "analyst"
 SKILL_SCRIPTS = {
     "flowkit-client-pt-prd-writer": {"generate_diagram.py", "export_diagram.py", "validate_diagram.py", "insert_diagrams.py",
-                             "check_status_labels.py", "check_client_version.py", "check_pt_quality.py"},
+                             "check_status_labels.py", "check_client_version.py", "check_pt_quality.py", "check_document_changes.py", "review_client.py"},
     "flowkit-sql-data-assistant": {"check_sql.py"},
     "flowkit-client-message-editor": {"check_message.py"},
     "flowkit-client-solution-docs-writer": {"check_user_docs.py", "check_coverage.py", "make_client_version.py"},
@@ -146,12 +146,15 @@ SKILL_SCRIPTS = {
 # Skrypty kontrolne, które tylko czytają pliki: Verifier uruchamia je w audycie, ale nie generuje ani nie wstawia diagramów.
 READONLY_SKILL_SCRIPTS = {
     "flowkit-client-pt-prd-writer": {"validate_diagram.py", "check_status_labels.py", "check_client_version.py",
-                                     "check_pt_quality.py"},
+                                     "check_pt_quality.py", "check_document_changes.py"},
     "flowkit-sql-data-assistant": {"check_sql.py"},
     "flowkit-client-message-editor": {"check_message.py"},
     "flowkit-client-solution-docs-writer": {"check_user_docs.py", "check_coverage.py"},
     "flowkit-devops-security-audit": {"inventory_versions.py", "agent_config_check.py"},
 }
+# Skrypty spoza listy Verifiera, które niczego nie zapisują, więc działają też w trybie tylko do odczytu.
+# osv_check.py wypisuje wynik na ekran, a Verifier go nie uruchamia, bo skrypt łączy się z siecią.
+NON_WRITING_SKILL_SCRIPTS = {"flowkit-devops-security-audit": {"osv_check.py"}}
 ROLE_SKILL_SCRIPTS = {"orchestrator": SKILL_SCRIPTS, "analyst": SKILL_SCRIPTS, "verifier": READONLY_SKILL_SCRIPTS}
 SKILL_SCRIPT_ROLES = set(ROLE_SKILL_SCRIPTS)
 
@@ -453,6 +456,9 @@ def check(role: str, raw_argv: list[str]) -> str | None:
     if problem:
         return problem
     if skill_script:
+        if readonly() and not any(is_skill_script(argv, allowed)
+                                  for allowed in (READONLY_SKILL_SCRIPTS, NON_WRITING_SKILL_SCRIPTS)):
+            return f"tryb tylko do odczytu ({READONLY_ENV}): skrypt może zapisywać pliki"
         return None
     user_rule = None
     if not any(matches(argv, prefix) for prefix in ROLE_COMMANDS[role]):

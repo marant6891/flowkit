@@ -48,7 +48,7 @@ body:
     attributes:
       label: Wersja FlowKit
       description: Wynik `doctor` albo wersja z `.claude-plugin/plugin.json`.
-      placeholder: np. 1.11.1
+      placeholder: np. 1.11.2
     validations:
       required: true
 

@@ -25,7 +25,7 @@ hooks:
       command: python "$HOME/.claude/flowkit/runtime/log_tool_event.py"
 ---
 
-<!-- FlowKit 1.11.1 · Plik generowany przez scripts/build_agents.py ze źródła agents/flowkit-orchestrator_agent.md. Nie edytuj ręcznie. -->
+<!-- FlowKit 1.11.2 · Plik generowany przez scripts/build_agents.py ze źródła agents/flowkit-orchestrator_agent.md. Nie edytuj ręcznie. -->
 
 ## Claude Code tool names
 

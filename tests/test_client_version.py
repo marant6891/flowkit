@@ -76,6 +76,25 @@ class TestAssumptionsSection(unittest.TestCase):
                             "wymagają decyzji przed ich realizacją.\n", encoding="utf-8")
             self.assertEqual(ccv.find_issues(path, "client", assumptions=False), [])
 
+    def test_client_decision_assumption_covers_question(self):
+        """Kwestia bez bezpiecznego wariantu ma założenie, więc klient akceptuje dokument w całości."""
+        text = ("# PT\n\nWdrożenie: do ustalenia (K-01).\n\n## Założenia realizacji\n\n"
+                "Akceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń.\n\n"
+                "| Nr | Założenie | Czego dotyczy | Jak sprawdzimy przy odbiorze |\n|---|---|---|---|\n"
+                "| Z-01 | Zamawiający wskaże termin wdrożenia przed startem prac. | K-01 | Decyzja zapisana w dokumencie |\n\n"
+                "## Kwestie do wyjaśnienia\n\n| Nr | Kwestia |\n|---|---|\n| K-01 | Termin wdrożenia |\n")
+        self.assertEqual(self.check(text), [])
+        without = "\n".join(line for line in text.splitlines() if not line.startswith("| Z-01"))
+        self.assertIn("K-01 bez założenia", str(self.check(without)))
+
+    def test_every_question_keeps_assumption_rule(self):
+        skill = Path(ccv.__file__).resolve().parents[1]
+        for name in ("SKILL.md", "references/acceptance-assumptions.md", "references/decision-policy.md",
+                     "checklists/final-review-checklist.md"):
+            text = (skill / name).read_text(encoding="utf-8")
+            self.assertIn("Zamawiający wskaże <co> przed startem prac", text, name)
+            self.assertNotIn("bez Z i zastosuj", text, name)
+
     def test_exclusion_must_match(self):
         blocks = [ccv.Block("1", "Akceptacja nie obejmuje kwestii K-02.")]
         self.assertTrue(ccv.exclusion_issues(blocks, {"K-01"}))

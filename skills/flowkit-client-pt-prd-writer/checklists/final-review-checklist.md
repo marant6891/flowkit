@@ -68,10 +68,10 @@
 - [ ] Treść, tabele, streszczenie i podsumowania nie zawierają oznaczeń źródeł, identyfikatorów roboczych, „DO POTWIERDZENIA”, „Brak danych”, interpretacji ani kolumn „Źródło”.
 - [ ] Brakujące informacje w treści to wyłącznie odwołania „Do ustalenia (K-NN)”; metryczka i streszczenie zarządcze nie mają odwołań K-NN/Z-NN, „Do ustalenia” ani zdań o kwestiach.
 - [ ] Ostatni rozdział „Kwestie do wyjaśnienia” zawiera każdą kwestię K-NN w języku klienta, bez wewnętrznych obaw i identyfikatorów.
-- [ ] Rozdział „Założenia realizacji” przed kwestiami ma klauzulę, że akceptacja dokumentu w całości zatwierdza założenia. Każda kwestia K-NN ma założenie Z-NN (zdanie oznajmujące) albo wpis „Nie wpływa na realizację”. Założenia są konkretne, spójne z wymaganiami, scenariuszami i testami, a razem dają działającą całość (wyjątki: rezygnacja użytkownika, brak bezpiecznego wariantu lub konflikt). Sprawdź wyłączenie wszystkich K bez Z i stan każdej propozycji w rejestrze.
+- [ ] Rozdział „Założenia realizacji” przed kwestiami ma klauzulę, że akceptacja dokumentu w całości zatwierdza założenia. Każda kwestia K-NN ma założenie Z-NN (zdanie oznajmujące) albo wpis „Nie wpływa na realizację”. Założenia są konkretne, spójne z wymaganiami, scenariuszami i testami, a razem dają działającą całość (wyjątek: rezygnacja użytkownika). Przy braku bezpiecznego wariantu lub konflikcie założenie brzmi „Zamawiający wskaże <co> przed startem prac”. Sprawdź stan każdej propozycji w rejestrze i wyłączenie z akceptacji kwestii, dla których użytkownik zrezygnował z założenia.
 - [ ] `check_pt_quality.py` uruchomiono z `--register`; każdy element dokumentu ma wpis w rejestrze.
 - [ ] Rejestr pochodzenia z mapowaniem K-NN ↔ OPEN-NNN i Z-NN ↔ ASSUMPTION-NNN oddano poza dokumentem.
-- [ ] `check_client_version.py --mode client` zwraca `PASS`. Przy kwestiach bez założeń użyto `--no-assumptions`, a przy własnej nazwie sekcji `--questions-heading`.
+- [ ] `check_client_version.py --mode client` zwraca `PASS`. Gdy użytkownik zrezygnował z założeń, użyto `--no-assumptions`, a przy własnej nazwie sekcji `--questions-heading`.
 
 ## F. Tryb „Dokument końcowy bez dopisków” (tylko gdy użytkownik o niego poprosił)
 - [ ] Użytkownik wprost poprosił o wersję bez dopisków; tryb nie został włączony domyślnie.

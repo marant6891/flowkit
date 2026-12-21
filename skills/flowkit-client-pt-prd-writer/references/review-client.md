@@ -20,7 +20,7 @@ Przy aktualizacji wymagań obowiązuje osobna procedura UPDATE.
    bez technicznych numerów roboczych ani uwag wewnętrznych. Przy braku pytań podaj pustą listę.
 4. Uruchom przez ten sam executor
    `python <skill>/scripts/review_client.py PT.docx --review arkusz/ocena.json --register rejestr.md --output wynik`.
-   Dla niestandardowego tytułu sekcji podaj --questions-heading "Tytuł". Przy kwestiach bez założeń
+   Dla niestandardowego tytułu sekcji podaj --questions-heading "Tytuł". Gdy użytkownik zrezygnował z założeń,
    użyj --no-assumptions i sprawdź, czy klauzula wyłącza z akceptacji właściwe punkty.
    Wybierz nowy katalog. Skrypt tworzy raport.md i pytania.md, dla DOCX także recenzja.docx
    z natywnymi komentarzami (python-docx od 1.2). Kod 1 oznacza błąd wykonania lub niepełny arkusz,

@@ -9,6 +9,7 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 - Ujednolicono opis trybów PT/PRD, instrukcje aktualizacji, recenzji i zasady PR do `develop`.
 - PT/PRD 3.22 dodaje REVIEW CLIENT, sprawdzanie znaczenia testów i odczyt starszych mapowań źródeł.
 - PT/PRD 3.21 rozróżnia propozycje, konflikty i zatwierdzone decyzje również w AUTO.
+- Każda kwestia w PT/PRD znów ma założenie. Bez bezpiecznego wariantu brzmi ono „Zamawiający wskaże… przed startem prac”.
 - REVIEW CLIENT uznaje opis z kolumny „Jak sprawdzimy przy odbiorze” za dowód dla założenia Z-NN.
 - W PT/PRD tryb AUTO zatrzymuje dokument końcowy przy istotnej luce lub konflikcie. Usunięto sprzeczne instrukcje.
 - Tryb tylko do odczytu nie blokuje `osv_check.py`, bo skrypt niczego nie zapisuje.

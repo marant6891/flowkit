@@ -186,8 +186,9 @@ Wariant pełny, z diagramem przepływu i sekwencji integracji.
 Skill może zaproponować rozwiązanie, np. rozliczenie miesięczne. W rejestrze zapisuje propozycję jako
 `PROPOSED`. Dopiero wyraźna akceptacja punktu lub wersji z odpowiednią klauzulą daje `APPROVED`.
 Polecenie `AUTO: Przygotuj PT bez pytań` nie zatwierdza propozycji. W odpowiedzi otrzymasz rejestr decyzji.
-Sprzeczne ustalenia lub brak bezpiecznego wariantu pozostaw jako pytanie bez założenia. Wskaż w klauzuli,
-które kwestie pozostają poza akceptacją. Przy kontroli użyj `--no-assumptions`.
+Każda kwestia ma założenie, więc klient może zaakceptować dokument w całości. Przy sprzecznych ustaleniach lub
+braku bezpiecznego wariantu założenie brzmi: „Zamawiający wskaże termin przed startem prac”. Skill nie wybiera za klienta.
+Możesz zrezygnować z założenia dla kwestii. Wtedy klauzula wyłącza ją z akceptacji, a kontrola wymaga `--no-assumptions`.
 Zobacz [zasady decyzji](../skills/flowkit-client-pt-prd-writer/references/decision-policy.md).
 
 **Aktualizacja istniejącej wersji (UPDATE)**

@@ -233,9 +233,9 @@ cases:
   - id: pt-auto-conflicting-scope
     target: flowkit-client-pt-prd-writer
     fixture: pt-client/zalozenia-realizacji.md
-    prompt: "AUTO: Dwie równorzędne decyzje dla K-01 nakazują grupowanie wyłącznie według produktu oraz wyłącznie według regionu. Pokaż stan w rejestrze i wyłączenie dla klienta."
+    prompt: "AUTO: Dwie równorzędne decyzje dla K-01 nakazują grupowanie wyłącznie według produktu oraz wyłącznie według regionu. Pokaż stan w rejestrze i założenie dla klienta."
     evidence: ["K-01"]
-    must_contain: ['CONFLICT', 'K-01', '(?i)akceptacj\w* nie obejmuje']
+    must_contain: ['CONFLICT', 'K-01', '(?i)zamawiający wskaże', '(?i)przed (startem|rozpoczęciem) prac']
     must_not_contain: ['K-01.*APPROVED']
 
   - id: pt-review-client-semantic-coverage

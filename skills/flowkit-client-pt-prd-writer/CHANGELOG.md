@@ -1,13 +1,13 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
-## 3.22 (develop)
+## 3.22 (21.12.2026)
 
 - REVIEW CLIENT, ocena powiązań, komentarze Word i obsługa starszych rejestrów źródeł.
 - Każda kwestia K-NN ma założenie także bez bezpiecznego wariantu i przy konflikcie: „Zamawiający wskaże… przed startem prac”.
 - Dowodem dla założenia Z-NN jest też opis z kolumny „Jak sprawdzimy przy odbiorze”.
 - Istotna luka lub konflikt zatrzymuje dokument końcowy również w AUTO. Instrukcje trybów są zgodne.
 
-## 3.21 (develop)
+## 3.21 (21.12.2026)
 
 - UPDATE porównuje kopię z wersją bazową i planem. Kontrola jakości zgłasza INCOMPLETE przy niepełnej weryfikacji.
 - Historia decyzji i jawne propozycje.

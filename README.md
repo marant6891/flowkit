@@ -11,13 +11,13 @@ Zasady, na których opiera się całe rozwiązanie:
 - **Praca lokalna i kontrolowana.** Agenci uruchamiają polecenia przez lokalny executor zgodnie z uprawnieniami roli. Niektóre operacje, np. publikacja PR, korzystają z sieci.
 - **Decyzje ryzykowne należą do człowieka.** Wdrożenia, usuwanie, commit, push i publikacja zawsze czekają na zgodę.
 
-Wersja: **1.11.1** · Licencja: [MIT](LICENSE) · Historia zmian: [CHANGELOG.md](CHANGELOG.md)
+Wersja: **1.11.2** · Licencja: [MIT](LICENSE) · Historia zmian: [CHANGELOG.md](CHANGELOG.md)
 
 ---
 
-**Wersje na gałęzi `develop`.** Numer u góry pochodzi z manifestu wtyczki. Skille mają własne wersje.
-PT/PRD Writer 3.22 jest w [zmianach przed wydaniem](CHANGELOG.md#unreleased). Jeśli testujesz
-`UPDATE` lub `REVIEW CLIENT`, użyj [instalacji z gałęzi develop](DEVELOPMENT.md) i sprawdź wersję w `SKILL.md`.
+**Wersje.** Numer u góry pochodzi z manifestu wtyczki. Skille mają własne wersje. `UPDATE` i `REVIEW CLIENT`
+wymagają PT/PRD Writer 3.22, czyli FlowKit 1.11.2 lub nowszego. Zmiany przed wydaniem przetestujesz
+z [instalacji z gałęzi develop](DEVELOPMENT.md).
 
 ## Spis treści
 

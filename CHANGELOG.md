@@ -6,6 +6,8 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [1.11.3] — 2026-12-21
+
 ### Naprawiono
 
 - **Stopka i strona tytułowa szablonu nie są nadpisywane (`md-to-docx`)**: `--title-page` z `--reference-doc` usuwał stronę

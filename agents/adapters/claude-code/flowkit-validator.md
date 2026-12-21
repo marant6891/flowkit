@@ -17,7 +17,7 @@ hooks:
       onFailure: block
 ---
 
-<!-- FlowKit 1.11.2 · Plik generowany przez scripts/build_agents.py ze źródła agents/flowkit-validator_agent.md. Nie edytuj ręcznie. -->
+<!-- FlowKit 1.11.3 · Plik generowany przez scripts/build_agents.py ze źródła agents/flowkit-validator_agent.md. Nie edytuj ręcznie. -->
 
 ## Claude Code tool names
 

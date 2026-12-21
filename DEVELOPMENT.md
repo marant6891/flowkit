@@ -17,14 +17,14 @@ feat/* · fix/* · docs/* ──PR──► develop ──(testy w instalacji)�
 ```
 
 - Duże zmiany (runtime, hook, executor, nowi agenci i skille) zawsze przechodzą przez `develop`.
-- Drobna poprawka dokumentacji może iść prosto do `main`; potem scal `main` do `develop`, żeby gałęzie się nie rozjechały.
-- Pilna poprawka wydania (`hotfix/*`) wychodzi z `main`, wraca PR do `main`, a następnie `main` scalasz do `develop`.
+- Poprawki dokumentacji również kieruj przez PR do `develop`.
+- Pilna poprawka wydania (`hotfix/*`) wychodzi z `main` i wraca przez PR do `main`. Następnie otwórz PR synchronizujący zmiany z `develop`.
 
 ### 1.2 Cykl życia zmiany (Feature Branch Workflow)
 1. **Aktualizacja gałęzi bazowej (`develop`):**
    ```bash
    git checkout develop
-   git pull origin develop
+   git pull --ff-only origin develop
    ```
 2. **Utworzenie osobnej gałęzi funkcyjnej:**
    Nazwa gałęzi powinna jednoznacznie wskazywać charakter zmiany:
@@ -39,6 +39,8 @@ feat/* · fix/* · docs/* ──PR──► develop ──(testy w instalacji)�
    Przed commitem zawsze uruchom walidator:
    ```bash
    python scripts/validate_skills.py
+   python scripts/validate_docs.py
+   python scripts/build_agents.py --check
    ```
 4. **Wypchnięcie gałęzi i otwarcie Pull Requesta:**
    ```bash
@@ -47,7 +49,9 @@ feat/* · fix/* · docs/* ──PR──► develop ──(testy w instalacji)�
    Otwórz PR do `develop` (`gh pr create --base develop`) i wypełnij checklistę w formularzu Pull Requesta.
 5. **Weryfikacja CI i Merge:**
    - Merge jest dozwolony wyłącznie wtedy, gdy automatyczny pipeline CI (`Validate Skills`) zakończył się sukcesem (zielony znacznik).
-   - Rekomendowana metoda łączenia: **Squash and merge** (utrzymuje czystą, jednowierszową historię w `main`).
+   - Zalecamy **Squash and merge**. Przed scaleniem sprawdź wynik `validate` dla ostatniego commita PR.
+   - Po scaleniu sprawdź w GitHub Actions przebieg `Validate Skills` dla zdarzenia `push` i commita na gałęzi docelowej.
+     Użyj `gh run list --branch develop --event push --workflow validate-skills.yml --commit SHA` z pełnym SHA po scaleniu.
 6. **Usunięcie gałęzi funkcyjnej** po udanym merge.
 7. **Testy na `develop` przed wydaniem** (patrz 1.4), potem PR wydania `develop` → `main`.
 

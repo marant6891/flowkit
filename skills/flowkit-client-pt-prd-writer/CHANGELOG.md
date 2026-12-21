@@ -6,6 +6,7 @@
 
 ## 3.21 (develop)
 
+- UPDATE porównuje kopię z wersją bazową i planem. Kontrola jakości zgłasza INCOMPLETE przy niepełnej weryfikacji.
 - Historia decyzji, jawne propozycje i wyłączenie nierozstrzygniętych kwestii z akceptacji.
 
 ## 3.20 (18.12.2026)

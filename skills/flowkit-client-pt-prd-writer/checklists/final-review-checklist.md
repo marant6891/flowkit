@@ -26,7 +26,7 @@
 - [ ] Każde FR ma ID, kryterium akceptacji, źródło i status.
 - [ ] Każda US ma kryteria akceptacji w formacie Given-When-Then (Gherkin), ze słowami kluczowymi po polsku: Mając, gdy, wtedy.
 - [ ] Zdefiniowano listę kryteriów Definition of Done (DoD) dla zmiany.
-- [ ] Każde FR ma co najmniej jeden test.
+- [ ] Każde FR ma co najmniej jeden test. Dla każdego FR, NFR i Z sprawdzono warunki, czynność i oczekiwany wynik według [oceny semantycznej](../references/review-client.md#ocena-semantyczna).
 - [ ] Integracje i zmiany danych (jeśli są) mają opis, obsługę błędów / migrację lub OPEN.
 - [ ] Ryzyka mają działanie łagodzące i właściciela (lub DO POTWIERDZENIA).
 
@@ -35,7 +35,7 @@
 - [ ] Tabele, tekst, macierz śledzenia i diagram są ze sobą zgodne.
 - [ ] Brak sprzecznych wymagań; sprzeczności w źródłach są w OPEN.
 - [ ] Każde OPEN i ASSUMPTION z treści występuje w sekcji końcowej.
-- [ ] `check_pt_quality.py` nie zgłasza `FAIL`; każde `WARN` poprawiono albo uzasadniono w odpowiedzi. W istniejącym dokumencie numeracja i układ tabel klienta zostają bez zmian.
+- [ ] `check_pt_quality.py` nie zgłasza `FAIL`. Przy `INCOMPLETE` zapisano wynik [kontroli ręcznej](../references/source-check.md#interpretacja-wyniku). Każde `WARN` poprawiono albo uzasadniono w odpowiedzi. W istniejącym dokumencie numeracja i układ tabel klienta zostają bez zmian.
 - [ ] Statusy, priorytety i wymagalność w tabelach mają polskie nazwy (sprawdza je też `check_pt_quality.py`).
 - [ ] Każdy proces, przepływ, integracja i relacja między systemami ma w planie decyzję „Diagram” albo „Bez diagramu” z powodem.
 - [ ] Diagramy (jeśli są) przeszły `diagram-quality-checklist.md`.
@@ -71,7 +71,7 @@
 - [ ] Rozdział „Założenia realizacji” przed kwestiami ma klauzulę, że akceptacja dokumentu w całości zatwierdza założenia. Każda kwestia K-NN ma założenie Z-NN (zdanie oznajmujące) albo wpis „Nie wpływa na realizację”. Założenia są konkretne, spójne z wymaganiami, scenariuszami i testami, a razem dają działającą całość (wyjątki: rezygnacja użytkownika, brak bezpiecznego wariantu lub konflikt). Sprawdź wyłączenie wszystkich K bez Z i stan każdej propozycji w rejestrze.
 - [ ] `check_pt_quality.py` uruchomiono z `--register`; każdy element dokumentu ma wpis w rejestrze.
 - [ ] Rejestr pochodzenia z mapowaniem K-NN ↔ OPEN-NNN i Z-NN ↔ ASSUMPTION-NNN oddano poza dokumentem.
-- [ ] `check_client_version.py --mode client` zwraca `PASS`.
+- [ ] `check_client_version.py --mode client` zwraca `PASS`. Przy kwestiach bez założeń użyto `--no-assumptions`, a przy własnej nazwie sekcji `--questions-heading`.
 
 ## F. Tryb „Dokument końcowy bez dopisków” (tylko gdy użytkownik o niego poprosił)
 - [ ] Użytkownik wprost poprosił o wersję bez dopisków; tryb nie został włączony domyślnie.

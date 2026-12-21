@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-solution-docs-writer
-version: "1.5"
+version: "1.6"
 tags: [documentation, user-guide, help, manual, admin-guide, technical-docs, client, docx, code]
 description: >
   Tworzy dokumentację gotowego rozwiązania na podstawie jego kodu źródłowego:
@@ -274,6 +274,7 @@ python "<runtime>/flowkit_exec.py" --role <rola> -- md-to-docx output/pomoc.md o
 `--reference-doc` zachowuje stronę tytułową i style, a usuwa przykładowe rozdziały szablonu. **Bez szablonu**
 konwertuj z `--title-page` (strona tytułowa z tytułu i metryczki, spis treści). Przy aktualizacji istniejącego
 dokumentu `.docx` podaj go jako `--reference-doc`. Dokument bez strony tytułowej oddajesz tylko na prośbę.
+Nagłówka i stopki szablonu nie zastępuj własnymi, zmieniaj tylko ich pola przez `--set`.
 Wartości metryczki (`--set`) tylko ze źródeł lub od użytkownika.
 Zrzuty ekranu wstawiaj jako obrazy Markdown z podpisem (styl `Caption`/`Legenda` szablonu). Kod wyjścia `3`
 (brak silnika DOCX) oznacza oddanie Markdown z instrukcją instalacji; kod `4` oznacza, że kontrola struktury

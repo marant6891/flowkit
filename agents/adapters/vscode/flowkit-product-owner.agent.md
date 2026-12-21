@@ -7,7 +7,7 @@ tools:
 - search
 ---
 
-<!-- FlowKit 1.11.2 · Plik generowany przez scripts/build_agents.py ze źródła agents/flowkit-product-owner_agent.md. Nie edytuj ręcznie. -->
+<!-- FlowKit 1.11.3 · Plik generowany przez scripts/build_agents.py ze źródła agents/flowkit-product-owner_agent.md. Nie edytuj ręcznie. -->
 
 ## Questions for the user
 

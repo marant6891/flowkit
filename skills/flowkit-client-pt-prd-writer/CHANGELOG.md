@@ -1,5 +1,9 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.23 (21.12.2026)
+
+- **Strona tytułowa, nagłówek i stopka szablonu zostają bez zmian:** `--title-page` ich nie zastępuje. W szablonie z kilkoma sekcjami obowiązuje stopka pierwszego rozdziału, a nie ostatniego załącznika.
+
 ## 3.22 (21.12.2026)
 
 - REVIEW CLIENT, ocena powiązań, komentarze Word i obsługa starszych rejestrów źródeł.

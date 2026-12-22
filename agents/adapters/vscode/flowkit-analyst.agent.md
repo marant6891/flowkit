@@ -10,7 +10,7 @@ argument-hint: 'Zadanie analityczne. Np: ''analiza wpływu zmiany'', ''backlog z
 user-invocable: false
 ---
 
-<!-- FlowKit 1.11.3 · Plik generowany przez scripts/build_agents.py ze źródła agents/flowkit-analyst_agent.md. Nie edytuj ręcznie. -->
+<!-- FlowKit 1.11.4 · Plik generowany przez scripts/build_agents.py ze źródła agents/flowkit-analyst_agent.md. Nie edytuj ręcznie. -->
 
 ## Questions for the user
 

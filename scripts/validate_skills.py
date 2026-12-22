@@ -13,6 +13,8 @@ VERSION = re.compile(r"^\d+\.\d+$")
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 EXTERNAL = ("http://", "https://", "mailto:", "#")
 MAX_SKILL_LINES = 500
+# Limit specyfikacji Agent Skills: GitHub Copilot odrzuca skill z dłuższym opisem i nie pokazuje go na liście.
+MAX_DESCRIPTION_CHARS = 1024
 TOC_MIN_LINES = 100
 TOC_WITHIN = 15
 TOC = re.compile(r"(?i)spis treści|table of contents")
@@ -66,6 +68,9 @@ def check_skill(skill_path: Path, readme: str) -> None:
         err(f"'name' in frontmatter ('{meta['name']}') does not match directory name")
     if not meta.get("description"):
         err("Missing 'description' in frontmatter")
+    elif len(str(meta["description"])) > MAX_DESCRIPTION_CHARS:
+        err(f"'description' has {len(str(meta['description']))} characters (max {MAX_DESCRIPTION_CHARS}); "
+            "GitHub Copilot rejects the skill")
     version = meta.get("version")
     if version is None:
         err("Missing 'version' in frontmatter (e.g. version: \"1.0\")")

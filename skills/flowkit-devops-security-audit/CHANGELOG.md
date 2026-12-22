@@ -1,5 +1,9 @@
 # Historia zmian skilla flowkit-devops-security-audit
 
+## 1.2 (22.12.2026)
+
+- Opis skilla skrócony poniżej 1024 znaków. Dłuższy opis powodował, że GitHub Copilot odrzucał skill i nie było go na liście.
+
 ## 1.1 (17.12.2026)
 
 - Etap 3a: przegląd konfiguracji agentów AI w audytowanym repozytorium (`scripts/agent_config_check.py`, tylko

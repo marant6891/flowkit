@@ -6,6 +6,14 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Naprawiono
+
+- **Brakujące skille w GitHub Copilot**: `flowkit-client-pt-prd-writer` (3.24) i `flowkit-devops-security-audit` (1.2) miały
+  opisy dłuższe niż 1024 znaki, więc Copilot je odrzucał i nie było ich na liście. Opisy są krótsze, a `validate_skills.py`
+  zgłasza przekroczenie limitu jako błąd.
+- **`doctor` nie zgłasza aktualnego orkiestratora jako starszego**: znacznik wersji był szukany tylko w pierwszych 2000 znaków
+  pliku, a w agencie VS Code leży dalej.
+
 ## [1.11.3] — 2026-12-21
 
 ### Naprawiono

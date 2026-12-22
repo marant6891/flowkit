@@ -6,6 +6,8 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [1.11.4] — 2026-12-22
+
 ### Naprawiono
 
 - **Brakujące skille w GitHub Copilot**: `flowkit-client-pt-prd-writer` (3.24) i `flowkit-devops-security-audit` (1.2) miały

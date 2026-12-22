@@ -11,7 +11,7 @@ Zasady, na których opiera się całe rozwiązanie:
 - **Praca lokalna i kontrolowana.** Agenci uruchamiają polecenia przez lokalny executor zgodnie z uprawnieniami roli. Niektóre operacje, np. publikacja PR, korzystają z sieci.
 - **Decyzje ryzykowne należą do człowieka.** Wdrożenia, usuwanie, commit, push i publikacja zawsze czekają na zgodę.
 
-Wersja: **1.11.3** · Licencja: [MIT](LICENSE) · Historia zmian: [CHANGELOG.md](CHANGELOG.md)
+Wersja: **1.11.4** · Licencja: [MIT](LICENSE) · Historia zmian: [CHANGELOG.md](CHANGELOG.md)
 
 ---
 

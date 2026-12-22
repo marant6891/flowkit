@@ -272,7 +272,7 @@ def check_agents() -> list[Check]:
         for agent in sorted(directory.glob("flowkit-*.md")):
             found += 1
             text = agent.read_text(encoding="utf-8", errors="replace")
-            marker = AGENT_MARKER.search(text[:2000])
+            marker = AGENT_MARKER.search(text)
             version = marker.group(1) if marker else "starsza niż 1.8.0"
             if version != fx.VERSION:
                 stale.append(f"{agent.name} ({version})")

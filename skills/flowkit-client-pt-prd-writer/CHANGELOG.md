@@ -1,5 +1,9 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.24 (22.12.2026)
+
+- Opis skilla skrócony poniżej 1024 znaków. Dłuższy opis powodował, że GitHub Copilot odrzucał skill i nie było go na liście.
+
 ## 3.23 (21.12.2026)
 
 - **Strona tytułowa, nagłówek i stopka szablonu zostają bez zmian:** `--title-page` ich nie zastępuje. W szablonie z kilkoma sekcjami obowiązuje stopka pierwszego rozdziału, a nie ostatniego załącznika.

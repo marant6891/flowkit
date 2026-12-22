@@ -374,6 +374,13 @@ class TestInstalledAgents(TempHome):
         self.assertEqual(error.status, doctor.ERROR)
         self.assertIn("-AgentName all" if os.name == "nt" else "agent all", error.fix)
 
+    def test_current_generated_agents_are_not_reported_as_stale(self):
+        for platform in ("claude", "vscode"):
+            directory = build_agents.target("flowkit-orchestrator", platform).parent
+            with mock.patch.object(doctor, "agent_dirs", return_value=[directory]), self.home():
+                checks = doctor.check_agents()
+            self.assertEqual([c.detail for c in checks if c.name == "Agenci" and c.status == doctor.WARN], [], platform)
+
     def test_stale_vscode_agents_hint_names_the_agent_directory(self):
         agents = self.dir / "projekt" / ".github" / "agents"
         agents.mkdir(parents=True)

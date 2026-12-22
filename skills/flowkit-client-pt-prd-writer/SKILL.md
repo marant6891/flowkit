@@ -1,24 +1,20 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.23"
+version: "3.24"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
-  Tworzy i aktualizuje dokumentację PT/PRD (projekt techniczny, specyfikacja
-  zmiany, analiza przedwdrożeniowa) dla klienta końcowego, opisującą rzeczywiste
-  zmiany w aplikacji wyłącznie na podstawie dostarczonych materiałów, bez
-  dopisywania treści. Pracuje na szablonie dokumentu użytkownika (.docx, .dotx,
-  .md), a gdy go brak, na szablonie zapasowym. Użyj, gdy użytkownik prosi o
-  dokument PT, PRD, specyfikację lub dokumentację zmiany, change request,
-  analizę wpływu lub dokumentację rozwoju aplikacji dla klienta. Domyślnie
-  oddaje wersję dla klienta (czysta treść bez oznaczeń źródeł, wątpliwości
-  zebrane w sekcji na końcu dokumentu), a na życzenie dokument końcowy bez
-  dopisków dokładnie w udostępnionym szablonie albo wersję roboczą dla zespołu.
-  Ocenia procesy, przepływy, integracje i relacje między systemami lub
-  komponentami, a gdy poprawia to zrozumienie, dodaje do dokumentu diagramy
-  oparte wyłącznie na źródłach. Użyj także do poprawy makiety (mockupu) lub
-  diagramu z takiego dokumentu: zmienia model YAML i generuje rysunek od nowa.
-  Użyj do audytu PT/PRD pod klienta (REVIEW CLIENT) i gdy dokument wraca z recenzji z komentarzami: ocenia każdy i
-  przygotowuje poprawkę albo wyjaśnienie w pliku Word.
+  Tworzy i aktualizuje dokumentację PT/PRD (projekt techniczny, specyfikacja zmiany,
+  analiza przedwdrożeniowa) dla klienta końcowego, wyłącznie na podstawie dostarczonych
+  materiałów, bez dopisywania treści. Pracuje na szablonie użytkownika (.docx, .dotx,
+  .md), a gdy go brak, na szablonie zapasowym. Użyj, gdy użytkownik prosi o dokument PT,
+  PRD, specyfikację lub dokumentację zmiany, change request, analizę wpływu lub
+  dokumentację rozwoju aplikacji dla klienta. Domyślnie oddaje wersję dla klienta (bez
+  oznaczeń źródeł, wątpliwości w sekcji na końcu), a na życzenie dokument końcowy bez
+  dopisków albo wersję roboczą dla zespołu. Gdy poprawia to zrozumienie, dodaje diagramy
+  procesów, przepływów i integracji oparte na źródłach. Użyj także do poprawy makiety
+  (mockupu) lub diagramu z takiego dokumentu, do audytu PT/PRD pod klienta (REVIEW
+  CLIENT) i gdy dokument wraca z recenzji z komentarzami: ocenia każdy i przygotowuje
+  poprawkę albo wyjaśnienie w pliku Word.
 ---
 
 # Cel

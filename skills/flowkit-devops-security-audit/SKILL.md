@@ -1,22 +1,21 @@
 ---
 name: flowkit-devops-security-audit
-version: "1.1"
+version: "1.2"
 argument-hint: "<ścieżka repozytorium> [katalog raportu]"
 tags: [security, audit, dependencies, vulnerabilities, cve, eol, sbom, devops, supply-chain]
 description: >
   Szybki audyt bezpieczeństwa wskazanego repozytorium: zestawienie wersji (języki,
   środowiska, menedżery pakietów, zależności bezpośrednie i przechodnie z plików lock,
-  obrazy bazowe Dockerfile, akcje i wersje w GitHub Actions, Terraform i Helm,
-  konfiguracja agentów AI: Claude Code, MCP, CLAUDE.md),
-  sprawdzenie zainstalowanych narzędzi i ich wsparcia (EOL), podatności bibliotek
-  bezpośrednich i przechodnich według bazy OSV.dev (bez instalowania narzędzi) oraz
-  z lokalnych narzędzi tylko do odczytu (npm audit, pip-audit, dotnet list package
-  --vulnerable, osv-scanner, trivy fs), a także lista napraw z priorytetem, wersją
-  docelową i ryzykiem łamiących zmian. Oddaje prosty raport Markdown i jego czytelną
-  wersję HTML. Nie zgaduje CVE z pamięci i niczego nie instaluje bez zgody. Użyj, gdy użytkownik prosi o szybki audyt, audyt
-  bezpieczeństwa, przegląd zależności, podatności, CVE, przestarzałe wersje, EOL
-  albo „co trzeba zaktualizować” w repozytorium. Nie służy do testów penetracyjnych
-  działającej aplikacji ani do przeglądu niezawodności (SRE).
+  obrazy bazowe Dockerfile, GitHub Actions, Terraform i Helm, konfiguracja agentów AI:
+  Claude Code, MCP, CLAUDE.md), wsparcie zainstalowanych narzędzi (EOL), podatności
+  bibliotek bezpośrednich i przechodnich według bazy OSV.dev (bez instalowania narzędzi) oraz z lokalnych narzędzi
+  tylko do odczytu (npm audit, pip-audit, dotnet, osv-scanner, trivy fs), a także lista
+  napraw z priorytetem, wersją docelową i ryzykiem łamiących zmian. Oddaje raport
+  Markdown i HTML. Nie zgaduje CVE z pamięci i niczego nie instaluje bez zgody. Użyj,
+  gdy użytkownik prosi o szybki audyt, audyt bezpieczeństwa, przegląd zależności,
+  podatności, CVE, przestarzałe wersje, EOL albo „co trzeba zaktualizować” w
+  repozytorium. Nie służy do testów penetracyjnych działającej aplikacji ani do
+  przeglądu niezawodności (SRE).
 ---
 
 # Cel

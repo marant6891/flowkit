@@ -13,9 +13,15 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
   a oznaczenia zmian są w legendzie pod ekranem. Nowe: `textarea`, `radio`, `required`, `status: removed`.
 - **Makiety zgodne z dokumentem i aktualne**: `screen.requirements` pilnuje kompletu wymagań, generator wypisuje różnice
   między wersjami modelu, a nieaktualny SVG lub PNG nie trafi do dokumentu.
+- **Ewaluacja całej ścieżki PT/PRD**: cztery scenariusze (`tests/evals/documents.yaml`) oceniają gotowe pliki, a nie
+  treść odpowiedzi. `scripts/grade_documents.py` działa bez API, a `run_evals.py documents` uruchamia skill sam.
 
 ### Naprawiono
 
+- **Tabele w Wordzie (`md-to-docx`)**: szerokość kolumn wynika z treści, wiersz nie dzieli się między stronami,
+  a nagłówek powtarza się na następnej stronie. Wcześniej „ID” zajmowało tyle miejsca co opis.
+- Poprawka makiety ma krótką ścieżkę bez pełnej aktualizacji dokumentu, a procedura komentarzy mówi, co odpisać,
+  gdy o zakresie lub cenie musi zdecydować użytkownik.
 - Makieta na zrzucie ucinała za długie etykiety bez informacji i rysowała pole wyboru jako zwykłe pole tekstowe.
 
 ## [1.11.4] — 2026-12-22

@@ -1017,6 +1017,21 @@ def _screen_control(c: Canvas, style: dict, node: dict, x, y, w, h) -> None:
                     "container": ctype in CONTAINER_TYPES})
 
 
+def frame_sides(marks: list[tuple], pad: float, clear: float) -> list[list[float]]:
+    """Odstęp ramki od elementu (lewo, góra, prawo, dół); między sąsiednimi ramkami zostaje przerwa 'clear'."""
+    sides = [[0.0 if node.get("type") == "table-column" else pad] * 4 for node, *_ in marks]
+    for i, (_a, ax, ay, aw, ah) in enumerate(marks):
+        for j, (_b, bx, by, bw, bh) in enumerate(marks):
+            for near, far, distance, facing in (
+                    (3, 1, by - ay - ah, ax < bx + bw and bx < ax + aw),   # j pod i
+                    (2, 0, bx - ax - aw, ay < by + bh and by < ay + ah)):  # j po prawej stronie i
+                if i != j and facing and 0 <= distance < 2 * pad + clear:
+                    limit = max(0.0, (distance - clear) / 2)
+                    sides[i][near] = min(sides[i][near], limit)
+                    sides[j][far] = min(sides[j][far], limit)
+    return sides
+
+
 def layout_screen_on_image(c: Canvas, model: dict, _gap: int) -> None:
     """Makieta na zrzucie: wycinek prawdziwego ekranu i dorysowane nowe elementy w jego stylu."""
     t = c.t
@@ -1098,13 +1113,15 @@ def layout_screen_on_image(c: Canvas, model: dict, _gap: int) -> None:
     # Numer na ramce i legenda pod ekranem: opis zmiany nie zasłania sąsiednich elementów aplikacji.
     pad, dot, size = 5 * k, 10 * k, round(14 * k)
     legend_y = top + ch + extend + (14 * k if marks else 0)
+    sides = frame_sides(marks, pad, 4 * k)
     for number, (node, x, y, w, h) in enumerate(marks, 1):
         # Kolumna tabeli styka się z sąsiednią: ramka biegnie po jej krawędzi, żeby nie zasłonić danych obok.
         gap = 0 if node.get("type") == "table-column" else pad
-        c.rect(x - gap, y - gap, w + 2 * gap, h + 2 * gap, rx=_control_radius(style, 8) + gap if gap else 0, fill="none",
+        left, above, right, below = sides[number - 1]
+        c.rect(x - left, y - above, w + left + right, h + above + below, rx=_control_radius(style, 8) + gap if gap else 0, fill="none",
                stroke=t["accent"], width=round(2 * k, 1), dash=f"{6 * k:g} {4 * k:g}", layer="text")
         # Narożnik ramki, ale zawsze w całości na rysunku.
-        spot_x, spot_y = min(x + w + gap, cw - dot), max(y - (gap or dot), top + dot)
+        spot_x, spot_y = min(x + w + right, cw - dot), max(y - (above if gap else dot), top + dot)
         lines = wrap(f"{mockup_badge(node)} · {str(node['label']).rstrip(': ')}", size, cw - 4 * dot)
         for cx_, cy_ in ((spot_x, spot_y), (dot, legend_y + dot)):
             c.raw(f'<circle cx="{cx_:g}" cy="{cy_:g}" r="{dot:g}" fill="{t["accent"]}" stroke="#FFFFFF" '

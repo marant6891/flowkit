@@ -102,9 +102,11 @@ ekranu z pamięci ani z opisu samego wymagania. Gotową makietę poprawiasz w mo
    Uwaga o liczbie wyróżnionych elementów jest wtedy oczekiwana: uzasadnij ją jednym zdaniem w odpowiedzi.
 
 8. **Komplet wymagań.** W `screen.requirements` wypisz z dokumentu wszystkie wymagania widoczne na tym ekranie.
+   Element wskazuje jedno wymaganie. Zasady tego samego elementu (np. „tylko do odczytu”) zostają w tekście, nie na liście.
    Generator zgłosi wymaganie bez elementu i element spoza listy. Rodzaj kontrolki wynika z opisu: wybór z listy to
    `select`, tak/nie to `checkbox`, jedna z kilku opcji to `radio`, dłuższy tekst to `textarea`, pole obowiązkowe
    ma `required: true`. Gdy opis tego nie rozstrzyga, zapisz założenie albo kwestię, nie zgaduj.
+   Pole obowiązkowe tylko w pewnych przypadkach dostaje `required: true`, gdy zrzut pokazuje taki przypadek. Warunek opisz w `remarks`.
 
 ### Kolejność: najpierw makieta bazowa, potem zmiana
 
@@ -203,6 +205,7 @@ dla zrzutu w innym formacie albo na prośbę użytkownika.
 - **Brak wolnego miejsca:** `screen.insert: [{y: 206, height: 60}]` rozsuwa zrzut w wierszu `y` (piksele wycinka)
   i przesuwa resztę ekranu w dół. Wybierz wiersz w odstępie między elementami. `box` podaj wtedy we współrzędnych
   po rozsunięciu. Nie łączy się z `table-column`. `UWAGA` o zasłanianiu oznacza, że element leży na treści zrzutu.
+- **Etykieta nad polem:** `box` obejmuje etykietę i pole. Górę i wysokość weź z sąsiedniego pola razem z jego etykietą.
 - **Etykieta obok pola** (aplikacje okienkowe): `label_width` podaje szerokość etykiety z lewej strony, a `box`
   obejmuje etykietę i pole.
 - Zmiany mają numer na ramce i opis w legendzie pod ekranem (status, wymaganie, etykieta).
@@ -216,9 +219,10 @@ dla zrzutu w innym formacie albo na prośbę użytkownika.
   `[x krawędzi wstawienia, góra tabeli, szerokość nowej kolumny, wysokość tabeli]`. `head` i `row` to wysokość
   nagłówka i wiersza. Wszystko w pikselach wycinka, odczytane ze zrzutu. Komórki nowej kolumny są puste.
   `like: [x, szerokość]` wskazuje istniejącą kolumnę, z której nowa przejmuje tło, linie i gradient nagłówka.
+  Podaj wnętrze kolumny, bez pionowych linii po bokach: linia w zakresie zabarwia komórki.
   Pole `row` jest wtedy zbędne. `keep: [y, wysokość]` przepisuje z niej wiersz filtra. `grow` to wolne miejsce po prawej stronie
   tabeli: użyj go, zanim zabierzesz miejsce kolumnom. Resztę silnik wycina z pustych pasów tabeli, a tekst zwęża
-  dopiero, gdy ich nie wystarcza. Nagłówek: `align: center`, `weight: 400` lub `700`, jak w sąsiednich kolumnach.
+  dopiero, gdy ich nie wystarcza. Nagłówek: `align: center`, `weight` od `400` do `700`, jak w sąsiednich kolumnach.
   Nie rysuj kolumny przez `text-field`, `label` ani `table`: zasłoniłyby istniejące kolumny.
 - Nowe okno rysuj na przyciemnionym ekranie, z którego się otwiera (`screen.dim: true`). Elementy w nowym
   oknie lub nowej karcie nie dostają osobnych obwódek: oznaczenie kontenera wystarcza.

@@ -352,17 +352,50 @@ def split_row(line: str) -> list[str]:
     return [cell.strip().replace("\\|", "|") for cell in re.split(r"(?<!\\)\|", line)]
 
 
+def column_widths(rows: list[list[str]], total: int, char: int = 74_000) -> list[int]:
+    """Szerokości kolumn według treści: „ID” jest wąskie, opis szeroki, a najdłuższe słowo mieści się w wierszu."""
+    columns = max(len(row) for row in rows)
+    texts = [[re.sub(r"\]\([^)]*\)|[*`\[]", "", row[c]) if c < len(row) else "" for row in rows] for c in range(columns)]
+    # Zapas 3 znaków na marginesy komórki; bardzo długie słowo (adres, ścieżka) nie zabiera miejsca innym kolumnom.
+    floors = [min(max(len(word) for text in column for word in [*text.split(), ""]), 24) + 3 for column in texts]
+    wishes = [max(min(max(map(len, column)), 80) + 3, floor) for column, floor in zip(texts, floors)]
+    space = total / char
+    if sum(floors) >= space:
+        parts = [floor / sum(floors) for floor in floors]
+    else:
+        extra = [wish - floor for wish, floor in zip(wishes, floors)]
+        share = (space - sum(floors)) / (sum(extra) or 1)
+        parts = [(floor + (e * share if sum(extra) else (space - sum(floors)) / columns)) / space
+                 for floor, e in zip(floors, extra)]
+    return [int(total * part) // 635 * 635 for part in parts]  # 635 EMU = 1/20 punktu, dokładność Worda
+
+
+def row_flag(row, name: str) -> None:
+    from docx.oxml import OxmlElement
+    row._tr.get_or_add_trPr().append(OxmlElement(f"w:{name}"))
+
+
 def add_table(doc, rows: list[list[str]], table_style=None) -> None:
     columns = max(len(row) for row in rows)
     table = doc.add_table(rows=len(rows), cols=columns)
     if table_style is not None:
         table.style = table_style
+    table.autofit = False
+    for column, width in zip(table.columns, column_widths(rows, usable_width(doc))):
+        column.width = width
+        for cell in column.cells:
+            cell.width = width
+    for number, row in enumerate(table.rows):
+        row_flag(row, "cantSplit")  # wiersz w całości na jednej stronie
+        if number == 0 and len(rows) > 1:
+            row_flag(row, "tblHeader")  # nagłówek powtórzony na następnej stronie
     for r, row in enumerate(rows):
         for c in range(columns):
             cell = table.cell(r, c)
             cell.paragraphs[0].text = ""
             add_inline(cell.paragraphs[0], row[c] if c < len(row) else "")
             if r == 0:
+                cell.paragraphs[0].paragraph_format.keep_with_next = len(rows) > 1
                 for run in cell.paragraphs[0].runs:
                     run.bold = True
 

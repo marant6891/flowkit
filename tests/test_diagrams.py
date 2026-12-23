@@ -550,6 +550,13 @@ class TestMockupFidelity(unittest.TestCase):
         self.assertEqual(gen.generate(path, out, "final", None, changes), [])
         self.assertEqual(changes, ["ZMIANA nodes.numer.label: 'Numer zamówienia' -> 'Numer dostawy'", "ZMIANA nodes.b: dodano"])
 
+    def test_frames_of_neighbouring_changes_do_not_touch(self):
+        field, note = {"type": "text-field"}, {"type": "label"}
+        sides = gen.frame_sides([(field, 465, 206, 380, 55), (note, 465, 271, 380, 20)], 5, 4)
+        self.assertEqual(sides, [[5, 5, 5, 3], [5, 3, 5, 5]])  # między ramkami zostają 4 px
+        apart = gen.frame_sides([(field, 0, 0, 100, 50), (note, 0, 80, 100, 20)], 5, 4)
+        self.assertEqual(apart, [[5] * 4, [5] * 4])
+
     def test_old_name_left_in_descriptions_is_reported(self):
         old = self.model(self.element(label="Kwota (PLN)"))
         old["alt"] = "Tabela z kolumną Kwota (PLN)."

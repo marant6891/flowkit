@@ -27,7 +27,8 @@ python "<SKILL_DIR>/scripts/validate_diagram.py" output/diagrams/D-*.yaml --docu
 python "<SKILL_DIR>/scripts/insert_diagrams.py" output/dokument.docx --diagrams output/diagrams --output output/dokument.docx
 ```
 
-W trybie „Dokument końcowy bez dopisków” dodaj `--mode final` w krokach 1, 3 i 4.
+W wersji dla klienta i w dokumencie końcowym dodaj `--mode final` w krokach 1, 3 i 4. Bez tego pod rysunkiem zostają
+oznaczenia `SRC-NNN`.
 
 ## Model
 
@@ -108,6 +109,12 @@ poprawkach zgłoś problem użytkownikowi i nie osadzaj grafiki.
 
 ## Poprawka makiety lub diagramu
 
+**To jest krótka ścieżka.** Gdy prośba dotyczy tylko rysunku i jego nazw w tekście, wystarczą kroki poniżej.
+Pomiń pytania z Etapów 0-4, plan i raport zmian, plik `plan.json` i rejestr pochodzenia. Dokument zapisz tam, gdzie
+wskazał użytkownik. Gdy ma to być ten sam plik, zostaw obok kopię poprzedniej wersji `<nazwa>-przed.<rozszerzenie>`.
+Braki dokumentu sprzed poprawki (np. `FAIL` z `check_pt_quality.py`) tylko wymień w odpowiedzi. Pełną
+[aktualizację](./document-update.md) wykonaj, gdy zmienia się też wymaganie, zakres lub sposób działania.
+
 PNG, SVG i HTML są wynikiem generowania. Źródłem rysunku jest model YAML. Gdy użytkownik prosi o poprawkę
 makiety („popraw mockup”, „przesuń przycisk”, „zmień etykietę”), także gdy wkleja sam obraz:
 
@@ -126,7 +133,8 @@ makiety („popraw mockup”, „przesuń przycisk”, „zmień etykietę”), 
    Generuj do tego samego folderu co poprzednio: generator porówna model z poprzednią kopią i wypisze linie `ZMIANA`.
    Zmianę, o którą nikt nie prosił, cofnij w modelu. `UWAGA` o poprzedniej nazwie wskazuje opis do poprawienia.
    Gdy dokumentu nie ma, pomiń osadzanie i `--document` i powiedz, że zgodności z dokumentem nie sprawdzono.
-   Gdy dokument jest, popraw nazwę także w treści wymagania.
+   Gdy dokument jest, popraw nazwę wszędzie, gdzie oznacza ten element: w wymaganiach, kryteriach i testach.
+   Ogólne użycie pojęcia i tytuł dokumentu zostaw, chyba że użytkownik prosi inaczej.
 4. **Obejrzyj nowy PNG**, sprawdź, czy widać poprawkę, i podaj w odpowiedzi zmienione pola modelu. Kontrola i osadzanie
    odrzucą SVG lub PNG starszy niż model.
 

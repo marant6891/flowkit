@@ -3,10 +3,14 @@
 Użycie:
   python scripts/run_evals.py triggers [--skill NAZWA] [--model sonnet] [--dry-run]
   python scripts/run_evals.py cases [--case ID] [--model sonnet] [--baseline] [--dry-run]
-  Limity czasu: --timeout SEKUNDY (jeden scenariusz, domyślnie 600), --total-timeout SEKUNDY (cała sesja, 3600)
+  python scripts/run_evals.py documents [--case ID] [--model sonnet] [--dry-run]
+  Limity czasu: --timeout SEKUNDY (jeden scenariusz, domyślnie 600, documents 1800), --total-timeout SEKUNDY (cała sesja, 3600)
 
 Tryb --baseline uruchamia scenariusz bez wtyczki FlowKit, aby porównać jakość i zużycie tokenów.
 Skrypt używa modelu skonfigurowanego w Claude Code i nie korzysta z serwerów MCP.
+
+Zestaw documents przechodzi całą ścieżkę PT/PRD: skill zapisuje pliki w katalogu tymczasowym, ocenia je
+scripts/grade_documents.py, a kopia trafia do wyników. Tylko ten zestaw pozwala Claude Code zapisywać pliki i uruchamiać skrypty Pythona.
 
 Statusy scenariusza: PASS, FAIL (błąd jakości odpowiedzi), TIMEOUT i ERROR (błąd infrastruktury),
 SKIPPED (przekroczony limit sesji). Wyniki są zapisywane po każdym scenariuszu, więc przerwanie
@@ -30,6 +34,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import grade_documents  # noqa: E402
 from grade_eval import grade, load_cases  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,6 +43,8 @@ RESULTS = EVALS / "results"
 EMPTY_MCP = '{"mcpServers":{}}'
 DEFAULT_TIMEOUT = 600
 DEFAULT_TOTAL_TIMEOUT = 3600
+DOCUMENT_TIMEOUT = 1800
+DOCUMENT_TOOLS = ["Read", "Grep", "Glob", "Write", "Edit", "Skill", "Bash(python:*)"]
 INFRASTRUCTURE = ("TIMEOUT", "ERROR", "SKIPPED")
 
 
@@ -65,6 +72,13 @@ def command(prompt: str, model: str, baseline: bool = False) -> list[str]:
     argv = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose", "--model", model,
             "--strict-mcp-config", "--mcp-config", EMPTY_MCP, "--permission-mode", "plan"]
     return argv if baseline else [*argv, "--plugin-dir", str(ROOT)]
+
+
+def document_command(prompt: str, model: str) -> list[str]:
+    """Jak command, ale z zapisem plików: wynikiem scenariusza jest dokument, a nie odpowiedź."""
+    argv = command(prompt, model)
+    argv[argv.index("--permission-mode") + 1] = "acceptEdits"
+    return [*argv, "--allowedTools", ",".join(DOCUMENT_TOOLS)]
 
 
 def kill_tree(process: subprocess.Popen) -> None:
@@ -105,7 +119,11 @@ def execute(prompt: str, model: str, baseline: bool, dry_run: bool, timeout: flo
         print(" ".join(argv[:2]), repr(prompt[:70]))
         return {**parse_events([]), "status": "OK", "error": ""}
     with tempfile.TemporaryDirectory() as workspace:
-        status, stdout, error = run_process(argv, workspace, timeout)
+        return run_claude(argv, workspace, timeout)
+
+
+def run_claude(argv: list[str], workspace: str, timeout: float) -> dict:
+    status, stdout, error = run_process(argv, workspace, timeout)
     outcome = parse_events(stdout.splitlines())
     if outcome["api_error"]:
         # Błąd API (np. brak środków, limit) to problem infrastruktury, nie jakości odpowiedzi.
@@ -137,9 +155,47 @@ def case_items(args) -> list[dict]:
     return items
 
 
+def document_items(args) -> list[dict]:
+    return [{"case": case["id"], "definition": case, "prompt": case["prompt"], "document": True}
+            for case in grade_documents.load_cases().values() if not args.case or case["id"] == args.case]
+
+
+def run_document(item: dict, args, target: Path | None, timeout: float) -> dict:
+    """Przygotowuje materiały, uruchamia skill i ocenia pliki. Katalog scenariusza zostaje do obejrzenia."""
+    case, started = item["definition"], time.monotonic()
+    row = {"case": case["id"], "usage": {"input_tokens": 0, "output_tokens": 0}}
+    if args.dry_run or target is None:
+        print("claude -p", repr(case["prompt"][:70]))
+        return {**row, "status": "PASS"}
+    kept = target.with_suffix("") / case["id"]
+    # Poza repozytorium: skill nie widzi kodu FlowKit jako projektu użytkownika i nie zapisuje w nim plików.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as parent:
+        workspace = Path(parent) / "projekt"
+        try:
+            return grade_workspace(item, args, timeout, workspace, {**row, "workspace": str(kept)}, started)
+        finally:
+            if workspace.is_dir():
+                shutil.copytree(workspace, kept, dirs_exist_ok=True)
+
+
+def grade_workspace(item: dict, args, timeout: float, workspace: Path, row: dict, started: float) -> dict:
+    case = item["definition"]
+    try:
+        grade_documents.prepare(case, workspace)
+        outcome = run_claude(document_command(case["prompt"], args.model), str(workspace), timeout)
+        row.update(usage=outcome["usage"], seconds=round(time.monotonic() - started),
+                   skill_used="flowkit-client-pt-prd-writer" in outcome["skills"], review=case.get("review", []))
+        if outcome["status"] != "OK":
+            return {**row, "status": outcome["status"], "error": outcome["error"]}
+        problems = grade_documents.grade(case, workspace)
+    except (grade_documents.MissingTool, ImportError, OSError, ValueError) as error:
+        return {**row, "status": "ERROR", "error": f"przygotowanie lub ocena: {error}"}
+    return {**row, "problems": problems, "status": "FAIL" if problems else "PASS"}
+
+
 def evaluate(item: dict, outcome: dict) -> dict:
     """Ocena jakości tylko dla scenariuszy, które się zakończyły; błąd infrastruktury nie jest FAIL."""
-    row = {k: v for k, v in item.items() if k not in ("definition", "prompt")}
+    row = {k: v for k, v in item.items() if k not in ("definition", "prompt", "document")}
     if "skill" in item:
         row["prompt"] = item["prompt"]
     row["usage"] = outcome["usage"]
@@ -160,6 +216,8 @@ def run_all(items: list[dict], args, target: Path | None) -> list[dict]:
         if remaining <= 0:
             rows.append({**evaluate(item, {"status": "SKIPPED", "error": "przekroczono limit sesji",
                                            "usage": {"input_tokens": 0, "output_tokens": 0}})})
+        elif item.get("document"):
+            rows.append(run_document(item, args, target, min(args.timeout, remaining)))
         else:
             outcome = execute(item["prompt"], args.model, item.get("baseline", False), args.dry_run,
                               min(args.timeout, remaining))
@@ -180,22 +238,30 @@ def summary(rows: list[dict]) -> tuple[str, int]:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("suite", choices=("triggers", "cases"))
+    parser.add_argument("suite", choices=("triggers", "cases", "documents"))
     parser.add_argument("--skill")
     parser.add_argument("--case")
     parser.add_argument("--model", default="sonnet")
     parser.add_argument("--baseline", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT)
+    parser.add_argument("--timeout", type=float)
     parser.add_argument("--total-timeout", type=float, default=DEFAULT_TOTAL_TIMEOUT)
     args = parser.parse_args()
+    if args.timeout is None:
+        args.timeout = DOCUMENT_TIMEOUT if args.suite == "documents" else DEFAULT_TIMEOUT
+    if args.suite == "documents" and args.baseline:
+        parser.error("--baseline dotyczy tylko zestawu cases")
     if args.timeout <= 0 or args.total_timeout <= 0:
         parser.error("limity czasu muszą być dodatnie")
     if not args.dry_run and shutil.which("claude") is None:
         print("BRAK NARZĘDZIA: claude")
         return 3
-    items = trigger_items(args) if args.suite == "triggers" else case_items(args)
+    items = {"triggers": trigger_items, "cases": case_items, "documents": document_items}[args.suite](args)
+    if not items:
+        parser.error("brak scenariusza o podanej nazwie")
     target = None
     if not args.dry_run:
         RESULTS.mkdir(parents=True, exist_ok=True)
@@ -209,6 +275,8 @@ def main() -> int:
     for row in rows:
         if row["status"] in INFRASTRUCTURE:
             print(f"{row['status']}: {row.get('case') or row.get('skill')} — {row.get('error')}")
+        for problem in row.get("problems") or [] if args.suite == "documents" else []:
+            print(f"FAIL: {row['case']} — {problem}")
     print(f"{text} Wynik: {target}")
     return code
 

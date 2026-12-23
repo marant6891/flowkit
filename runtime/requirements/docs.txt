@@ -1,5 +1,7 @@
-# Biblioteki FlowKit do dokumentów: zapis i kontrola DOCX (md-to-docx), diagramy skilla PT/PRD, odczyt PDF.
+# Biblioteki FlowKit do dokumentów: zapis i kontrola DOCX (md-to-docx), diagramy skilla PT/PRD, odczyt PDF,
+# odczyt wyglądu aplikacji ze zrzutu ekranu (makiety).
 # Instalacja: env-setup --flowkit docs (po zgodzie użytkownika) albo pip install -r runtime/requirements/docs.txt
 python-docx
 PyYAML
 pypdf
+Pillow

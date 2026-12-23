@@ -325,7 +325,7 @@ class TestProjectEnvironment(TempHome):
                 mock.patch.object(doctor.shutil, "which", return_value=None):
             checks = doctor.check_tools()
         names = {c.name: c for c in checks}
-        for name in ("python-docx", "PyYAML", "pypdf"):
+        for name in ("python-docx", "PyYAML", "pypdf", "Pillow"):
             self.assertEqual(names[name].status, doctor.WARN, name)
         self.assertIn("env-setup --flowkit docs", names["Biblioteki FlowKit"].fix)
 

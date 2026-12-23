@@ -1,6 +1,7 @@
 """Testy Documentation Diagrams Engine i słownika statusów skilla flowkit-client-pt-prd-writer.
 Uruchom: python -m unittest tests/test_diagrams.py
 """
+import argparse
 import importlib.util
 import re
 import shutil
@@ -21,9 +22,12 @@ import check_client_version as client  # noqa: E402
 import check_status_labels as labels  # noqa: E402
 import diagram_core as core  # noqa: E402
 import generate_diagram as gen  # noqa: E402
+import export_diagram as exp  # noqa: E402
 import insert_diagrams as ins  # noqa: E402
+import sample_screen as smp  # noqa: E402
 import validate_diagram as val  # noqa: E402
 
+HAS_PILLOW = importlib.util.find_spec("PIL") is not None
 HAS_DOCX = importlib.util.find_spec("docx") is not None
 WORKING_DOC = '# Zmiana formularza\n\n## Streszczenie\n\nZmiana dotyczy formularza zamówienia (SRC-001). Termin DO POTWIERDZENIA (OPEN-002).\n\n| ID | Wymaganie | Priorytet | Źródło |\n|---|---|---|---|\n| FR-001 | Walidacja pola e-mail | Wysoki | SRC-001, src/Orders/Form.cs:42 |\n'
 CLEAN_DOC = '# Zmiana formularza\n\n## Streszczenie\n\nZmiana dotyczy walidacji formularza zamówienia.\n\n## Wymagania\n\n| ID | Wymaganie | Priorytet |\n|---|---|---|\n| FR-001 | Walidacja pola e-mail | Wysoki |\n| FR-002 | Komunikat błędu | Do ustalenia (K-01) |\n\n## Założenia realizacji\n\nAkceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu.\n\n| Nr | Założenie | Czego dotyczy | Jak sprawdzimy przy odbiorze |\n|---|---|---|---|\n| Z-01 | Komunikat brzmi: „Podaj poprawny adres e-mail”. | K-01, FR-002 | Komunikat widoczny pod polem |\n\n## Kwestie do wyjaśnienia\n\n| Nr | Kwestia | Czego dotyczy | Potrzebna decyzja lub informacja | Kto decyduje |\n|---|---|---|---|---|\n| K-01 | Treść komunikatu | FR-002 | Brzmienie komunikatu o błędnym adresie | Do wskazania |\n'
@@ -436,6 +440,210 @@ class TestScreenMockupOnImage(unittest.TestCase):
         copy = out / f"{gen.base_name(model)}.yaml"
         self.assertIn('image: "../../../zrzut.png"', copy.read_text(encoding="utf-8"))
         self.assertEqual(core.validate_model(core.load_model(copy)), [])
+
+
+class TestMockupFidelity(unittest.TestCase):
+    """Zgodność makiety z próbką interfejsu, z dokumentem i z poprzednią wersją modelu."""
+
+    STYLE = {"page": "#EEF1F5", "card": "#FFFFFF", "card_head": "#F7F9FB", "field": "#FDFDFD", "border": "#B8C3CF",
+             "ink": "#1D2733", "muted": "#5A6877", "primary": "#1769C2", "font": "Verdana", "font_size": 13,
+             "label_size": 12, "label_weight": 400, "label_ink": "#5A6877", "radius": 4, "control_radius": 3,
+             "control_height": 32}
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        tiny_png(self.tmp / "zrzut.png", width=800, height=400)
+
+    def element(self, **changes):
+        return {"id": "numer", "label": "Numer zamówienia", "type": "text-field", "box": [100, 100, 300, 53],
+                "status": "new", "requirement": "FR-007", "placement": "described", "placement_source": "SRC-001",
+                "source": "SRC-001", **changes}
+
+    def model(self, *nodes, **screen):
+        return {"model_version": "1.0", "id": "D-01", "title": "Faktura", "type": "screen-mockup", "purpose": "Pole",
+                "caption": "Faktura", "explanation": "faktura", "alt": "Faktura", "source": {"section": "8. Ekran"},
+                "_dir": str(self.tmp), "connections": [], "nodes": list(nodes),
+                "screen": {"label": "Faktura", "source": "SRC-001", "image": "zrzut.png", "style": dict(self.STYLE), **screen}}
+
+    def svg(self, model):
+        self.assertEqual(core.validate_model(model), [])
+        canvas, issues = gen.render(model)
+        self.assertEqual(issues, [])
+        return canvas.to_svg(model)
+
+    def test_new_field_uses_sampled_size_font_and_radius(self):
+        svg = self.svg(self.model(self.element(required=True)))
+        self.assertIn("Numer zamówienia *", svg)
+        self.assertRegex(svg, r'font-size="12" font-weight="400"[^>]*fill="#5A6877"[^>]*Verdana')
+        self.assertRegex(svg, r'height="31" rx="3" fill="#FDFDFD" stroke="#B8C3CF"')
+
+    def test_checkbox_and_radio_have_a_box_not_a_field(self):
+        for kind, radius in (("checkbox", "3"), ("radio", "7.5")):
+            svg = self.svg(self.model(self.element(type=kind, box=[100, 100, 300, 20])))
+            self.assertRegex(svg, rf'width="15" height="15" rx="{radius}"')
+
+    def test_label_is_never_cut_silently(self):
+        for kind in ("button", "text-field", "checkbox"):
+            model = self.model(self.element(type=kind, label="Zapisz i wyślij do akceptacji", box=[100, 100, 90, 40]))
+            self.assertTrue(gen.render(model)[1], kind)
+
+    def test_change_is_described_in_legend_below_the_screen(self):
+        svg = self.svg(self.model(self.element()))
+        y = float(re.search(r'<text x="[^"]+" y="([^"]+)"[^>]*><tspan[^>]*>Nowe · FR-007 · Numer zamówienia', svg).group(1))
+        self.assertGreater(y, gen.SCREEN_HEAD + 400)
+
+    def test_inserted_space_moves_the_rest_of_the_screen(self):
+        model = self.model(self.element(box=[100, 210, 300, 53]), insert=[{"y": 200, "height": 60}])
+        self.assertEqual(core.screen_segments(model), [(0, 0, 200, False), (200, 200, 60, True), (200, 260, 200, False)])
+        svg = self.svg(model)
+        self.assertIn('y="308" width="800" height="200" viewBox="0 200 800 200"', svg)
+        model["screen"]["insert"] = [{"y": 900, "height": 60}]
+        self.assertIn("'insert'", " ".join(core.validate_model(model)))
+        model["screen"]["insert"] = [{"y": 20, "height": 60}]
+        model["nodes"] = [self.element(type="table-column", table=[50, 700], head=20, row=20)]
+        self.assertIn("nie łączą się", " ".join(core.validate_model(model)))
+
+    def test_removed_element_is_marked_and_needs_requirement(self):
+        node = self.element(status="removed")
+        del node["placement"], node["placement_source"]
+        self.assertIn("Usunięte · FR-007", self.svg(self.model(node)))
+        del node["requirement"]
+        self.assertIn("wymaga 'requirement'", " ".join(core.validate_model(self.model(node))))
+        sketch = deepcopy(fixture("D-08"))
+        sketch["nodes"][1].update(status="removed", requirement="FR-009")
+        self.assertIn("Usunięte · FR-009", self.svg(sketch))
+
+    def test_declared_requirements_match_elements(self):
+        self.assertEqual(core.validate_model(self.model(self.element(), requirements=["FR-007"])), [])
+        errors = " ".join(core.validate_model(self.model(self.element(), requirements=["FR-008"])))
+        self.assertIn("FR-008 z 'screen.requirements' nie ma elementu", errors)
+        self.assertIn("FR-007 jest na makiecie", errors)
+
+    def test_label_is_compared_with_description_of_its_requirement(self):
+        text = "| FR-007 | Pole na numer zamówienia |\n| FR-008 | Eksport do pliku |\n"
+        self.assertEqual(val.requirement_warnings(self.model(self.element()), text), [])
+        warning = val.requirement_warnings(self.model(self.element(requirement="FR-008")), text)
+        self.assertIn("FR-008 nie wymienia 'Numer zamówienia'", warning[0])
+
+    def test_sketch_takes_colors_of_the_application(self):
+        model = deepcopy(fixture("D-08"))
+        model["screen"]["style"] = dict(self.STYLE)
+        svg = self.svg(model)
+        for value in ("#EEF1F5", "#FDFDFD", "#B8C3CF", "Verdana"):
+            self.assertIn(value, svg)
+
+    def write(self, model):
+        import yaml
+        path = self.tmp / "D-01.yaml"
+        path.write_text(yaml.safe_dump({"diagram": {k: v for k, v in model.items() if k != "_dir"}}, allow_unicode=True),
+                        encoding="utf-8")
+        return path
+
+    def test_regeneration_reports_only_what_changed(self):
+        out, changes = self.tmp / "wynik", []
+        self.assertEqual(gen.generate(self.write(self.model(self.element())), out, "final", None, changes), [])
+        path = self.write(self.model(self.element()))
+        self.assertEqual(gen.generate(path, out, "final", None, changes), [])
+        self.assertEqual(changes, [])
+        path = self.write(self.model(self.element(label="Numer dostawy"), self.element(id="b", box=[450, 100, 300, 53])))
+        self.assertEqual(gen.generate(path, out, "final", None, changes), [])
+        self.assertEqual(changes, ["ZMIANA nodes.numer.label: 'Numer zamówienia' -> 'Numer dostawy'", "ZMIANA nodes.b: dodano"])
+
+    def test_old_name_left_in_descriptions_is_reported(self):
+        old = self.model(self.element(label="Kwota (PLN)"))
+        old["alt"] = "Tabela z kolumną Kwota (PLN)."
+        new = deepcopy(old)
+        new["nodes"][0]["label"] = "Kwota netto"
+        self.assertIn("pole 'alt' zawiera poprzednią nazwę 'Kwota (PLN)'", core.old_names(old, new)[0])
+        new["alt"] = "Tabela z kolumną Kwota netto."
+        self.assertEqual(core.old_names(old, new), [])
+        old["nodes"][0]["label"] = "Kwota"
+        self.assertEqual(core.old_names(old, new), [])  # nowa nazwa zawiera starą
+
+    def test_outdated_svg_and_png_are_reported(self):
+        out = self.tmp / "wynik"
+        path = self.write(self.model(self.element()))
+        self.assertEqual(gen.generate(path, out, "final", None), [])
+        svg = out / "D-01-screen-mockup.svg"
+        png = svg.with_suffix(".png")
+        tiny_png(png, 100, 100)
+        self.assertEqual(val.stale_files(core.load_model(path), svg), [])  # PNG bez wpisu nie jest zgłaszany
+        exp.stamp_png(png, svg)
+        self.assertEqual(core.image_size(png), (100, 100))
+        self.assertEqual(val.stale_files(core.load_model(path), svg), [])
+        path = self.write(self.model(self.element(label="Numer dostawy")))
+        self.assertIn("starszy niż model", val.stale_files(core.load_model(path), svg)[0])
+        self.assertEqual(gen.generate(path, out, "final", None), [])
+        self.assertIn("starszy niż SVG", val.stale_files(core.load_model(path), svg)[0])
+        tiny_png(self.tmp / "zrzut.png", width=800, height=401)
+        self.assertIn("starszy niż model lub zrzut", val.stale_files(core.load_model(path), svg)[0])
+
+    def column(self, **changes):
+        return self.element(id="nowa", label="Kwota", type="table-column", table=[50, 600], box=[650, 100, 80, 60], head=30,
+                            like=[550, 100], keep=[130, 15], grow=50, align="center", weight=400, **changes)
+
+    def test_label_can_stand_beside_the_field(self):
+        svg = self.svg(self.model(self.element(label="Suma kwot:", box=[100, 100, 300, 20], label_width=100)))
+        self.assertIn('<rect x="200.5" y="148.5" width="199" height="19"', svg)
+        self.assertIn("Nowe · FR-007 · Suma kwot<", svg)
+
+    def test_column_copies_look_of_existing_one_and_uses_free_space(self):
+        parts, boxes = core.table_layout([self.column()])
+        self.assertEqual(sum(p[3] for p in parts) + 80, 650)  # 600 px tabeli i 50 px wolnego miejsca
+        self.assertEqual(boxes["nowa"][0], 620)
+        svg = self.svg(self.model(self.column()))
+        self.assertIn('viewBox="550 130', svg)  # wiersz filtra przepisany z istniejącej kolumny
+        for changes, expected in (({"grow": 200}, "'grow' wychodzi"), ({"like": [600, 100]}, "'like'"),
+                                  ({"keep": [300, 20]}, "'keep'"), ({"like": None}, "'keep'")):
+            self.assertIn(expected, " ".join(core.validate_model(self.model({**self.column(), **changes}))))
+
+    def test_blank_space_is_cut_before_text_is_squeezed(self):
+        cuts = core.blank_cuts([self.column()], [(10, 46), (100, 26)])
+        self.assertEqual(sum(width for _x, width in cuts), 30)
+        parts, boxes = core.table_layout([self.column()], cuts)
+        self.assertTrue(all(source == target for _sx, source, _tx, target in parts))
+        self.assertEqual(boxes["nowa"][0] + 80, 700)
+        self.assertIsNone(core.blank_cuts([self.column()], [(10, 20)]))
+
+    @unittest.skipUnless(HAS_PILLOW, "wymaga Pillow")
+    def test_blank_runs_skip_columns_with_content(self):
+        from PIL import Image, ImageDraw
+        image = Image.new("RGB", (60, 20), "#FFFFFF")
+        ImageDraw.Draw(image).line([20, 5, 20, 10], fill="#000000")
+        self.assertEqual(core.blank_runs(image, (0, 0, 60, 20)), [(0, 20), (21, 39)])
+
+    @unittest.skipUnless(HAS_PILLOW, "wymaga Pillow")
+    def test_covering_the_screenshot_is_reported(self):
+        from PIL import Image, ImageDraw
+        image = Image.new("RGB", (800, 400), "#FFFFFF")
+        ImageDraw.Draw(image).rectangle([100, 110, 400, 140], outline="#808080", width=2)
+        image.save(self.tmp / "zrzut.png")
+        self.assertIn("zasłania", core.coverage_warnings(self.model(self.element()))[0])
+        self.assertEqual(core.coverage_warnings(self.model(self.element(box=[100, 200, 300, 53]))), [])
+        placed = self.model(self.element(box=[100, 150, 300, 53]), insert=[{"y": 145, "height": 60}])
+        self.assertEqual(core.coverage_warnings(placed), [])
+        placed["screen"]["insert"] = [{"y": 110, "height": 100}]
+        self.assertIn("przecina", core.coverage_warnings(placed)[0])
+
+    @unittest.skipUnless(HAS_PILLOW, "wymaga Pillow")
+    def test_style_is_sampled_from_the_screenshot(self):
+        from PIL import Image, ImageDraw
+        image = Image.new("RGB", (400, 200), "#EEF1F5")
+        draw = ImageDraw.Draw(image)
+        draw.rectangle([50, 50, 249, 81], fill="#FFFFFF", outline="#B8C3CF")
+        draw.rounded_rectangle([50, 100, 149, 131], 8, fill="#1769C2")
+        draw.rectangle([60, 20, 90, 28], fill="#5A6877")  # „tekst” o wysokości wersalików 9 px
+        field = smp.control(image, (50, 50, 200, 32))
+        self.assertEqual(field, {"fill": "#FFFFFF", "border": "#B8C3CF", "radius": 0, "height": 32})
+        button = smp.control(image, (50, 100, 100, 32))
+        self.assertEqual(button["fill"], "#1769C2")
+        self.assertAlmostEqual(button["radius"], 8, delta=2)
+        self.assertEqual(smp.text_look(image, "NIP", (55, 12, 50, 25)), {"ink": "#5A6877", "size": 12})
+        with self.assertRaises(ValueError):
+            smp.text_look(image, "NIP", (0, 0, 40, 10))
+        with self.assertRaises(argparse.ArgumentTypeError):
+            smp.parse_box("1,2,3")
 
 
 class TestScreenMockupFromCode(unittest.TestCase):

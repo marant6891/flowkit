@@ -501,7 +501,8 @@ VERSION_OP = re.compile(r"(===|==|!=|~=|>=|<=|>|<)\s*([^\s,;]+)")
 MARKER_CLAUSE = re.compile(r"^\s*(\w+|'[^']*'|\"[^\"]*\")\s*(===|==|!=|~=|>=|<=|>|<|not in|in)\s*(\w+|'[^']*'|\"[^\"]*\")\s*$")
 NODE_DEP_KEYS = ("dependencies", "devDependencies")
 MAX_LISTED = 8
-FLOWKIT_LIBRARIES = {"python-docx": "zapis DOCX", "pyyaml": "diagramy skilla PT/PRD", "pypdf": "odczyt PDF"}
+FLOWKIT_LIBRARIES = {"python-docx": "zapis DOCX", "pyyaml": "diagramy skilla PT/PRD", "pypdf": "odczyt PDF",
+                     "pillow": "kolory i kontrola makiet na zrzucie"}
 OPTIONAL_ENGINES = (("playwright", "SVG do PNG"), ("cairosvg", "SVG do PNG"), ("pypandoc", "Pandoc z Pythona"))
 
 

@@ -18,11 +18,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diagram_core import (  # noqa: E402
     MOCKUP_TYPES, ModelError, UNKNOWN, contrast, build_theme, load_model, marked_elements, mockup_badge, screen_image,
-    sources_of, validate_model,
+    coverage_warnings, model_digest, sources_of, validate_model,
     visible_texts,
 )
 from docx_support import open_document  # noqa: E402
-from export_diagram import open_browser  # noqa: E402
+from export_diagram import open_browser, png_is_stale  # noqa: E402
 from generate_diagram import base_name, render  # noqa: E402
 
 RENDER_CHECK = """
@@ -61,7 +61,7 @@ def document_text(path: Path) -> str:
         parts = [p.text for p in doc.paragraphs]
         for table in doc.tables:
             for row in table.rows:
-                parts += [cell.text for cell in row.cells]
+                parts.append(" | ".join(cell.text.replace("\n", " ") for cell in row.cells))
         return "\n".join(parts)
     return path.read_text(encoding="utf-8")
 
@@ -139,6 +139,35 @@ def check_against_document(model: dict, text: str, mode: str) -> list[str]:
     return errors
 
 
+REQUIREMENT_ID = re.compile(r"(?<![\w-])[A-Z]{1,6}-\d{1,4}(?!\w)")
+
+
+def requirement_text(text: str, requirement: str) -> str:
+    """Wiersze dokumentu o wymaganiu: wiersz z ID i następne, aż do kolejnego ID lub nagłówka (najwyżej 8)."""
+    lines, found = text.splitlines(), []
+    for i, line in enumerate(lines):
+        if requirement not in REQUIREMENT_ID.findall(line):
+            continue
+        found.append(line)
+        for following in lines[i + 1:i + 9]:
+            if REQUIREMENT_ID.search(following) or following.startswith("#"):
+                break
+            found.append(following)
+    return "\n".join(found)
+
+
+def requirement_warnings(model: dict, text: str) -> list[str]:
+    """Element makiety wskazuje wymaganie, którego opis w dokumencie nie mówi o tym elemencie."""
+    warnings = []
+    for node in model.get("nodes") or [] if model.get("type") in MOCKUP_TYPES else []:
+        description = requirement_text(text, str(node.get("requirement"))) if node.get("requirement") else ""
+        missing = missing_words(str(node.get("label")), set(words(description))) if description else []
+        if missing:
+            warnings.append(f"opis wymagania {node['requirement']} nie wymienia '{node['label']}' (brak: "
+                            f"{', '.join(missing)}): sprawdź ID wymagania i etykietę")
+    return warnings
+
+
 def check_theme(model: dict) -> list[str]:
     t = build_theme(model)
     errors = []
@@ -146,6 +175,18 @@ def check_theme(model: dict) -> list[str]:
                                   ("linie", t["line"], t["paper"], 3.0), ("akcent", t["accent"], t["paper"], 3.0)):
         if contrast(fg, bg) < minimum:
             errors.append(f"za niski kontrast ({name}): {contrast(fg, bg):.2f}:1, wymagane {minimum}:1")
+    return errors
+
+
+def stale_files(model: dict, svg: Path) -> list[str]:
+    """SVG lub PNG z wcześniejszej wersji modelu: w dokumencie zostałby stary rysunek."""
+    errors = []
+    stamp = re.search(r'data-model="([0-9a-f]+)"', svg.read_text(encoding="utf-8"))
+    if stamp is None or stamp.group(1) != model_digest(model):
+        errors.append(f"{svg.name} jest starszy niż model lub zrzut: uruchom generate_diagram.py")
+    png = svg.with_suffix(".png")
+    if png.exists() and png_is_stale(png, svg):
+        errors.append(f"{png.name} jest starszy niż SVG: uruchom export_diagram.py")
     return errors
 
 
@@ -162,6 +203,7 @@ def validate_one(path: Path, text: str | None, mode: str) -> tuple[dict | None, 
     errors += issues + check_theme(model)
     if text is not None:
         errors += check_against_document(model, text, mode)
+        warnings += requirement_warnings(model, text)
     nodes, conns = len(model.get("nodes") or []), len(model.get("connections") or [])
     if nodes > 12 or conns > 16:
         warnings.append(f"duża gęstość ({nodes} elementów, {conns} połączeń): rozważ podział na przegląd i szczegóły")
@@ -169,6 +211,7 @@ def validate_one(path: Path, text: str | None, mode: str) -> tuple[dict | None, 
         # Szkic: elementy jednej sekcji z tą samą zmianą (wspólna plakietka) to jedna zmiana.
         sketch = screen_image(model) is None
         changed = len({(n.get("group"), mockup_badge(n)) if sketch else n.get("id") for n in marked_elements(model)})
+        warnings += coverage_warnings(model)
         if nodes > 16:
             warnings.append(f"makieta ma {nodes} elementów: pokaż tylko fragment ekranu wokół zmiany")
         if changed > 3:
@@ -181,6 +224,8 @@ def validate_one(path: Path, text: str | None, mode: str) -> tuple[dict | None, 
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("models", nargs="+", type=Path)
     parser.add_argument("--document", type=Path)
@@ -210,12 +255,14 @@ def main() -> int:
                 svg = args.svg_dir / f"{base_name(model)}.svg"
                 if not svg.exists():
                     errors.append(f"brak pliku {svg.name}")
-                elif browser:
+                else:
+                    errors.extend(stale_files(model, svg))
+                if svg.exists() and browser:
                     page = browser.new_page()
                     page.set_content(f"<!doctype html><html><body>{svg.read_text(encoding='utf-8')}</body></html>")
                     errors.extend(sorted(set(page.evaluate(RENDER_CHECK))))
                     page.close()
-                elif not args.no_render:
+                elif svg.exists() and not args.no_render:
                     warnings.append("kontrola po wyrenderowaniu POMINIĘTA: brak przeglądarki")
             failed += bool(errors)
             print(f"{'BŁĄD' if errors else 'OK'} {path.name}")

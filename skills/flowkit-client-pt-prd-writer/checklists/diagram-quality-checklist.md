@@ -15,7 +15,9 @@
 - [ ] Niewiadome są opisane w „Uwagach do rysunku” pod grafiką i mają pozycję w „Tematach do wyjaśnienia”.
 - [ ] Każdy węzeł występuje w tekście dokumentu pod tą samą nazwą, a etykiety połączeń, grup, ról i atrybutów wynikają z dokumentu.
 - [ ] Makiety mają kolory aplikacji z kodu lub zrzutu (`screen.style`), jednakowe w całym dokumencie (`screen.style_from`), a generator nie wypisuje `UWAGA`.
-- [ ] Makieta na zrzucie: najpierw powstała makieta bazowa zgodna ze zrzutem, a nowy element niczego na niej nie zasłania.
+- [ ] Makieta na zrzucie: najpierw powstała makieta bazowa zgodna ze zrzutem, a nowy element niczego na niej nie zasłania (`screen.insert` robi miejsce). Pismo, zaokrąglenie i wysokość nowych pól są jak w polach obok.
+- [ ] Makieta pokazuje każde wymaganie dotyczące tego ekranu (`screen.requirements`), a rodzaj kontrolki i pole obowiązkowe zgadzają się z opisem wymagania. Element usuwany ma `status: removed`.
+- [ ] Po poprawce makiety linie `ZMIANA` generatora obejmują tylko to, o co prosił użytkownik.
 - [ ] Makieta ekranu: elementy istniejące i sekcje pochodzą ze zrzutu (etykiety jak na ekranie), nowe i zmienione wskazują wymaganie z dokumentu, miejsce nowego elementu ma pochodzenie (`marked`, `described`, `proposed`), a propozycja ma w podpisie „Propozycja układu do akceptacji”.
 
 ## C. Kontrola automatyczna

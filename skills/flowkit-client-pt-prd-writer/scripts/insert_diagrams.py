@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diagram_core import load_model  # noqa: E402
 from docx_support import open_document  # noqa: E402
-from export_diagram import PNG_SCALE  # noqa: E402
+from export_diagram import PNG_SCALE, png_is_stale  # noqa: E402
 from generate_diagram import base_name  # noqa: E402
 
 FIGURE = "Rysunek"
@@ -369,6 +369,8 @@ def insert_docx(document: Path, directory: Path, output: Path, models: list[dict
         png = directory / f"{base_name(model)}.png"
         if not png.exists():
             raise FileNotFoundError(f"{model['id']}: brak pliku {png.name}; uruchom export_diagram.py")
+        if png_is_stale(png, png.with_suffix(".svg")):
+            raise ValueError(f"{model['id']}: {png.name} pochodzi ze starszej wersji rysunku; uruchom export_diagram.py")
         anchor = tail.get(id(element), element)
         key = re.sub(r"\W", "", model["id"])
 

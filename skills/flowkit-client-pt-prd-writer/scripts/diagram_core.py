@@ -4,6 +4,8 @@ Moduł nie ma zależności poza PyYAML. Nie renderuje grafiki: patrz generate_di
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import struct
 from pathlib import Path
@@ -35,7 +37,8 @@ TYPE_LABELS = {
 }
 
 # Makieta ekranu: kontrolki, status elementu i pochodzenie miejsca nowego elementu.
-CONTROL_TYPES = {"text-field", "select", "date", "checkbox", "button", "table", "label", "image"}
+CONTROL_TYPES = {"text-field", "select", "date", "checkbox", "button", "table", "label", "image",
+                 "textarea", "radio"}
 # Tylko w makiecie na zrzucie (screen.image): karta z wykresem lub listą, okno modalne i nowa kolumna
 # wstawiona w tabelę ze zrzutu.
 CONTAINER_TYPES = {"card", "modal"}
@@ -43,21 +46,24 @@ IMAGE_CONTROL_TYPES = CONTAINER_TYPES | {"table-column"}
 MAX_NEW_COLUMNS_SHARE = 0.4  # nowe kolumny zajmują najwyżej tyle szerokości tabeli: dalej zrzut jest nieczytelny
 CHART_PLACEHOLDERS = {"bar", "hbar", "doughnut", "none"}
 BUTTON_VARIANTS = {"primary", "secondary"}
-ELEMENT_STATUSES = {"existing", "new", "changed"}
+ELEMENT_STATUSES = {"existing", "new", "changed", "removed"}
 PLACEMENTS = {"marked": "SRC", "described": "SRC", "proposed": "ASSUMPTION"}
 PROPOSAL_TEXT = "Propozycja układu do akceptacji"
 # Podstawa makiety: zrzut ekranu (domyślnie) albo kod widoku, gdy zrzutu nie ma (szkic z kodu).
 SCREEN_BASES = {"screenshot", "code"}
 # Wygląd aplikacji w 'screen.style'; inne pola nie mają wpływu na rysunek.
 SCREEN_STYLE_KEYS = {"page", "card", "card_head", "border", "ink", "head_ink", "muted", "primary", "on_primary",
-                     "placeholder", "field", "radius", "font"}
+                     "placeholder", "field", "radius", "font", "font_size", "label_size", "label_weight",
+                     "label_ink", "control_radius", "control_height"}
+STYLE_NUMBERS = {"radius", "font_size", "label_size", "label_weight", "control_radius", "control_height"}
+MODEL_FILES = ("image", "file", "icon", "style_from")  # pola modelu ze ścieżką względem jego katalogu
 CODE_SKETCH_TEXT = "Szkic na podstawie kodu ekranu"
 # Sekcja złożona wyłącznie z przycisków i grafik (np. pasek flag) może mieć do 6 kolumn.
 COMPACT_TYPES = {"button", "image"}
 # Urządzenie makiety bez zrzutu: okno (desktop) albo telefon (mobile).
 SCREEN_DEVICES = {"desktop", "mobile"}
 REQUIREMENT_RE = re.compile(r"^[A-Z]{1,6}-\d{1,4}$")
-MOCKUP_BADGES = {"new": "Nowe", "changed": "Zmiana"}
+MOCKUP_BADGES = {"new": "Nowe", "changed": "Zmiana", "removed": "Usunięte"}
 
 NODE_TYPES = {
     "application", "service", "database", "external", "actor", "queue", "process",
@@ -142,6 +148,93 @@ def inherit_style(model: dict, path: str | Path) -> None:
     screen["style"] = {**style, **(screen.get("style") or {})}
 
 
+def model_state(model: dict) -> dict:
+    """Model bez pól pomocniczych, ze ścieżkami niezależnymi od katalogu (do porównań wersji i odcisku)."""
+    folder = Path(model.get("_dir") or ".")
+
+    def clean(value, key=""):
+        if isinstance(value, dict):
+            return {k: clean(v, k) for k, v in value.items() if not str(k).startswith("_")}
+        if isinstance(value, list):
+            return [clean(v) for v in value]
+        if key in MODEL_FILES and isinstance(value, str) and value:
+            return (folder / value).resolve().as_posix()
+        return value
+
+    return clean(model)
+
+
+def model_digest(model: dict) -> str:
+    """Odcisk treści modelu i użytych grafik; po zmianie zrzutu rysunek też jest nieaktualny."""
+    state = model_state(model)
+    files = []
+
+    def strip(value, key=""):
+        if isinstance(value, dict):
+            return {k: strip(v, k) for k, v in value.items()}
+        if isinstance(value, list):
+            return [strip(v) for v in value]
+        if key in MODEL_FILES and isinstance(value, str) and value:
+            if key != "style_from" and Path(value).is_file():
+                files.append(hashlib.sha256(Path(value).read_bytes()).hexdigest())
+            return ""
+        return value
+
+    text = json.dumps(strip(state), ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256((text + "".join(files)).encode("utf-8")).hexdigest()
+
+
+def model_changes(old: dict, new: dict) -> list[str]:
+    """Różnice między wersjami modelu, np. „nodes.nip.label: 'NIP' -> 'Numer NIP'”."""
+    changes: list[str] = []
+
+    def keyed(items: list) -> dict | None:
+        ids = [i.get("id") if isinstance(i, dict) else None for i in items]
+        return dict(zip(ids, items)) if all(ids) and len(set(ids)) == len(ids) else None
+
+    def walk(a, b, where: str) -> None:
+        if a == b:
+            return
+        if isinstance(a, list) and isinstance(b, list):
+            left, right = keyed(a), keyed(b)
+            if left is not None and right is not None:
+                common = [k for k in left if k in right]
+                if common != [k for k in right if k in left]:
+                    changes.append(f"{where}: zmieniona kolejność elementów")
+                a, b = left, right
+        if isinstance(a, dict) and isinstance(b, dict):
+            for key in list(a) + [k for k in b if k not in a]:
+                path = f"{where}.{key}" if where else str(key)
+                if key not in b:
+                    changes.append(f"{path}: usunięto")
+                elif key not in a:
+                    changes.append(f"{path}: dodano" + ("" if isinstance(b[key], (dict, list)) else f" {b[key]!r}"))
+                else:
+                    walk(a[key], b[key], path)
+            return
+        changes.append(f"{where}: {a!r} -> {b!r}")
+
+    walk(model_state(old), model_state(new), "")
+    return changes
+
+
+def old_names(old: dict, new: dict) -> list[str]:
+    """Poprzednia etykieta zmienionego elementu, która została w opisach rysunku (np. w tekście alternatywnym)."""
+    before = {n.get("id"): str(n.get("label") or "") for n in old.get("nodes") or []}
+    labels = {str(n.get("label") or "") for n in new.get("nodes") or []}
+    found = []
+    for node in new.get("nodes") or []:
+        name, current = before.get(node.get("id"), ""), str(node.get("label") or "")
+        if not name or name == current or name in labels:
+            continue
+        for key in ("title", "purpose", "caption", "explanation", "alt"):
+            # Nowa nazwa może zawierać starą („Kwota” -> „Kwota netto”): takie wystąpienia pomijamy.
+            text = str(new.get(key) or "")
+            if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text.replace(current, "")):
+                found.append(f"pole '{key}' zawiera poprzednią nazwę '{name}' (teraz '{current}')")
+    return found
+
+
 def used_style_keys(model: dict) -> set[str]:
     """Pola 'screen.style', z których korzystają dorysowane elementy tej makiety."""
     nodes = model.get("nodes") or []
@@ -157,6 +250,8 @@ def used_style_keys(model: dict) -> set[str]:
     keys = {"page"} if model["screen"].get("extend") else set()
     for node in nodes:
         ctype = node.get("type", "text-field")
+        if node.get("status") == "removed":
+            continue  # element jest na zrzucie, nic nie dorysowujemy w stylu aplikacji
         if ctype == "button":
             keys.add("primary")
         elif ctype == "label":
@@ -184,7 +279,7 @@ def style_warnings(models: list[dict]) -> list[str]:
             warnings.append(f"{name}: nieznane pola w 'screen.style' (bez wpływu na rysunek): {', '.join(unknown)}")
         if model["screen"].get("style_from"):
             continue  # różnica względem wskazanej makiety jest świadoma
-        for key in sorted(SCREEN_STYLE_KEYS & set(style)):
+        for key in sorted((SCREEN_STYLE_KEYS - STYLE_NUMBERS) & set(style)):  # piksele zależą od skali zrzutu
             first, value = seen.setdefault(key, (name, style[key]))
             if str(value).casefold() != str(style[key]).casefold():
                 warnings.append(f"{name}: '{key}' ma wartość {style[key]}, a w {first} {value}. Dla tej samej aplikacji "
@@ -240,6 +335,87 @@ def screen_frame(model: dict) -> tuple[list[int], int]:
         width, height = image_size(screen_image(model))
         crop = [0, 0, width, height]
     return [int(v) for v in crop], int(screen.get("extend") or 0)
+
+
+def screen_inserts(model: dict) -> list[tuple[int, int]]:
+    """Wolne miejsce rozsunięte na zrzucie: (y na wycinku, wysokość), od góry."""
+    return sorted((int(i["y"]), int(i["height"])) for i in model["screen"].get("insert") or [])
+
+
+def screen_segments(model: dict) -> list[tuple[int, int, int, bool]]:
+    """Części ekranu od góry: (y na wycinku, y na rysunku, wysokość na rysunku, czy wstawione miejsce)."""
+    (_x, _y, _w, height), _extend = screen_frame(model)
+    segments, source, target = [], 0, 0
+    for y, gap in screen_inserts(model):
+        if y > source:
+            segments.append((source, target, y - source, False))
+            target += y - source
+        segments.append((y, target, gap, True))
+        source, target = y, target + gap
+    if height > source:
+        segments.append((source, target, height - source, False))
+    return segments
+
+
+def open_pixels(path: Path):
+    """Zrzut jako obraz RGB z Pillow albo None, gdy biblioteki nie ma lub pliku nie da się odczytać."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    try:
+        with Image.open(path) as image:
+            return image.convert("RGB")
+    except OSError:
+        return None
+
+
+def busy_share(image, box: tuple[float, float, float, float]) -> float:
+    """Udział pikseli różnych od koloru dominującego: 0 = gładkie tło."""
+    x, y, w, h = (round(v) for v in box)
+    area = image.crop((x, y, x + max(1, w), y + max(1, h)))
+    colors = area.getcolors(area.width * area.height)
+    main = max(colors)[1]
+    differ = sum(n for n, color in colors if max(abs(a - b) for a, b in zip(color, main)) > 24)
+    return differ / (area.width * area.height)
+
+
+def coverage_warnings(model: dict) -> list[str]:
+    """Nowy element na treści zrzutu albo miejsce wstawione w środku tekstu lub kontrolki."""
+    if model.get("type") not in MOCKUP_TYPES or screen_image(model) is None:
+        return []
+    marked = [n for n in marked_elements(model) if n.get("status") == "new"
+              and n.get("type") not in {"modal", "table-column"}]
+    grown = [group for group in table_column_groups(model) if table_grow(group)]
+    if not marked and not grown and not screen_inserts(model):
+        return []
+    name = model.get("id")
+    image = open_pixels(screen_image(model))
+    if image is None:
+        return [f"{name}: kontrola zasłaniania zrzutu POMINIĘTA (brak Pillow albo uszkodzony plik): sprawdź to na PNG"]
+    (cx, cy, cw, _ch), _extend = screen_frame(model)
+    warnings = []
+    for group in grown:
+        (table_x, table_w), (_bx, y, _bw, h) = group[0]["table"], group[0]["box"]
+        if busy_share(image, (cx + table_x + table_w, cy + y, table_grow(group), h)) > 0.004:
+            warnings.append(f"{name}: 'grow' rozszerza tabelę na treść zrzutu; zmniejsz wartość")
+    for y, _gap in screen_inserts(model):
+        rows = [image.crop((cx, cy + row, cx + cw, cy + row + 1)).tobytes() for row in (max(0, y - 1), y)]
+        differ = sum(max(abs(rows[0][i + k] - rows[1][i + k]) for k in range(3)) > 24 for i in range(0, 3 * cw, 3))
+        if differ > cw * 0.005:
+            warnings.append(f"{name}: 'insert' na y={y} przecina treść zrzutu; wybierz wiersz pikseli w odstępie "
+                            "między elementami")
+    for node in marked:
+        x, y, w, h = node["box"]
+        for source, target, height, inserted in screen_segments(model):
+            top, bottom = max(y, target), min(y + h, target + height)
+            if inserted or bottom - top < 1:
+                continue
+            if busy_share(image, (cx + x, cy + source + top - target, w, bottom - top)) > 0.004:
+                warnings.append(f"{name}: '{node['label']}' zasłania treść zrzutu; przesuń 'box' albo zrób miejsce "
+                                "przez 'screen.insert'")
+                break
+    return warnings
 
 
 def _check_source(element: dict, where: str, errors: list[str], known_only: bool = True) -> None:
@@ -399,13 +575,24 @@ def _validate_screen_image(model: dict, image: Path, errors: list[str]) -> None:
         errors.append("makieta: 'extend' musi być liczbą całkowitą >= 0 (piksele dopisane pod zrzutem)")
         return
     (_x, _y, frame_w, frame_h), extend = screen_frame(model)
+    inserts = screen.get("insert") or []
+    if not isinstance(inserts, list) or not all(
+            isinstance(i, dict) and all(isinstance(i.get(k), int) for k in ("y", "height"))
+            and 0 < i["y"] < frame_h and i["height"] > 0 for i in inserts):
+        errors.append("makieta: 'insert' to lista {y: wiersz wycinka, height: wysokość} w granicach wycinka")
+        return
+    if inserts and any(n.get("type") == "table-column" for n in model.get("nodes") or []):
+        errors.append("makieta: 'insert' i 'table-column' nie łączą się w jednym rysunku; zrób osobne makiety")
+    frame_h += sum(i["height"] for i in inserts)
     for node in model.get("nodes") or []:
         where = f"element '{node.get('id')}'"
         box = _box(node.get("box"))
         if box is None:
             errors.append(f"{where}: makieta na zrzucie wymaga 'box: [x, y, szerokość, wysokość]' w pikselach wycinka")
             continue
-        if box[0] < 0 or box[1] < 0 or box[0] + box[2] > frame_w or box[1] + box[3] > frame_h + extend:
+        # Kolumna tabeli: x to miejsce wstawienia, a końcowe położenie wylicza układ tabeli.
+        right = box[0] if node.get("type") == "table-column" else box[0] + box[2]
+        if box[0] < 0 or box[1] < 0 or right > frame_w or box[1] + box[3] > frame_h + extend:
             errors.append(f"{where}: 'box' wychodzi poza obraz {frame_w}x{frame_h + extend}")
         if node.get("status", "existing") == "existing" and box[1] < frame_h:
             errors.append(f"{where}: element istniejący jest już na zrzucie; dorysuj go tylko pod zrzutem "
@@ -428,7 +615,19 @@ def _validate_table_column(node: dict, box: list[float], where: str, errors: lis
         return
     if not table[0] <= box[0] <= table[0] + table[1]:
         errors.append(f"{where}: 'box' kolumny zaczyna się poza tabelą; x to krawędź, przy której wstawiasz kolumnę")
-    for key in ("head", "row"):
+    grow, like, keep = node.get("grow", 0), node.get("like"), node.get("keep")
+    if isinstance(grow, bool) or not isinstance(grow, (int, float)) or grow < 0:
+        errors.append(f"{where}: 'grow' to liczba pikseli wolnego miejsca po prawej stronie tabeli")
+    for name, pair in (("like", like), ("keep", keep)):
+        if pair is not None and not (isinstance(pair, (list, tuple)) and len(pair) == 2
+                                     and all(isinstance(v, (int, float)) for v in pair) and pair[1] > 4):
+            errors.append(f"{where}: '{name}' musi mieć postać [początek, rozmiar] w pikselach")
+            return
+    if like and not (table[0] <= like[0] and like[0] + like[1] <= table[0] + table[1]):
+        errors.append(f"{where}: 'like' ([x, szerokość] istniejącej kolumny) wychodzi poza tabelę")
+    if keep and (not like or keep[0] < box[1] or keep[0] + keep[1] > box[1] + box[3]):
+        errors.append(f"{where}: 'keep' ([y, wysokość] wiersza) wymaga 'like' i mieści się w wysokości tabeli")
+    for key in ("head",) if like else ("head", "row"):
         value = node.get(key)
         if not isinstance(value, (int, float)) or not 0 < value <= box[3]:
             errors.append(f"{where}: 'table-column' wymaga '{key}' (wysokość {'nagłówka' if key == 'head' else 'wiersza'} "
@@ -444,15 +643,75 @@ def table_column_groups(model: dict) -> list[list[dict]]:
     return [sorted(nodes, key=lambda n: n["box"][0]) for nodes in groups.values()]
 
 
-def table_layout(columns: list[dict]) -> tuple[list[tuple[float, float, float, float]], dict[str, list[float]]]:
-    """Tabela po wstawieniu kolumn: istniejące części zwężone tak, aby całość zachowała szerokość.
+def table_grow(columns: list[dict]) -> float:
+    """O ile tabela rozszerza się w wolne miejsce po prawej stronie."""
+    return max(c.get("grow", 0) for c in columns)
+
+
+def blank_runs(image, area: tuple[int, int, int, int]) -> list[tuple[int, int]]:
+    """Pionowe pasy tabeli bez treści (kolejne kolumny pikseli są jednakowe): (przesunięcie od lewej, szerokość)."""
+    x, y, w, h = area
+    runs, start = [], 0
+    previous = None
+    for i in range(w + 1):
+        current = image.crop((x + i, y, x + i + 1, y + h)).tobytes() if i < w else None
+        if current != previous:
+            if i - start > 1:
+                runs.append((start, i - start))
+            start = i
+        previous = current
+    return runs
+
+
+def blank_cuts(columns: list[dict], runs: list[tuple[int, int]], keep: int = 6) -> list[tuple[float, float]] | None:
+    """Pasy do wycięcia (x, szerokość), aby zmieścić nowe kolumny bez zwężania liter; None, gdy miejsca brakuje."""
+    need = round(sum(c["box"][2] for c in columns) - table_grow(columns))
+    spare = [(start, max(0, width - keep)) for start, width in runs]
+    total = sum(s for _x, s in spare)
+    if need <= 0:
+        return []
+    if total < need:
+        return None
+    cuts, done, passed = [], 0, 0
+    for start, width in spare:
+        passed += width
+        cut = round(need * passed / total) - done
+        done += cut
+        if cut:
+            cuts.append((columns[0]["table"][0] + start + keep / 2, cut))
+    return cuts
+
+
+def table_layout(columns: list[dict], cuts: list[tuple[float, float]] | None = None
+                 ) -> tuple[list[tuple[float, float, float, float]], dict[str, list[float]]]:
+    """Tabela po wstawieniu kolumn, w tej samej szerokości albo szersza o 'grow'.
+
+    Miejsce powstaje z pustych pasów ('cuts'), a bez nich przez zwężenie istniejących części.
 
     Zwraca części zrzutu (x na zrzucie, szerokość na zrzucie, x na rysunku, szerokość na rysunku)
     oraz położenie nowych kolumn na rysunku.
     """
     table_x, table_w = columns[0]["table"]
-    scale = (table_w - sum(c["box"][2] for c in columns)) / table_w
     parts, boxes = [], {}
+    if cuts is not None:
+        source_x = target_x = table_x
+        # Przy tym samym x najpierw cięcie, potem nowa kolumna.
+        events = [(x, 0, width, None) for x, width in cuts] + [(c["box"][0], 1, c["box"][2], c) for c in columns]
+        for x, _order, width, column in sorted(events, key=lambda e: e[:2]):
+            if x > source_x:
+                parts.append((source_x, x - source_x, target_x, x - source_x))
+                target_x += x - source_x
+                source_x = x
+            if column is None:
+                source_x = x + width
+            else:
+                boxes[column["id"]] = [target_x, column["box"][1], width, column["box"][3]]
+                target_x += width
+        rest = table_x + table_w - source_x
+        if rest > 0:
+            parts.append((source_x, rest, target_x, rest))
+        return parts, boxes
+    scale = min(1, (table_w + table_grow(columns) - sum(c["box"][2] for c in columns)) / table_w)
     source_x, target_x = table_x, table_x
     for column in columns:
         x, y, w, h = column["box"]
@@ -528,6 +787,19 @@ def _validate_mockup(model: dict, errors: list[str]) -> None:
             errors.append(f"szkic z kodu: podpis ('caption') musi zawierać „{CODE_SKETCH_TEXT}”")
     if screen_device(model) not in SCREEN_DEVICES:
         errors.append("makieta: 'screen.device' musi mieć wartość desktop albo mobile")
+    style = (screen or {}).get("style") or {}
+    for key in sorted(STYLE_NUMBERS & set(style)):
+        if isinstance(style[key], bool) or not isinstance(style[key], (int, float)) or style[key] < 0:
+            errors.append(f"makieta: 'screen.style.{key}' musi być liczbą")
+    declared = (screen or {}).get("requirements")
+    if declared is not None:
+        used = {str(n.get("requirement")) for n in model.get("nodes") or [] if n.get("requirement")}
+        if not isinstance(declared, list) or not all(REQUIREMENT_RE.match(str(r)) for r in declared):
+            errors.append("makieta: 'screen.requirements' to lista ID wymagań, np. [FR-003, FR-004]")
+        else:
+            listed = {str(r) for r in declared}
+            errors += [f"wymaganie {r} z 'screen.requirements' nie ma elementu na makiecie" for r in sorted(listed - used)]
+            errors += [f"wymaganie {r} jest na makiecie, a brakuje go w 'screen.requirements'" for r in sorted(used - listed)]
     for node in model.get("nodes") or []:
         icon = control_icon(model, node)
         if icon is not None:
@@ -555,6 +827,8 @@ def _validate_mockup(model: dict, errors: list[str]) -> None:
         _validate_screen_image(model, image, errors)
         if len(errors) == before:
             for columns in table_column_groups(model):
+                if sum(columns[0]["table"]) + table_grow(columns) > screen_frame(model)[0][2]:
+                    errors.append("makieta: 'grow' wychodzi poza wycinek zrzutu")
                 if sum(c["box"][2] for c in columns) > MAX_NEW_COLUMNS_SHARE * columns[0]["table"][1]:
                     errors.append(f"makieta: nowe kolumny zajmują ponad {MAX_NEW_COLUMNS_SHARE:.0%} szerokości tabeli; "
                                   "zmniejsz ich szerokość")
@@ -573,7 +847,7 @@ def _validate_mockup(model: dict, errors: list[str]) -> None:
         where = f"element '{node.get('id')}'"
         status = node.get("status", "existing")
         if status not in ELEMENT_STATUSES:
-            errors.append(f"{where}: 'status' musi mieć wartość existing, new albo changed")
+            errors.append(f"{where}: 'status' musi mieć wartość existing, new, changed albo removed")
             continue
         if not node.get("group") and image is None:
             errors.append(f"{where}: makieta wymaga pola 'group' (sekcja ekranu)")
@@ -586,7 +860,9 @@ def _validate_mockup(model: dict, errors: list[str]) -> None:
             continue
         if not REQUIREMENT_RE.match(str(node.get("requirement") or "")):
             errors.append(f"{where}: element {status} wymaga 'requirement' z ID wymagania (np. FR-003)")
-        if status == "changed":
+        if status != "new":
+            if placement:
+                errors.append(f"{where}: 'placement' ma tylko element nowy")
             continue
         if placement not in PLACEMENTS:
             errors.append(f"{where}: nowy element wymaga 'placement': marked (zaznaczone na zrzucie), "

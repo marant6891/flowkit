@@ -257,7 +257,9 @@ prośba o potwierdzenie.
 
 Ze zrzutu w PNG skill najpierw robi makietę bazową zgodną z aplikacją, a potem dodaje na niej zmianę. Nową kolumnę
 wstawia między istniejące, np. „Dodaj kolumnę Termin płatności za kolumną Kontrahent”. Zrzut zapisz jako plik PNG
-w projekcie: obrazu wklejonego tylko do rozmowy silnik nie odczyta.
+w projekcie: obrazu wklejonego tylko do rozmowy silnik nie odczyta. Kolory, wielkość pisma i zaokrąglenia nowych pól
+skill odczytuje z tego zrzutu. Gdy brakuje miejsca, rozsuwa ekran zamiast zasłaniać pola. Zmiany mają numery,
+a legenda pod ekranem podaje wymaganie.
 
 **Bez zrzutu** skill pyta, czy narysować szkic z kodu widoku (np. layout Android, komponent strony). Szkic ma
 na rysunku i w podpisie dopisek „Szkic na podstawie kodu ekranu”, bo nie pokazuje rzeczywistego wyglądu. Grafiki
@@ -268,7 +270,7 @@ a brak trafia do kwestii otwartych. Na starcie pracy skill pyta, jakie zrzuty i 
 z kodu aplikacji (`screen.device: mobile`).
 
 **Poprawka makiety:** napisz, co zmienić, np. „Popraw makietę D-01: przycisk Zapisz pod polem Kontrahent”. Skill zmienia
-model `D-01-screen-mockup.yaml` i generuje rysunek od nowa. Nie przerabia obrazu, więc zachowaj folder z modelami.
+model `D-01-screen-mockup.yaml`, generuje rysunek od nowa i pokazuje listę różnic względem poprzedniej wersji. Nie przerabia obrazu, więc zachowaj folder z modelami.
 
 **Dokument Word bez szablonu:** dostaje stronę tytułową z metryczki, spis treści i numery stron
 (`md-to-docx --title-page`). Przed eksportem do PDF otwórz plik w Wordzie, odśwież spis treści i sprawdź numery stron.

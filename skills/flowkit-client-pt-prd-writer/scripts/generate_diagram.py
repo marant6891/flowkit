@@ -20,12 +20,16 @@ import zipfile
 from html import escape
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diagram_core import (  # noqa: E402
     LAYERED_TYPES, MATRIX_TYPES, MOCKUP_TYPES, PROPOSAL_TEXT, SEQUENCE_TYPES, TIMELINE_TYPES, TYPE_LABELS,
     UNCERTAIN_RE, ModelError, block_width, build_theme, image_size, is_proposal, load_model, style_warnings, marked_elements,
     mockup_badge, screen_frame, screen_image, snap, text_width, validate_model, wrap,
-    CONTAINER_TYPES, table_column_groups, table_layout, CODE_SKETCH_TEXT, node_image, screen_basis, screen_device, control_icon,
+    CONTAINER_TYPES, table_column_groups, table_layout, CODE_SKETCH_TEXT, node_image,
+    blank_cuts, blank_runs, coverage_warnings, model_changes, old_names, model_digest, open_pixels, screen_segments,
+    table_grow, screen_basis, screen_device, control_icon,
 )
 
 MAX_WIDTH = 860          # powyżej tej szerokości tekst w Wordzie (A4) staje się nieczytelny
@@ -50,6 +54,13 @@ class Canvas:
         self.height = 0.0
         self.top = 0.0
         self.display_width: float | None = None  # makieta na zrzucie: skala wyświetlania obrazu
+        self.issues: list[str] = []
+
+    def one_line(self, text, size: float, max_width: float, bold: bool = False) -> str:
+        """Tekst w jednym wierszu; gdy się nie mieści, zgłasza błąd zamiast po cichu ucinać treść."""
+        if len(wrap(text, size, max_width, bold)) > 1:
+            self.issues.append(f"tekst nie mieści się w jednym wierszu: '{text}'. Poszerz element")
+        return str(text)
 
     def raw(self, element: str, layer: str = "node") -> None:
         self.layers[layer].append(element)
@@ -115,7 +126,7 @@ class Canvas:
         return (
             f'<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="d-title d-desc" '
             f'width="{shown_w:g}" height="{shown_h:g}" viewBox="{-MARGIN} {vb_y:g} {vb_w:g} {vb_h:g}" '
-            f'data-diagram="{escape(str(model["id"]))}">\n'
+            f'data-diagram="{escape(str(model["id"]))}" data-model="{model_digest(model)}">\n'
             f'<title id="d-title">{title}</title>\n<desc id="d-desc">{desc}</desc>\n'
             f'<defs>{"".join(defs)}</defs>\n'
             f'<rect x="{-MARGIN}" y="{vb_y:g}" width="{vb_w:g}" height="{vb_h:g}" fill="{t["paper"]}"/>\n'
@@ -696,19 +707,37 @@ MOCK_W, MOCK_PAD, MOCK_BAR, CONTROL_H, FS_BADGE = 640, 20, 36, 32, 11
 MOBILE_W, MOBILE_STATUS = 380, 26  # szkic aplikacji mobilnej: szerokość ekranu telefonu i pasek stanu
 
 
+def _control_radius(style: dict, default: float) -> float:
+    """Zaokrąglenie pól i przycisków: z aplikacji, a bez niego nie większe niż zaokrąglenie kart."""
+    if style.get("control_radius") is not None:
+        return style["control_radius"]
+    return min(default, style["radius"]) if style.get("radius") is not None else default
+
+
+def _strike(c: Canvas, box: dict, color: str, width: float = 1.5) -> None:
+    """Przekreślenie elementu, który po zmianie znika z ekranu."""
+    c.path(f"M{box['x']:g} {box['y'] + box['h']:g} L{box['x'] + box['w']:g} {box['y']:g}", stroke=color, width=width,
+           layer="text")
+
+
 def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float, model: dict | None = None) -> float:
     """Rysuje jeden element makiety w komórce (x, y, w) i zwraca jej wysokość."""
     t = c.t
     marked = node.get("status", "existing") != "existing"
+    removed = node.get("status") == "removed"
     fill, stroke, width = (t["accent_tint"], t["accent"], 2) if marked else (t["node"], t["rule"], 1)
+    if removed:
+        fill = t["paper2"]
     ctype = node.get("type", "text-field")
     style = ((model or {}).get("screen") or {}).get("style") or {}
-    label = wrap(node["label"], FS_SUB, w, True)
+    radius = _control_radius(style, 4)
+    caption = f'{node["label"]} *' if node.get("required") else node["label"]
+    label = wrap(caption, FS_SUB, w, True)
     label_h = len(label) * LINE_SUB
     if ctype in ("text-field", "select", "date") and node.get("hint"):
         # Etykieta jako podpowiedź w polu (Android: android:hint), z ikoną z zasobów aplikacji.
         field = style.get("field") or (fill if marked else t["node"])
-        c.rect(x, y, w, CONTROL_H + 6, rx=4, fill=field, stroke=stroke, width=width)
+        c.rect(x, y, w, CONTROL_H + 6, rx=radius, fill=field, stroke=stroke, width=width)
         c.nodes.append({"id": node["id"], "x": x, "y": y, "w": w, "h": CONTROL_H + 6, "group": node.get("group")})
         icon = control_icon(model or {}, node)
         tx = x + 10
@@ -722,7 +751,7 @@ def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float, model: di
             c.raw(f'<image href="data:image/png;base64,{data}" x="{x + 6:g}" y="{y + 6:g}" width="{size}" '
                   f'height="{size}" preserveAspectRatio="xMidYMid meet"/>', layer="text")
             tx = x + CONTROL_H + 16
-        hint = wrap(node["label"], FS_SUB, w - (tx - x) - 8, True)[0]
+        hint = c.one_line(caption, FS_SUB, w - (tx - x) - 8, True)
         box = (x, y, w, CONTROL_H + 6 + 22 * marked)
         c.text(hint, tx, y + (CONTROL_H + 6) / 2 + 4, FS_SUB, fill=t["muted"], owner=node["id"], box=box,
                kind="node")
@@ -753,11 +782,11 @@ def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float, model: di
                    line_h=LINE_SUB)
         c.nodes.append({"id": node["id"], "x": x, "y": y, "w": img_w, "h": img_h, "group": node.get("group")})
         body_bottom = y + img_h + 6 + len(lines) * LINE_SUB
-    elif ctype == "checkbox":
-        lines = wrap(node["label"], FS_SUB, w - 26, True)
+    elif ctype in ("checkbox", "radio"):
+        lines = wrap(caption, FS_SUB, w - 26, True)
         height = max(20, len(lines) * LINE_SUB + 4)
         box = (x, y, w, height + 22 * marked)
-        c.rect(x, y + 2, 16, 16, rx=3, fill=fill, stroke=stroke, width=width)
+        c.rect(x, y + 2, 16, 16, rx=8 if ctype == "radio" else min(radius, 3), fill=fill, stroke=stroke, width=width)
         c.nodes.append({"id": node["id"], "x": x, "y": y + 2, "w": 16, "h": 16, "group": node.get("group")})
         c.text(lines, x + 26, y + 15, FS_SUB, weight=600, owner=node["id"], box=box, kind="node", line_h=LINE_SUB)
         body_bottom = y + height
@@ -774,12 +803,12 @@ def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float, model: di
         bh = max(CONTROL_H, len(lines) * LINE_SUB + 14)
         box = (x, y, w, bh + 22 * marked)
         # Kolor przycisku głównego z kodu aplikacji (screen.style.primary), gdy jest podany.
-        primary = style.get("primary") if node.get("variant") == "primary" and not marked else None
-        c.rect(x, y, bw, bh, rx=6, fill=primary or (fill if marked else t["paper2"]),
-               stroke=primary or stroke, width=width)
+        primary = style.get("primary") if node.get("variant") == "primary" and not removed else None
+        c.rect(x, y, bw, bh, rx=_control_radius(style, 6), fill=primary or (fill if marked else t["paper2"]),
+               stroke=stroke if marked else primary or stroke, width=width)
         c.nodes.append({"id": node["id"], "x": x, "y": y, "w": bw, "h": bh, "group": node.get("group")})
         c.text(lines, x + bw / 2, y + (bh - len(lines) * LINE_SUB) / 2 + 12, FS_SUB, anchor="middle", weight=600,
-               fill="#FFFFFF" if primary else None, owner=node["id"], box=(x, y, bw, bh), kind="node",
+               fill=(style.get("on_primary") or "#FFFFFF") if primary else None, owner=node["id"], box=(x, y, bw, bh), kind="node",
                line_h=LINE_SUB)
         body_bottom = y + bh
     else:
@@ -791,10 +820,11 @@ def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float, model: di
             head_h = max(len(h) for h in heads) * LINE_SUB + 12
             control_h = head_h + 2 * 24
         else:
-            control_h = CONTROL_H
+            control_h = 3 * CONTROL_H if ctype == "textarea" else CONTROL_H
         box = (x, y, w, label_h + 6 + control_h + 22 * marked)
-        c.text(label, x, y + 12, FS_SUB, weight=600, owner=node["id"], box=box, kind="node", line_h=LINE_SUB)
-        c.rect(x, top, w, control_h, rx=4, fill=fill, stroke=stroke, width=width)
+        c.text(label, x, y + 12, FS_SUB, weight=style.get("label_weight", 600), fill=style.get("label_ink"),
+               owner=node["id"], box=box, kind="node", line_h=LINE_SUB)
+        c.rect(x, top, w, control_h, rx=radius, fill=fill, stroke=stroke, width=width)
         c.nodes.append({"id": node["id"], "x": x, "y": top, "w": w, "h": control_h, "group": node.get("group")})
         if ctype == "select":
             c.path(f"M{x + w - 24:g} {top + 13:g} l5 6 l5 -6", stroke=t["muted"], width=1.5, layer="text")
@@ -811,6 +841,8 @@ def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float, model: di
                 c.text(head, cx + 6, top + 18, FS_SUB, weight=600, fill=t["muted"], owner=node["id"],
                        box=(cx, top, col_w, head_h), kind="node", line_h=LINE_SUB)
         body_bottom = top + control_h
+    if removed:
+        _strike(c, c.nodes[-1], stroke)
     if marked and node.get("_shared_badge"):
         return body_bottom - y  # jedna wspólna plakietka pod sekcją (layout_screen_mockup)
     if marked:
@@ -829,7 +861,8 @@ def _mock_control(c: Canvas, node: dict, x: float, y: float, w: float, model: di
 SCREEN_STYLE = {           # domyślne wartości; model nadpisuje je w screen.style (kolory ze zrzutu)
     "page": "#F1F1F1", "card": "#FFFFFF", "card_head": "#F8F8F8", "border": "#DDDDDD", "ink": "#222222",
     "muted": "#666666", "primary": "#1F6FEB", "on_primary": "#FFFFFF", "placeholder": "#E2E2E2",
-    "radius": 12, "font": None,
+    "radius": 12, "font": None, "field": None, "font_size": 14, "label_size": 14, "label_weight": 600,
+    "label_ink": None, "control_radius": None, "control_height": None,
 }
 SCREEN_HEAD = 48           # pasek z nazwą ekranu i dopiskiem o propozycji (px obrazu)
 SCREEN_DISPLAY_W = 860     # szerokość rysunku w dokumencie; obraz zachowuje proporcje
@@ -866,25 +899,26 @@ def _chart_placeholder(c: Canvas, style: dict, chart: str, x: float, y: float, w
 
 def _screen_panel(c: Canvas, style: dict, node: dict, x, y, w, h, *, modal: bool) -> None:
     radius = style["radius"]
+    u = style["font_size"] / 14  # skala zrzutu: przy 2x okno ma dwa razy większy tytuł i odstępy
     shadow = 0.18 if modal else 0.06
     c.raw(f'<rect x="{x:g}" y="{y + (8 if modal else 2):g}" width="{w:g}" height="{h:g}" rx="{radius}" '
           f'fill="#000000" fill-opacity="{shadow}"/>')
     c.rect(x, y, w, h, rx=radius, fill=style["card"], stroke=style["border"])
-    head_h = min(h, 60)
+    head_h = min(h, 60 * u)
     c.raw(f'<path d="M{x:g} {y + head_h:g} V{y + radius:g} Q{x:g} {y:g} {x + radius:g} {y:g} '
           f'H{x + w - radius:g} Q{x + w:g} {y:g} {x + w:g} {y + radius:g} V{y + head_h:g} Z" '
           f'fill="{style["card_head"]}"/>')
     if head_h < h:
         c.path(f"M{x:g} {y + head_h:g} H{x + w:g}", stroke=style["border"], layer="node")
-    title = wrap(node["label"], 17, w - 80, True)[0]
-    _screen_text(c, style, title, x + 22, y + head_h / 2 + 6, 17, weight=700, owner=node["id"],
+    title = c.one_line(node["label"], round(17 * u), w - 80 * u, True)
+    _screen_text(c, style, title, x + 22 * u, y + head_h / 2 + 6 * u, round(17 * u), weight=700, owner=node["id"],
                  box=(x, y, w, head_h))
     if modal:
-        _screen_text(c, style, "×", x + w - 24, y + head_h / 2 + 8, 24, fill=style["muted"], anchor="middle",
+        _screen_text(c, style, "×", x + w - 24 * u, y + head_h / 2 + 8 * u, round(24 * u), fill=style["muted"], anchor="middle",
                      owner=node["id"], box=(x, y, w, head_h))
     elif node.get("menu"):
         for i in (-6, 0, 6):
-            c.raw(f'<circle cx="{x + w - 26:g}" cy="{y + head_h / 2 + i:g}" r="2.2" fill="{style["primary"]}"/>')
+            c.raw(f'<circle cx="{x + w - 26 * u:g}" cy="{y + head_h / 2 + i * u:g}" r="{2.2 * u:g}" fill="{style["primary"]}"/>')
     chart = node.get("chart", "none")
     if chart != "none" and h - head_h > 60:
         _chart_placeholder(c, style, chart, x + 28, y + head_h + 24, w - 56, h - head_h - 48)
@@ -892,14 +926,18 @@ def _screen_panel(c: Canvas, style: dict, node: dict, x, y, w, h, *, modal: bool
 
 def _screen_table_column(c: Canvas, style: dict, node: dict, x, y, w, h) -> None:
     """Nowa kolumna w tabeli ze zrzutu: nagłówek i puste komórki w rytmie wierszy tabeli."""
-    head, row = node["head"], node["row"]
-    size = node.get("font_size", 14)
-    c.rect(x, y, w, h, rx=0, fill=style["card"], stroke=style["border"])
-    c.rect(x, y, w, head, rx=0, fill=style["card_head"], stroke=style["border"])
-    lines = wrap(node["label"], size, w - 16, True)
+    head, row = node["head"], node.get("row")
+    size = node.get("font_size", style["font_size"])
+    if not node.get("like"):  # z 'like' tło, linie i wiersze pochodzą z istniejącej kolumny (layout_screen_on_image)
+        c.rect(x, y, w, h, rx=0, fill=style["card"], stroke=style["border"])
+        c.rect(x, y, w, head, rx=0, fill=style["card_head"], stroke=style["border"])
+    lines = wrap(node["label"], size, w - 12, node.get("weight", 700) >= 600)
     first = y + head / 2 + size * 0.35 - (len(lines) - 1) * round(size * 1.35) / 2
-    _screen_text(c, style, lines, x + 8, first, size, weight=700, fill=style.get("head_ink"), owner=node["id"],
-                 box=(x, y, w, head))
+    middle = node.get("align") == "center"
+    _screen_text(c, style, lines, x + w / 2 if middle else x + 8, first, size, weight=node.get("weight", 700),
+                 fill=style.get("head_ink"), owner=node["id"], box=(x, y, w, head), anchor="middle" if middle else "start")
+    if node.get("like"):
+        return
     line = y + head + row
     while line < y + h - 1:
         c.path(f"M{x:g} {line:g} H{x + w:g}", stroke=style["border"], layer="text")
@@ -908,38 +946,74 @@ def _screen_table_column(c: Canvas, style: dict, node: dict, x, y, w, h) -> None
 
 def _screen_control(c: Canvas, style: dict, node: dict, x, y, w, h) -> None:
     ctype = node.get("type", "text-field")
-    if ctype == "table-column":
+    full = (x, w)
+    radius = _control_radius(style, 8)
+    line = max(1, round(style["font_size"] / 14))  # krawędź 1 px, a na zrzucie 2x 2 px
+    caption = f'{node["label"]} *' if node.get("required") else node["label"]
+    if node.get("status") == "removed":
+        # Element zostaje widoczny na zrzucie, przygaszony i przekreślony.
+        c.raw(f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" fill="{style["card"]}" fill-opacity="0.6"/>')
+        _strike(c, {"x": x, "y": y, "w": w, "h": h}, c.t["accent"], 2)
+    elif ctype == "table-column":
         _screen_table_column(c, style, node, x, y, w, h)
     elif ctype in CONTAINER_TYPES:
         _screen_panel(c, style, node, x, y, w, h, modal=ctype == "modal")
     elif ctype == "button":
         primary = node.get("variant", "primary") == "primary"
         fill = style["primary"] if primary else style["card"]
-        c.rect(x, y, w, h, rx=8, fill=fill, stroke=style["primary"], width=1.5)
-        _screen_text(c, style, wrap(node["label"], 15, w - 16, True)[0], x + w / 2, y + h / 2 + 5, 15,
-                     weight=700, fill=style["on_primary"] if primary else style["primary"], anchor="middle",
+        size = style["font_size"]
+        c.rect(x, y, w, h, rx=radius, fill=fill, stroke=style["primary"], width=line)
+        _screen_text(c, style, c.one_line(node["label"], size, w - 12, True), x + w / 2, y + h / 2 + size * 0.35, size,
+                     weight=600, fill=style["on_primary"] if primary else style["primary"], anchor="middle",
                      owner=node["id"], box=(x, y, w, h))
     elif ctype == "label":
-        lines = wrap(node["label"], 15, w, node.get("weight", 400) >= 600)
-        _screen_text(c, style, lines, x, y + 16, 15, weight=node.get("weight", 400),
+        size = style["font_size"]
+        lines = wrap(node["label"], size, w, node.get("weight", 400) >= 600)
+        _screen_text(c, style, lines, x, y + size + 1, size, weight=node.get("weight", 400),
                      fill=style["muted"] if node.get("muted") else style["ink"], owner=node["id"], box=(x, y, w, h))
+    elif ctype in ("checkbox", "radio"):
+        size, side = style["font_size"], min(h, round(style["font_size"] * 1.15))
+        lines = wrap(caption, size, w - side - 8)
+        c.rect(x + 0.5, y + 0.5, side, side, rx=side / 2 if ctype == "radio" else min(radius, 3),
+               fill=style["field"] or style["card"], stroke=style["border"], width=line)
+        _screen_text(c, style, lines, x + side + 8, y + side / 2 + size * 0.35, size, owner=node["id"], box=(x, y, w, h))
     else:
-        _screen_text(c, style, wrap(node["label"], 14, w, True)[0], x, y + 15, 14, weight=600,
-                     owner=node["id"], box=(x, y, w, h))
-        c.rect(x, y + 24, w, h - 24, rx=8, fill=style["card"], stroke=style["border"], width=1.5)
+        size, weight = style["label_size"], style["label_weight"]
+        side_label = node.get("label_width")  # etykieta obok pola, jak w aplikacjach okienkowych
+        _screen_text(c, style, c.one_line(caption, size, side_label or w, weight >= 600), x,
+                     y + h / 2 + size * 0.35 if side_label else y + size + 1, size, weight=weight,
+                     fill=style["label_ink"], owner=node["id"], box=(x, y, side_label or w, h))
+        # Pole ma wysokość jak w aplikacji i przylega do dołu 'box', więc wyrównuje się z sąsiednimi polami.
+        field_h = h if side_label else h - round(size * 1.35) - 5
+        if side_label:
+            x, w = x + side_label, w - side_label
+        if style["control_height"] and ctype not in ("table", "textarea"):
+            field_h = min(field_h, style["control_height"])
+        top = y + h - field_h
+        c.rect(x + 0.5, top + 0.5, w - 1, field_h - 1, rx=radius, fill=style["field"] or style["card"],
+               stroke=style["border"], width=line)
+        mid, unit = top + field_h / 2, size / 14
         if ctype == "table":
-            columns = [str(a) for a in node.get("attributes") or []]
-            col_w = w / len(columns)
-            c.path(f"M{x:g} {y + 60:g} H{x + w:g}", stroke=style["border"], width=1.5, layer="text")
+            columns, cell = [str(a) for a in node.get("attributes") or []], style["font_size"]
+            col_w, head_h = w / len(columns), round(cell * 2.6)
+            c.rect(x + 0.5, top + 0.5, w - 1, head_h, rx=radius, fill=style["card_head"], stroke=style["border"],
+                   width=line)
             for i, column in enumerate(columns):
                 if i:
-                    c.path(f"M{x + i * col_w:g} {y + 24:g} V{y + h:g}", stroke=style["border"], layer="text")
-                _screen_text(c, style, wrap(column, 14, col_w - 16, True), x + i * col_w + 8, y + 47, 14, weight=600,
-                             owner=node["id"], box=(x + i * col_w, y + 24, col_w, 36))
-        if ctype in ("select", "date"):
-            mid = y + 24 + (h - 24) / 2
-            c.path(f"M{x + w - 26:g} {mid - 3:g} l6 6 l6 -6", stroke=style["muted"], width=2, layer="text")
-    c.nodes.append({"id": node["id"], "x": x, "y": y, "w": w, "h": h, "group": node.get("group"),
+                    c.path(f"M{x + i * col_w:g} {top:g} V{y + h:g}", stroke=style["border"], layer="text")
+                _screen_text(c, style, c.one_line(column, cell, col_w - 16, True), x + i * col_w + 8,
+                             top + head_h / 2 + cell * 0.35, cell, weight=600, fill=style.get("head_ink"),
+                             owner=node["id"], box=(x + i * col_w, top, col_w, head_h))
+        elif ctype == "select":
+            c.path(f"M{x + w - 20 * unit:g} {mid - 2.5 * unit:g} l{5 * unit:g} {5 * unit:g} l{5 * unit:g} {-5 * unit:g}",
+                   stroke=style["muted"], width=1.5 * unit, layer="text")
+        elif ctype == "date":
+            left, side = x + w - 22 * unit, 13 * unit
+            c.rect(left, mid - side / 2, side, side, rx=2, fill="none", stroke=style["muted"], width=1.2 * unit, layer="text")
+            c.path(f"M{left:g} {mid - side / 5:g} H{left + side:g} M{left + side * .3:g} {mid - side * .65:g} v{side * .3:g} "
+                   f"M{left + side * .7:g} {mid - side * .65:g} v{side * .3:g}", stroke=style["muted"], width=1.2 * unit,
+                   layer="text")
+    c.nodes.append({"id": node["id"], "x": full[0], "y": y, "w": full[1], "h": h, "group": node.get("group"),
                     "container": ctype in CONTAINER_TYPES})
 
 
@@ -951,12 +1025,19 @@ def layout_screen_on_image(c: Canvas, model: dict, _gap: int) -> None:
     image = screen_image(model)
     full_w, full_h = image_size(image)
     data = base64.b64encode(image.read_bytes()).decode("ascii")
-    top = SCREEN_HEAD
+    segments = screen_segments(model)
+    ch = sum(s[2] for s in segments)
+    k = max(1.0, cw / 1100)  # nagłówek i oznaczenia zachowują czytelność na szerokich zrzutach (np. 2x)
+    head_size = round(17 * k)
+    top = round(SCREEN_HEAD * k)
     c.rect(0, 0, cw, top + ch + extend, rx=0, fill=style["page"], stroke=style["page"], layer="back")
     c.rect(0, 0, cw, top, rx=0, fill=t["paper2"], stroke=t["rule"], layer="back")
-    c.text(wrap(model["screen"]["label"], 18, cw * 0.6, True)[0], 20, 31, 18, weight=600, kind="group")
+    proposal_w = text_width(PROPOSAL_TEXT, head_size, True) + 20 * k if is_proposal(model) else 0
+    baseline = top / 2 + head_size * 0.35
+    c.text(c.one_line(model["screen"]["label"], head_size, cw - 40 * k - proposal_w, True), 20 * k, baseline, head_size,
+           weight=600, kind="group")
     if is_proposal(model):
-        c.text(PROPOSAL_TEXT, cw - 20, 31, 18, weight=700, fill=t["accent"], anchor="end", kind="note")
+        c.text(PROPOSAL_TEXT, cw - 20 * k, baseline, head_size, weight=700, fill=t["accent"], anchor="end", kind="note")
 
     def piece(x, y, w, h, source: tuple) -> None:
         """Fragment zrzutu 'source' (piksele wycinka) narysowany w prostokącie x, y, w, h."""
@@ -965,17 +1046,48 @@ def layout_screen_on_image(c: Canvas, model: dict, _gap: int) -> None:
               f'preserveAspectRatio="none"><image href="data:image/png;base64,{data}" x="0" y="0" '
               f'width="{full_w}" height="{full_h}"/></svg>', layer="back")
 
-    piece(0, top, cw, ch, (0, 0, cw, ch))
+    for source_y, target_y, height, inserted in segments:
+        # Wstawione miejsce to powielony jeden wiersz pikseli: tło i krawędzie kart zostają ciągłe.
+        piece(0, top + target_y, cw, height, (0, source_y + 0.25, cw, 0.5) if inserted else (0, source_y, cw, height))
     boxes = {n["id"]: n["box"] for n in model.get("nodes") or []}
-    for columns in table_column_groups(model):
-        # Nowa kolumna: części tabeli po obu stronach zwężają się, aby tabela zachowała szerokość.
-        parts, placed = table_layout(columns)
-        boxes.update(placed)
+    groups = table_column_groups(model)
+    pixels = open_pixels(image) if groups else None
+    for columns in groups:
         _x, y, _w, h = columns[0]["box"]
         table_x, table_w = columns[0]["table"]
-        c.rect(table_x, y + top, table_w, h, rx=0, fill=style["card"], stroke=style["card"], layer="back")
-        for source_x, source_w, target_x, target_w in parts:
-            piece(target_x, y + top, target_w, h, (source_x, y, source_w, h))
+        # Miejsce na kolumnę daje wolny obszar obok tabeli i puste pasy w niej; dopiero w ostateczności zwężenie.
+        cuts = None if pixels is None else blank_cuts(
+            columns, blank_runs(pixels, tuple(round(v) for v in (cx + table_x, cy + y, table_w, h))))
+        parts, placed = table_layout(columns, cuts)
+        boxes.update(placed)
+        c.rect(table_x, y + top, table_w + table_grow(columns), h, rx=0, fill=style["card"], stroke=style["card"], layer="back")
+        for number, (source_x, source_w, target_x, target_w) in enumerate(parts):
+            # Zakładka 1 px pod następną część: bez niej przy skalowaniu widać szwy.
+            lap = 1 if cuts is not None and number + 1 < len(parts) else 0
+            piece(target_x, y + top, target_w + lap, h, (source_x, y, source_w + lap, h))
+        for column in columns:
+            if not column.get("like"):
+                continue
+            # Wygląd istniejącej kolumny: tło z jej lewego marginesu (bez tekstu) i prawa krawędź.
+            (like_x, like_w), (x, _y, w, _h) = column["like"], placed[column["id"]]
+            keep_y, keep_h = column.get("keep") or (y + h, 0)
+            runs = [] if pixels is None or not keep_h else blank_runs(
+                pixels, tuple(round(v) for v in (cx + like_x, cy + keep_y, like_w, keep_h)))
+            start, width = max(runs, key=lambda r: r[1]) if runs else (0, like_w)
+            split = start + width / 2  # środek pustego miejsca między tekstem a ikoną
+            for band_y, band_h in ((y, keep_y - y), (keep_y, keep_h), (keep_y + keep_h, y + h - keep_y - keep_h)):
+                if band_h > 0:
+                    # Wąski wycinek ze środka piksela: szerszy wciąga przy skalowaniu skraj sąsiedniej litery.
+                    clean = split if runs and band_y == keep_y else 1.5
+                    piece(x, band_y + top, w, band_h, (like_x + clean - 0.05, band_y, 0.1, band_h))
+                    piece(x + w - 2, band_y + top, 2, band_h, (like_x + like_w - 2, band_y, 2, band_h))
+            if keep_h:
+                # Wiersz przepisany (np. filtr): tekst przy lewej krawędzi, ikona przy prawej, podział w pustym miejscu.
+                left = min(split, w)
+                right = min(like_w - left, w - left)
+                piece(x, keep_y + top, left, keep_h, (like_x, keep_y, left, keep_h))
+                if right > 0:
+                    piece(x + w - right, keep_y + top, right, keep_h, (like_x + like_w - right, keep_y, right, keep_h))
     if model["screen"].get("dim"):
         c.raw(f'<rect x="0" y="{top}" width="{cw}" height="{ch + extend}" fill="#000000" fill-opacity="0.45"/>',
               layer="back")
@@ -983,17 +1095,28 @@ def layout_screen_on_image(c: Canvas, model: dict, _gap: int) -> None:
         x, y, w, h = boxes[node["id"]]
         _screen_control(c, style, node, x, y + top, w, h)
     marks = [(n, boxes[n["id"]][0], boxes[n["id"]][1] + top, *boxes[n["id"]][2:]) for n in marked_elements(model)]
-    for node, x, y, w, h in marks:
-        c.rect(x - 7, y - 7, w + 14, h + 14, rx=style["radius"] + 4, fill="none", stroke=t["accent"], width=3,
-               dash="9 6", layer="text")
-        badge = mockup_badge(node)
-        bw = text_width(badge, 14, True) + 20
-        by = y - 40 if y - 40 > top + 4 else y + h + 12
-        c.rect(x - 7, by, bw, 26, rx=13, fill=t["accent"], stroke=t["accent"], layer="text")
-        c.text(badge, x - 7 + bw / 2, by + 18, 14, weight=700, fill="#FFFFFF", anchor="middle", kind="badge")
+    # Numer na ramce i legenda pod ekranem: opis zmiany nie zasłania sąsiednich elementów aplikacji.
+    pad, dot, size = 5 * k, 10 * k, round(14 * k)
+    legend_y = top + ch + extend + (14 * k if marks else 0)
+    for number, (node, x, y, w, h) in enumerate(marks, 1):
+        # Kolumna tabeli styka się z sąsiednią: ramka biegnie po jej krawędzi, żeby nie zasłonić danych obok.
+        gap = 0 if node.get("type") == "table-column" else pad
+        c.rect(x - gap, y - gap, w + 2 * gap, h + 2 * gap, rx=_control_radius(style, 8) + gap if gap else 0, fill="none",
+               stroke=t["accent"], width=round(2 * k, 1), dash=f"{6 * k:g} {4 * k:g}", layer="text")
+        # Narożnik ramki, ale zawsze w całości na rysunku.
+        spot_x, spot_y = min(x + w + gap, cw - dot), max(y - (gap or dot), top + dot)
+        lines = wrap(f"{mockup_badge(node)} · {str(node['label']).rstrip(': ')}", size, cw - 4 * dot)
+        for cx_, cy_ in ((spot_x, spot_y), (dot, legend_y + dot)):
+            c.raw(f'<circle cx="{cx_:g}" cy="{cy_:g}" r="{dot:g}" fill="{t["accent"]}" stroke="#FFFFFF" '
+                  f'stroke-width="{1.5 * k:g}"/>', layer="text")
+            c.text(str(number), cx_, cy_ + size * 0.32, round(12 * k), weight=700, fill="#FFFFFF", anchor="middle",
+                   kind="badge")
+        c.text(lines, 3 * dot, legend_y + dot + size * 0.35, size, kind="note")
+        legend_y += max(2 * dot, len(lines) * round(size * 1.3)) + 8 * k
     c.width = cw
-    c.height = top + ch + extend
-    c.display_width = SCREEN_DISPLAY_W
+    c.height = legend_y
+    # Wąskiego wycinka nie powiększamy ponad miarę: rozmyty zrzut wygląda gorzej niż mniejszy rysunek.
+    c.display_width = min(SCREEN_DISPLAY_W, max(480, cw + 2 * MARGIN))
     # Kontener (karta, okno) zawiera inne elementy: nie sprawdzamy nachodzenia z jego zawartością.
     c.nodes = [n for n in c.nodes if not n["container"]]
 
@@ -1002,16 +1125,21 @@ def layout_screen_mockup(c: Canvas, model: dict, gap: int) -> None:
     if screen_image(model) is not None:
         layout_screen_on_image(c, model, gap)
         return
-    t = c.t
+    paper = c.t
     mobile = screen_device(model) == "mobile"
     style = (model["screen"].get("style") or {})
+    # Ekran w kolorach i czcionce aplikacji; oznaczenia zmian i tło rysunku zostają z motywu dokumentu.
+    app = {"ink": style.get("ink"), "muted": style.get("muted"), "rule": style.get("border"),
+           "node": style.get("field") or style.get("card"), "paper2": style.get("card_head"),
+           "font": f"'{style['font']}', {paper['font']}" if style.get("font") else None}
+    t = c.t = {**paper, **{key: value for key, value in app.items() if value}}
     mw = MOBILE_W if mobile else MOCK_W
     inner = mw - 2 * MOCK_PAD
     col_gap = max(16, gap // 2) if not mobile else 10
-    label = wrap(model["screen"]["label"], FS_NODE, inner, True)[0]
+    label = c.one_line(model["screen"]["label"], FS_NODE, inner, True)
     if mobile:
         # Telefon: nazwa ekranu nad urządzeniem, pasek stanu, ekran w kolorze tła aplikacji.
-        c.text(label, 0, 16, FS_NODE, weight=600, kind="group")
+        c.text(label, 0, 16, FS_NODE, weight=600, kind="group", fill=paper["ink"])
         frame_top = 30
         c.raw(f'<circle cx="{mw / 2:g}" cy="{frame_top + MOBILE_STATUS / 2:g}" r="4" fill="{t["ink"]}"/>',
               layer="back")
@@ -1036,7 +1164,7 @@ def layout_screen_mockup(c: Canvas, model: dict, gap: int) -> None:
             continue
         top = y + 8
         if str(group.get("label") or "").strip():
-            c.text(wrap(group["label"], FS_SUB, inner, True)[0], MOCK_PAD, top + 12, FS_SUB, weight=700,
+            c.text(c.one_line(group["label"], FS_SUB, inner, True), MOCK_PAD, top + 12, FS_SUB, weight=700,
                    fill=t["muted"], kind="group", spacing="0.4")
             c.path(f"M{MOCK_PAD:g} {top + 20:g} H{mw - MOCK_PAD:g}", stroke=t["rule"], layer="back")
             head = 32
@@ -1065,7 +1193,14 @@ def layout_screen_mockup(c: Canvas, model: dict, gap: int) -> None:
                    spacing="0.3")
             bottom += 24
         c.groups.append({"id": group["id"], "x": MOCK_PAD, "y": top, "w": inner, "h": bottom - top})
+        if style.get("card") and str(group.get("label") or "").strip():
+            # Sekcja jako karta w kolorach aplikacji.
+            c.layers["back"].insert(0, f'<rect x="{MOCK_PAD - 12}" y="{top - 6:g}" width="{inner + 24}" '
+                                       f'height="{bottom - top + 18:g}" rx="{min(style.get("radius", 6), 12)}" '
+                                       f'fill="{style["card"]}" stroke="{t["rule"]}" stroke-width="1"/>')
+            bottom += 12
         y = bottom + 12
+    c.t = paper
     c.width = mw
     page = style.get("page") or t["node"]
     if mobile:
@@ -1117,7 +1252,7 @@ def _hits(seg, box, inset=1.0) -> bool:
 
 def check_scene(c: Canvas, model: dict) -> list[str]:
     """Kontrola geometrii: nachodzenie, kadrowanie, kolizje linii i czytelność."""
-    issues = []
+    issues = list(c.issues)
     for text in c.texts:
         if UNCERTAIN_RE.search(text["text"]):
             issues.append(f"niepewna treść na obrazie: '{text['text']}'")
@@ -1224,7 +1359,19 @@ def base_name(model: dict) -> str:
     return f'{model["id"]}-{model["type"]}'
 
 
-def generate(path: Path, out: Path, mode: str, brand: dict | None) -> list[str]:
+def changes_since_last(path: Path, model: dict, out: Path) -> list[str]:
+    """Co zmieniło się w modelu od poprzedniego generowania (kopia modelu w katalogu wyjściowym)."""
+    previous = out / f"{base_name(model)}.yaml"
+    if not previous.exists() or previous.resolve() == path.resolve():
+        return []
+    try:
+        old = load_model(previous)
+        return [f"ZMIANA {c}" for c in model_changes(old, model)] + [f"UWAGA {n}" for n in old_names(old, model)]
+    except (ModelError, OSError, UnicodeDecodeError, yaml.YAMLError):
+        return ["UWAGA poprzedniego modelu nie da się odczytać: porównaj rysunki ręcznie"]
+
+
+def generate(path: Path, out: Path, mode: str, brand: dict | None, changes: list[str] | None = None) -> list[str]:
     try:
         model = load_model(path)
     except ModelError as error:
@@ -1235,6 +1382,8 @@ def generate(path: Path, out: Path, mode: str, brand: dict | None) -> list[str]:
     canvas, issues = render(model, brand)
     if issues:
         return issues
+    if changes is not None:
+        changes += changes_since_last(path, model, out)
     out.mkdir(parents=True, exist_ok=True)
     svg = canvas.to_svg(model)
     name = base_name(model)
@@ -1272,6 +1421,8 @@ def generate(path: Path, out: Path, mode: str, brand: dict | None) -> list[str]:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("models", nargs="+", type=Path)
     parser.add_argument("--out", type=Path, required=True)
@@ -1281,7 +1432,8 @@ def main() -> int:
     brand = brand_from_template(args.brand_from) if args.brand_from else None
     failed, done = 0, []
     for path in args.models:
-        errors = generate(path, args.out, args.mode, brand)
+        changes: list[str] = []
+        errors = generate(path, args.out, args.mode, brand, changes)
         if errors:
             failed += 1
             print(f"BŁĄD {path.name}:")
@@ -1289,8 +1441,10 @@ def main() -> int:
                 print(f"  - {error}")
         else:
             print(f"OK {path.name}")
+            for change in changes:
+                print(f"  {change}")
             done.append(load_model(path))
-    for warning in style_warnings(done):
+    for warning in style_warnings(done) + [w for model in done for w in coverage_warnings(model)]:
         print(f"UWAGA {warning}")
     return 1 if failed else 0
 

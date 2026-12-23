@@ -3,6 +3,7 @@
 # Elementy istniejące (status: existing) przepisz ze zrzutu ekranu: etykiety dokładnie jak na ekranie,
 # źródło to zrzut (SRC-NNN). Niczego nie dorysowuj z pamięci ani z nazw pól w kodzie.
 # Element nowy (new) lub zmieniony (changed) wskazuje wymaganie (requirement) z dokumentu.
+# Element usuwany (removed) też wskazuje wymaganie; na rysunku jest przekreślony.
 # Miejsce nowego elementu (placement):
 #   marked    - zaznaczone przez użytkownika na zrzucie   -> placement_source: SRC-NNN
 #   described - wynika jasno z opisu (nazwany sąsiad)     -> placement_source: SRC-NNN
@@ -28,6 +29,7 @@ diagram:
   screen:
     label: "[Nazwa ekranu jak na zrzucie]"
     source: SRC-001
+    # requirements: [FR-001]         # wszystkie wymagania dotyczące tego ekranu; każde musi mieć element
     # basis: screenshot              # code: szkic z kodu bez zrzutu (references/diagram-selection.md);
     # code: ["res/layout/ekran.xml"]  #   wtedy podpis zawiera „Szkic na podstawie kodu ekranu”, kontrolki 'image'
     #                                 #   osadzają grafiki aplikacji: {type: image, file: ../grafiki/logo.png}
@@ -36,10 +38,12 @@ diagram:
     # image: ../zrzut.png             # ścieżka względem tego pliku
     # crop: [x, y, szerokość, wysokość]   # wycinek zrzutu w pikselach
     # extend: 0                       # piksele dopisane pod zrzutem (nowe sekcje)
+    # insert: [{y: 206, height: 60}]  # rozsuń zrzut w wierszu y (odstęp między elementami); 'box' po rozsunięciu
     # dim: false                      # true: przyciemnij ekran pod nowym oknem
-    # style:                        # wygląd aplikacji: z kodu (zmienne CSS, motyw), a bez kodu ze zrzutu
+    # style:                        # wygląd aplikacji: z kodu (zmienne CSS, motyw) albo z sample_screen.py
     #   {page: "#EFEDE8", card: "#FFFFFF", card_head: "#F8F8F8", border: "#DDDDDD", ink: "#222222",
-    #    primary: "#0B6B7D", on_primary: "#FFFFFF", radius: 8}
+    #    primary: "#0B6B7D", on_primary: "#FFFFFF", radius: 8,
+    #    font_size: 13, label_size: 12, label_weight: 400, label_ink: "#5A6877", control_radius: 3, control_height: 32}
     # style_from: D-01-model.yaml   # kolejna makieta tej samej aplikacji: wygląd z pierwszego modelu
 
   groups:                           # sekcje ekranu w kolejności z góry na dół
@@ -51,7 +55,7 @@ diagram:
   nodes:                            # elementy w kolejności czytania (wierszami)
     - id: pole-a
       label: "[Etykieta pola A]"
-      type: text-field              # text-field, select, date, checkbox, button, table, label
+      type: text-field              # text-field, select, date, checkbox, radio, textarea, button, table, label
       group: sekcja-a
       source: SRC-001
     - id: pole-b
@@ -76,7 +80,10 @@ diagram:
     #   table: [24, 1152]             # [x, szerokość] całej tabeli
     #   box: [446, 116, 150, 148]     # [x krawędzi wstawienia, góra tabeli, szerokość kolumny, wysokość tabeli]
     #   head: 40                      # wysokość nagłówka
-    #   row: 36                       # wysokość wiersza
+    #   row: 36                       # wysokość wiersza (zbędna przy 'like')
+    #   like: [1020, 156]             # istniejąca kolumna, z której nowa przejmuje wygląd
+    #   keep: [156, 26]               # wiersz przepisany z niej w całości, np. filtr: [y, wysokość]
+    #   grow: 40                      # wolne miejsce po prawej stronie tabeli
     #   status: new                   # dalej jak wyżej: requirement, placement, placement_source, source
 
   connections: []

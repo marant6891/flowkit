@@ -8,10 +8,35 @@ Kody wyjścia: 0 = sukces, 3 = brak dostępnego renderera, 1 = błąd eksportu.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import struct
 import sys
+import zlib
 from pathlib import Path
 
 PNG_SCALE = 3
+STAMP = b"flowkit-svg\x00"  # wpis tEXt w PNG: z którego SVG powstał obraz
+
+
+def svg_digest(path: Path) -> bytes:
+    return hashlib.sha256(path.read_text(encoding="utf-8").encode("utf-8")).hexdigest().encode("ascii")
+
+
+def stamp_png(png: Path, svg: Path) -> None:
+    data = png.read_bytes()
+    body = b"tEXt" + STAMP + svg_digest(svg)
+    chunk = struct.pack(">I", len(body) - 4) + body + struct.pack(">I", zlib.crc32(body))
+    png.write_bytes(data[:33] + chunk + data[33:])  # zaraz za nagłówkiem IHDR
+
+
+def png_is_stale(png: Path, svg: Path) -> bool:
+    """PNG powstał z innej wersji SVG; obraz bez wpisu (starsza wersja skryptu) nie jest zgłaszany."""
+    head = png.read_bytes()[:200]
+    start = head.find(STAMP)
+    if start < 0 or not svg.exists():
+        return False
+    start += len(STAMP)
+    return head[start:start + 64] != svg_digest(svg)
 
 
 def open_browser():
@@ -48,6 +73,7 @@ def export_all(paths: list[Path]) -> tuple[str | None, list[Path]]:
             for path in paths:
                 target = path.with_suffix(".png")
                 export_with_browser(browser, path, target)
+                stamp_png(target, path)
                 created.append(target)
         finally:
             browser.close()
@@ -60,11 +86,14 @@ def export_all(paths: list[Path]) -> tuple[str | None, list[Path]]:
     for path in paths:
         target = path.with_suffix(".png")
         cairosvg.svg2png(url=str(path), write_to=str(target), scale=PNG_SCALE)
+        stamp_png(target, path)
         created.append(target)
     return "cairosvg", created
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("svg", nargs="+", type=Path)
     args = parser.parse_args()

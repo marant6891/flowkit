@@ -1,5 +1,17 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.25 (23.12.2026)
+
+- **Wygląd z próbki interfejsu:** `sample_screen.py` odczytuje ze zrzutu kolory, wielkość pisma, zaokrąglenie i wysokość pól i wypisuje gotowy `screen.style`. Nowe pola stylu: `font_size`, `label_size`, `label_weight`, `label_ink`, `control_radius`, `control_height`. Szkic bez zrzutu też korzysta z kolorów i czcionki aplikacji.
+- **Oznaczenia nie zasłaniają ekranu:** numer na ramce i legenda pod ekranem („1 Nowe · FR-007 · Numer zamówienia”) zamiast plakietki na zrzucie.
+- **Miejsce na nowy element:** `screen.insert` rozsuwa zrzut w podanym wierszu. Generator ostrzega, gdy element zasłania treść zrzutu albo rozsunięcie ją przecina.
+- **Kontrolki:** pole wyboru i przycisk opcji mają kratkę lub kółko (wcześniej rysowało się zwykłe pole), data ma ikonę kalendarza. Nowe typy `textarea` i `radio`, `required: true` dodaje gwiazdkę.
+- **Tabele i aplikacje okienkowe:** nowa kolumna przejmuje wygląd istniejącej (`like`) razem z wierszem filtra (`keep`), korzysta z wolnego miejsca obok tabeli (`grow`) i nie zwęża tekstu, gdy tabela ma puste pasy. Etykieta może stać obok pola (`label_width`).
+- **Zgodność z dokumentem:** `screen.requirements` wymaga elementu dla każdego wymienionego wymagania, `status: removed` pokazuje element usuwany, a kontrola z dokumentem ostrzega, gdy opis wymagania nie wymienia elementu.
+- **Aktualizacja:** generator wypisuje różnice względem poprzedniej wersji modelu (`ZMIANA`) i ostrzega, gdy stara nazwa elementu została w podpisie lub tekście alternatywnym, a kontrola i osadzanie odrzucają nieaktualny SVG lub PNG.
+- Etykieta, która się nie mieści, jest błędem. Wcześniej jej koniec znikał z rysunku bez informacji.
+- Powód: próba na zrzucie formularza. Plakietki zasłaniały pola, etykiety były ucięte, a nowe elementy miały inne pismo i zaokrąglenia niż aplikacja.
+
 ## 3.24 (22.12.2026)
 
 - Opis skilla skrócony poniżej 1024 znaków. Dłuższy opis powodował, że GitHub Copilot odrzucał skill i nie było go na liście.

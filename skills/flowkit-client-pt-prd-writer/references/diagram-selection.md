@@ -90,6 +90,7 @@ ekranu z pamięci ani z opisu samego wymagania. Gotową makietę poprawiasz w mo
 
    Samo „dodać pole na formularzu” nie wskazuje miejsca: to propozycja. W trybie końcowym miejsce
    rozstrzyga użytkownik przed generowaniem (wtedy `described` ze źródłem jego decyzji).
+   Element, który po zmianie znika z ekranu, ma `status: removed` i wymaganie, bez `placement`.
 5. **Bez danych przykładowych:** pola są puste, tabela ma tylko nagłówki kolumn.
 6. **Elementy z założeń do realizacji.** Nowy element, którego postać wynika z założenia (Z-NN), a nie ze
    źródła, rysujesz tylko jako propozycję: `status: new`, `placement: proposed`, `source` i
@@ -99,6 +100,11 @@ ekranu z pamięci ani z opisu samego wymagania. Gotową makietę poprawiasz w mo
 7. **Nowe okno lub ekran** (np. okno ustawień otwierane z istniejącego ekranu): makieta ma `screen.source`
    ze zrzutu ekranu, z którego okno się otwiera, a wszystkie jej elementy są propozycjami z pkt 6.
    Uwaga o liczbie wyróżnionych elementów jest wtedy oczekiwana: uzasadnij ją jednym zdaniem w odpowiedzi.
+
+8. **Komplet wymagań.** W `screen.requirements` wypisz z dokumentu wszystkie wymagania widoczne na tym ekranie.
+   Generator zgłosi wymaganie bez elementu i element spoza listy. Rodzaj kontrolki wynika z opisu: wybór z listy to
+   `select`, tak/nie to `checkbox`, jedna z kilku opcji to `radio`, dłuższy tekst to `textarea`, pole obowiązkowe
+   ma `required: true`. Gdy opis tego nie rozstrzyga, zapisz założenie albo kwestię, nie zgaduj.
 
 ### Kolejność: najpierw makieta bazowa, potem zmiana
 
@@ -127,11 +133,16 @@ Nowy element ma wyglądać jak reszta aplikacji. Makieta pokazuje zmianę, nie j
    Bootstrap, a w Androidzie w `colors.xml` i `themes.xml`. Gdy zespół ma opis wyglądu (np. `DESIGN.md`, tokeny,
    biblioteka w Figmie), użyj go. Plik dopisz do rejestru źródeł (`SRC-NNN`). Porównaj kolory z kodu ze zrzutem:
    gdy się różnią, na makiecie na zrzucie użyj koloru ze zrzutu i powiedz o różnicy użytkownikowi.
-2. **Bez kodu** odczytaj wartości z pikseli zrzutu, a nie na oko.
+2. **Ze zrzutu** odczytaj wartości skryptem, a nie na oko. Wskaż istniejące pole, jego etykietę i przycisk
+   (`x,y,szerokość,wysokość` w pikselach całego zrzutu), a wynik wklej do modelu:
+   `python "<SKILL_DIR>/scripts/sample_screen.py" zrzut.png --field 45,149,323,32 --label "Kontrahent=45,128,120,18" --button 45,450,71,32`.
+   Wielkość pisma jest szacowana: porównaj nowy element z sąsiednim na PNG i popraw o 1 px, gdy trzeba.
 3. **Wypełnij pola, których używa makieta:** `page`, `card`, `card_head`, `border`, `ink`, `head_ink`, `muted`,
-   `primary`, `on_primary`, `field`, `radius` (zaokrąglenie w pikselach), `font`. Zostaw komentarz ze źródłem wartości.
+   `primary`, `on_primary`, `field`, `radius` (zaokrąglenie kart w pikselach), `font`,
+   a dla pól i przycisków `font_size`, `label_size`, `label_weight`, `label_ink`, `control_radius`, `control_height`. Zostaw komentarz ze źródłem wartości.
 4. **Jeden wygląd w dokumencie.** Kolejne makiety tej samej aplikacji mają `screen.style_from` ze ścieżką do modelu
-   pierwszej z nich. Własny `screen.style` nadpisuje pojedyncze pola, np. dla innego tła.
+   pierwszej z nich. Własny `screen.style` nadpisuje pojedyncze pola, np. dla innego tła
+   albo rozmiary, gdy drugi zrzut ma inną skalę (2x).
 5. **Wzoruj element na istniejącym.** Przycisk, pole i kolumna mają rozmiar i wariant jak podobny element na tym
    ekranie. Gdy aplikacja nie ma odpowiednika, powiedz o tym użytkownikowi i wskaż, że wygląd wymaga decyzji UX.
 
@@ -189,6 +200,12 @@ tła, kart, przycisku głównego, z kodu albo ze zrzutu). Szkic z sekcjami i pol
 dla zrzutu w innym formacie albo na prośbę użytkownika.
 
 - Położenie każdego dorysowanego elementu to `box: [x, y, szerokość, wysokość]` w pikselach wycinka.
+- **Brak wolnego miejsca:** `screen.insert: [{y: 206, height: 60}]` rozsuwa zrzut w wierszu `y` (piksele wycinka)
+  i przesuwa resztę ekranu w dół. Wybierz wiersz w odstępie między elementami. `box` podaj wtedy we współrzędnych
+  po rozsunięciu. Nie łączy się z `table-column`. `UWAGA` o zasłanianiu oznacza, że element leży na treści zrzutu.
+- **Etykieta obok pola** (aplikacje okienkowe): `label_width` podaje szerokość etykiety z lewej strony, a `box`
+  obejmuje etykietę i pole.
+- Zmiany mają numer na ramce i opis w legendzie pod ekranem (status, wymaganie, etykieta).
 - Elementów istniejących nie przerysowujesz: są na zrzucie. Element istniejący spoza zrzutu (np. karta
   niżej na stronie) dorysuj tylko pod zrzutem, w obszarze `screen.extend`, ze źródłem (np. kod) i uwagą
   w `remarks`, że jest pokazany w skrócie.
@@ -198,6 +215,10 @@ dla zrzutu w innym formacie albo na prośbę użytkownika.
   istniejące kolumny, więc niczego nie zasłania. `table: [x, szerokość]` to położenie całej tabeli, a `box` to
   `[x krawędzi wstawienia, góra tabeli, szerokość nowej kolumny, wysokość tabeli]`. `head` i `row` to wysokość
   nagłówka i wiersza. Wszystko w pikselach wycinka, odczytane ze zrzutu. Komórki nowej kolumny są puste.
+  `like: [x, szerokość]` wskazuje istniejącą kolumnę, z której nowa przejmuje tło, linie i gradient nagłówka.
+  Pole `row` jest wtedy zbędne. `keep: [y, wysokość]` przepisuje z niej wiersz filtra. `grow` to wolne miejsce po prawej stronie
+  tabeli: użyj go, zanim zabierzesz miejsce kolumnom. Resztę silnik wycina z pustych pasów tabeli, a tekst zwęża
+  dopiero, gdy ich nie wystarcza. Nagłówek: `align: center`, `weight: 400` lub `700`, jak w sąsiednich kolumnach.
   Nie rysuj kolumny przez `text-field`, `label` ani `table`: zasłoniłyby istniejące kolumny.
 - Nowe okno rysuj na przyciemnionym ekranie, z którego się otwiera (`screen.dim: true`). Elementy w nowym
   oknie lub nowej karcie nie dostają osobnych obwódek: oznaczenie kontenera wystarcza.

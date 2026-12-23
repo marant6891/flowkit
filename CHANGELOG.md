@@ -6,6 +6,18 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Dodano
+
+- **Makiety bliższe aplikacji (`flowkit-client-pt-prd-writer` 3.25)**: `sample_screen.py` odczytuje wygląd ze zrzutu
+  (wymaga Pillow, dopisanego do `runtime/requirements/docs.txt`), `screen.insert` robi miejsce na nowy element,
+  a oznaczenia zmian są w legendzie pod ekranem. Nowe: `textarea`, `radio`, `required`, `status: removed`.
+- **Makiety zgodne z dokumentem i aktualne**: `screen.requirements` pilnuje kompletu wymagań, generator wypisuje różnice
+  między wersjami modelu, a nieaktualny SVG lub PNG nie trafi do dokumentu.
+
+### Naprawiono
+
+- Makieta na zrzucie ucinała za długie etykiety bez informacji i rysowała pole wyboru jako zwykłe pole tekstowe.
+
 ## [1.11.4] — 2026-12-22
 
 ### Naprawiono

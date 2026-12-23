@@ -1,5 +1,11 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.27 (23.12.2026)
+
+- **Wymiary tabeli ze zrzutu:** `sample_screen.py --table x,y,szerokość,wysokość` wypisuje `table`, `head`, `row` i `like` dla węzła `table-column` oraz granice wszystkich kolumn i wierszy. Z `--crop` wartości są w pikselach wycinka. Tabela bez linii dostaje granice szacowane i `UWAGA`. Powód: agenci pisali do tego własne skrypty.
+- **Makieta bazowa z `screen.requirements`:** przy `nodes: []` generator nie sprawdza kompletu wymagań. Wcześniej odrzucał model z komunikatem „nie ma elementu na makiecie”.
+- Szablon skrócony nie uzasadnia już kropki po punkcie listy działaniem `plain-check`: kontrola sama rozdziela punkty w pliku Word.
+
 ## 3.26 (23.12.2026)
 
 - **Krótszy `SKILL.md` z wyborem ścieżki:** nowy dokument, aktualizacja, odpowiedzi na komentarze, poprawka makiety i REVIEW CLIENT mają osobną listę plików do przeczytania. Powód: agenci w czterech scenariuszach wskazali długość instrukcji jako główny koszt.

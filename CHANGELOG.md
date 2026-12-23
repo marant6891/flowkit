@@ -13,6 +13,8 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
   a oznaczenia zmian są w legendzie pod ekranem. Nowe: `textarea`, `radio`, `required`, `status: removed`.
 - **Makiety zgodne z dokumentem i aktualne**: `screen.requirements` pilnuje kompletu wymagań, generator wypisuje różnice
   między wersjami modelu, a nieaktualny SVG lub PNG nie trafi do dokumentu.
+- **Wymiary tabeli ze zrzutu (`flowkit-client-pt-prd-writer` 3.27)**: `sample_screen.py --table` podaje granice kolumn
+  i wierszy gotowe do wklejenia w model makiety z nową kolumną.
 - **Ewaluacja całej ścieżki PT/PRD**: cztery scenariusze (`tests/evals/documents.yaml`) oceniają gotowe pliki, a nie
   treść odpowiedzi. `scripts/grade_documents.py` działa bez API, a `run_evals.py documents` uruchamia skill sam.
 
@@ -23,6 +25,9 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 ### Naprawiono
 
+- **Fałszywy błąd długości zdania (`plain-check`)**: w pliku Word każdy akapit, punkt listy i akapit w komórce tabeli
+  to osobne zdanie, także bez kropki na końcu. Wynik `read-document` się nie zmienił.
+- Makieta bazowa (`nodes: []`) z listą `screen.requirements` nie jest już odrzucana.
 - **Tabele w Wordzie (`md-to-docx`)**: szerokość kolumn wynika z treści, wiersz nie dzieli się między stronami,
   a nagłówek powtarza się na następnej stronie. Wcześniej „ID” zajmowało tyle miejsca co opis.
 - Poprawka makiety ma krótką ścieżkę bez pełnej aktualizacji dokumentu, a procedura komentarzy mówi, co odpisać,

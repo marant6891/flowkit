@@ -7,6 +7,7 @@ import re
 import sys
 import tempfile
 import unittest
+import zipfile
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -24,6 +25,71 @@ def ids(findings) -> set[str]:
 
 def fixture(name: str) -> str:
     return (FIXTURES / name).read_text(encoding="utf-8")
+
+
+class TestWordDocuments(unittest.TestCase):
+    """Dane sztuczne: akapity bez kropki, które po sklejeniu dałyby jedno zdanie ponad limit."""
+    ITEM = "Pole pokazuje numer umowy nadany przez system w dniu jej podpisania"  # 11 słów
+    NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+    NUMBERED = '<w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr>'
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    @staticmethod
+    def paragraph(text, properties=""):
+        return f"<w:p>{properties}<w:r><w:t>{text}</w:t></w:r></w:p>"
+
+    def word(self, body, styles=""):
+        path = Path(self.tmp.name) / "a.docx"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("word/document.xml", f"<w:document {self.NS}><w:body>{body}</w:body></w:document>")
+            if styles:
+                archive.writestr("word/styles.xml", f"<w:styles {self.NS}>{styles}</w:styles>")
+        return path
+
+    def check(self, path):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = pl.main([str(path), "--strict", "--lang", "pl"])
+        return code, output.getvalue()
+
+    def test_list_items_without_period_are_separate_sentences(self):
+        items = "".join(self.paragraph(self.ITEM, self.NUMBERED) for _ in range(5))
+        path = self.word(items + self.paragraph("Dalszy opis zmiany"))
+        code, output = self.check(path)
+        self.assertEqual(code, 0, output)
+        self.assertNotIn("PL-Z1", output)
+        self.assertEqual(fx.document_lines(path), [self.ITEM] * 5 + ["Dalszy opis zmiany"])  # read-document bez zmian
+
+    def test_paragraphs_inside_a_table_cell_are_separate_sentences(self):
+        cell = "".join(self.paragraph(self.ITEM, self.NUMBERED) for _ in range(5))
+        path = self.word(f"<w:tbl><w:tr><w:tc>{self.paragraph('FR-001')}</w:tc><w:tc>{cell}</w:tc></w:tr></w:tbl>")
+        self.assertNotIn("PL-Z1", self.check(path)[1])
+        self.assertEqual(fx.document_lines(path), [f"| FR-001 | {self.ITEM * 5} |"])
+
+    def test_too_long_item_is_still_reported_with_its_line(self):
+        long_item = " ".join(["słowo"] * 40)
+        code, output = self.check(self.word(self.paragraph("Zakres zmiany", self.NUMBERED) * 2
+                                            + self.paragraph(long_item, self.NUMBERED)))
+        self.assertEqual(code, 1)
+        self.assertRegex(output, r"FAIL PL-Z1 .*:3: zdanie ma 40 słów")
+
+    def test_list_is_recognised_by_paragraph_or_inherited_style(self):
+        def style(name, numbering="", parent=""):
+            base = f'<w:basedOn w:val="{parent}"/>' if parent else ""
+            return f'<w:style w:styleId="{name}">{base}<w:pPr>{numbering}</w:pPr></w:style>'
+
+        def use(name, numbering=""):
+            return f'<w:pPr><w:pStyle w:val="{name}"/>{numbering}</w:pPr>'
+
+        number, off = ('<w:numPr><w:numId w:val="%d"/></w:numPr>' % n for n in (3, 0))
+        path = self.word(self.paragraph("A", self.NUMBERED) + self.paragraph("B", use("Punkt2"))
+                         + self.paragraph("C", use("Tekst")) + self.paragraph("D", use("Punkt", off)),
+                         style("Punkt", number) + style("Punkt2", parent="Punkt") + style("Tekst"))
+        self.assertEqual(fx.word_lines(path, separate_items=True), ["- A", "- B", "C", "D"])
+        self.assertEqual(fx.word_lines(path), ["A", "B", "C", "D"])
 
 
 class TestRules(unittest.TestCase):

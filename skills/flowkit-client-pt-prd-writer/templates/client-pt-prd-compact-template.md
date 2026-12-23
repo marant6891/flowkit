@@ -9,7 +9,7 @@ na szablon pełny i powiedz o tym użytkownikowi.
 - Brakująca informacja w treści: „Do ustalenia (K-01)”. Diagram albo makieta: rozdział 2, gdy spełnia kryteria Etapu 5a.
 - Element zakresu bez decyzji dopisz jako trzeci punkt rozdziału 1: „**Do ustalenia (K-01):** [element].”
 - Bez ryzyka w źródłach usuń punkt „Ryzyko” i nazwij rozdział 4 „Wpływ”. Test regresji podaj, gdy znasz obszar wpływu.
-- Sekcji, których zmiana nie dotyczy, nie wymieniaj. Każdy punkt listy zakończ kropką: tak dzieli zdania `plain-check`.
+- Sekcji, których zmiana nie dotyczy, nie wymieniaj. Każdy punkt listy zakończ kropką.
 - Bez kwestii i założeń pomiń rozdział 6, a w ostatnim rozdziale zostaw „Brak otwartych kwestii.”
 - Źródła i pochodzenie danych zapisz w rejestrze pochodzenia, nie tutaj.
 Wersja robocza (tylko na prośbę): dopisz źródła w nawiasach na końcu punktów, np. (SRC-001), i punkt „Pochodzenie danych”

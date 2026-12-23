@@ -2,7 +2,9 @@
 
 Włącz przy zmianie dokumentu, nowych ustaleniach, odpowiedziach lub recenzji. Obowiązuje również
 w AUTO i przy aktualizacji jednego rozdziału. Zachowaj tryb odbiorcy. Przy komentarzach wykonaj też
-procedurę review-comments.md, łącznie z akceptacją odpowiedzi przed zapisem.
+procedurę review-comments.md, łącznie z akceptacją odpowiedzi przed zapisem (w AUTO bez czekania, z listą decyzji w odpowiedzi).
+
+Poprawka samego rysunku i jego nazw ma [krótką ścieżkę](./diagram-engine.md#poprawka-makiety-lub-diagramu).
 
 1. Wskaż bazę, wersję, rejestr oraz nowe materiały SRC. Przy kilku możliwych bazach ustal właściwą.
    Zachowaj oryginał. Edytuj kopię tego samego formatu. Nie odtwarzaj Worda z Markdown.

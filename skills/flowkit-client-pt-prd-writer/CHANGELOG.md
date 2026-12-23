@@ -9,6 +9,8 @@
 - **Tabele i aplikacje okienkowe:** nowa kolumna przejmuje wygląd istniejącej (`like`) razem z wierszem filtra (`keep`), korzysta z wolnego miejsca obok tabeli (`grow`) i nie zwęża tekstu, gdy tabela ma puste pasy. Etykieta może stać obok pola (`label_width`).
 - **Zgodność z dokumentem:** `screen.requirements` wymaga elementu dla każdego wymienionego wymagania, `status: removed` pokazuje element usuwany, a kontrola z dokumentem ostrzega, gdy opis wymagania nie wymienia elementu.
 - **Aktualizacja:** generator wypisuje różnice względem poprzedniej wersji modelu (`ZMIANA`) i ostrzega, gdy stara nazwa elementu została w podpisie lub tekście alternatywnym, a kontrola i osadzanie odrzucają nieaktualny SVG lub PNG.
+- **Krótka ścieżka poprawki rysunku** bez planu, rejestru i pełnej aktualizacji dokumentu. Powód: w próbie zmiana jednej nazwy wymagała czytania instrukcji całego dokumentu.
+- Ramki sąsiednich zmian nie zlewają się w jedną linię.
 - Etykieta, która się nie mieści, jest błędem. Wcześniej jej koniec znikał z rysunku bez informacji.
 - Powód: próba na zrzucie formularza. Plakietki zasłaniały pola, etykiety były ucięte, a nowe elementy miały inne pismo i zaokrąglenia niż aplikacja.
 

@@ -506,6 +506,20 @@ python scripts/grade_eval.py message-editor-plain-pl odpowiedz.md   # wzorce sce
 python runtime/plain_language.py odpowiedz.md --strict               # reguły prostego języka
 ```
 
+**Cała ścieżka PT/PRD:** cztery scenariusze oceniają gotowe pliki: nową kolumnę w tabeli, nowe pole w formularzu,
+poprawkę makiety i odpowiedzi na komentarze klienta w Wordzie. Nie wymagają API, gdy skill uruchomisz sam:
+
+```bash
+python scripts/grade_documents.py prepare doc-new-column ../ocena   # materiały i polecenie dla skilla
+python scripts/grade_documents.py grade doc-new-column ../ocena     # ocena plików po pracy skilla
+python scripts/run_evals.py documents --case doc-new-column         # to samo automatycznie (zużywa tokeny)
+```
+
+Skrypt sprawdza treść dokumentu, wersję dla klienta, zgodność makiety z materiałami, aktualność rysunku w pliku i to,
+czy materiały wejściowe zostały nietknięte. Na końcu wypisuje pytania, na które odpowiada człowiek.
+Zestaw `documents` pozwala Claude Code zapisywać pliki i uruchamiać skrypty Pythona bez pytania. Reguły uprawnień
+nie ograniczają tego do katalogu wyników, dlatego uruchamiaj go tylko na dołączonych, sztucznych danych.
+
 Wzorcowe odpowiedzi scenariuszy prostego języka leżą w `tests/fixtures/plain_language/golden/`. Testy sprawdzają
 offline, że wzorzec przechodzi wszystkie kontrole, a szkic nie.
 

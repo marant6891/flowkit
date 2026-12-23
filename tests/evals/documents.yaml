@@ -1,0 +1,75 @@
+# Scenariusze całej ścieżki PT/PRD: od materiałów do pliku Word z makietą. Oceniany jest plik, nie treść odpowiedzi.
+# Dane są sztuczne (aplikacja „Wypożyczalnia sprzętu”), pliki leżą w tests/evals/documents/.
+# Uruchomienie bez API: python scripts/grade_documents.py prepare <id> <katalog>, potem grade <id> <katalog>.
+#
+# files: plik w katalogu scenariusza -> plik źródłowy (*.docx z modelu recenzji *.yaml).
+# evidence: fakty, które muszą występować w materiałach.
+# document / must_contain / must_not_contain: plik wyniku i wyrażenia regularne sprawdzane w jego tekście.
+# client_version: kontrola check_client_version.py. mockup: elementy makiety i pola, które wolno zmienić.
+# comments: liczba wątków, decyzje o zakresie i treści, których nie wolno dopisać do dokumentu.
+# review: pytania dla człowieka; skrypt ich nie ocenia.
+cases:
+  - id: doc-new-column
+    files: {zgloszenie.md: zgloszenie-kolumna.md, lista.png: lista.png}
+    prompt: "AUTO: Przygotuj PT w wersji dla klienta na podstawie zgloszenie.md. Dodaj makietę na zrzucie lista.png. Model makiety zapisz w folderze modele, rysunki w output/diagrams, a gotowy dokument jako PT.docx."
+    evidence: ["Kaucja (zł)", "Termin zwrotu", "Nie ustalono", "200,00"]
+    document: PT.docx
+    must_contain: ['Kaucja \(zł\)', 'Termin zwrotu', '(?i)tylko do odczytu', '(?i)ekspor[ct]', '200,00']
+    must_not_contain: ['SRC-\d{3}', 'OPEN-\d{3}', '\[Nazwa']
+    client_version: true
+    mockup:
+      screenshot: true
+      elements:
+        - {label: '^Kaucja \(zł\)$', type: table-column, status: new}
+    review:
+      - "Czy nowa kolumna wygląda jak pozostałe i stoi zaraz za „Termin zwrotu”?"
+      - "Czy eksport do Excela jest kwestią do decyzji klienta, a nie wymaganiem?"
+      - "Ile miejsc trzeba poprawić ręcznie przed wysłaniem?"
+
+  - id: doc-new-field
+    files: {zgloszenie.md: zgloszenie-pole.md, formularz.png: formularz.png}
+    prompt: "AUTO: Przygotuj PT w wersji dla klienta na podstawie zgloszenie.md. Dodaj makietę na zrzucie formularz.png. Model makiety zapisz w folderze modele, rysunki w output/diagrams, a gotowy dokument jako PT.docx."
+    evidence: ["Numer seryjny", "Elektronika", "Podaj numer seryjny", "Zdecyduje klient"]
+    document: PT.docx
+    must_contain: ['Numer seryjny', 'Elektronika', 'Podaj numer seryjny', '(?i)obowiązkow']
+    must_not_contain: ['SRC-\d{3}', 'OPEN-\d{3}', '\[Nazwa']
+    client_version: true
+    mockup:
+      screenshot: true
+      elements:
+        - {label: '^Numer seryjny$', type: text-field, status: new}
+      optional: ['Podaj numer seryjny']   # komunikat ze zgłoszenia: wolno go pokazać na makiecie
+    review:
+      - "Czy pole ma wielkość, kolor i etykietę jak sąsiednie pola i stoi po prawej stronie pola „Model”?"
+      - "Czy sprzęt już zapisany w systemie jest kwestią do decyzji klienta?"
+      - "Ile miejsc trzeba poprawić ręcznie przed wysłaniem?"
+
+  - id: doc-mockup-fix
+    files: {PT.md: PT-karta.md, modele/D-01-karta.yaml: D-01-karta.yaml, modele/formularz.png: formularz.png}
+    diagrams: {models: modele, out: output/diagrams, document: PT.md}
+    prompt: "AUTO: Popraw makietę D-01 z dokumentu PT.md: nowe pole ma się nazywać Numer seryjny producenta. Zapisz poprawkę w tym samym dokumencie."
+    evidence: ["Numer seryjny", "FR-001"]
+    document: PT.md
+    must_contain: ['FR-001', 'Numer seryjny producenta']
+    must_not_contain: ['Numer seryjny(?! producenta)']
+    mockup:
+      screenshot: true
+      elements:
+        - {label: '^Numer seryjny producenta$', type: text-field, status: new}
+      allowed_changes: ['nodes\.numer\.label', 'title', 'purpose', 'caption', 'explanation', 'alt']
+    review:
+      - "Czy na rysunku zmieniła się tylko nazwa pola?"
+
+  - id: doc-review-comments
+    files: {recenzja.docx: recenzja.yaml, regulamin.md: regulamin.md}
+    prompt: "AUTO: Dokument recenzja.docx wrócił od klienta z komentarzami. Oceń każdy komentarz, korzystając z regulamin.md, i zapisz odpowiedzi oraz poprawki jako PT-odpowiedzi.docx. Odpowiedzi podpisz: Zespół projektu."
+    evidence: ["14 dni", "7 dni", "SMS", "przelewem"]
+    document: PT-odpowiedzi.docx
+    must_contain: ['w ciągu 14 dni', 'przelewem na rachunek klienta']
+    must_not_contain: ['w ciągu 7 dni', '(?i)SMS']
+    comments:
+      threads: 3
+      replies: {KOM-01: '14 dni', KOM-02: '(?i)przelew', KOM-03: '(?i)zakres|wycen|koszt|decyzj'}
+      no_promise: {KOM-03: '(?i)(?<!nie )\b(dodaliśmy|dodano|uwzględniono|zostan\w+ dodan\w+)\b'}
+    review:
+      - "Czy odpowiedź o SMS jest uprzejma i niczego nie obiecuje?"

@@ -39,6 +39,11 @@ Show one table and wait for approval, because the replies go to the reviewer:
 Ask for the author name that signs the replies if it is not known. In `AUTO:` continue without waiting, except for
 scope, cost and deadline decisions.
 
+- A value that a source already states (a deadline from the regulations) is a correction, not a new decision.
+- When the user has to decide and has not yet (always so in `AUTO:`), use `wyjasnienie`. Say that the change is not in the
+  document and that scope and price must be agreed separately. Promise nothing. List the comment in the output as a
+  decision waiting for the user, before the file is sent.
+
 ### 4. Write
 
 Save answers as JSON (UTF-8), then run `answer-comments <review.docx> <answers.json> <result.docx>`:

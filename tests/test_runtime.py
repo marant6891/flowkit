@@ -354,6 +354,28 @@ class TestDocxWriting(unittest.TestCase):
         self.assertTrue(report.warnings)
 
     @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
+    def test_table_columns_follow_content_and_rows_stay_whole(self):
+        import docx
+        import md_to_docx as md
+
+        doc = docx.Document()
+        text = "Kolumna pokazuje kwotę z pola w umowie wypożyczenia, tylko do odczytu."
+        md.add_table(doc, [["ID", "Wymaganie", "Kryterium"], ["FR-001", text, text], ["FR-002", text, "Tak"]])
+        table = doc.tables[0]
+        widths = [column.width for column in table.columns]
+        self.assertLess(widths[0] * 3, widths[1])
+        self.assertLessEqual(sum(widths), md.usable_width(doc))
+        self.assertEqual(table._tbl.xml.count("<w:cantSplit"), 3)
+        self.assertEqual(table._tbl.xml.count("<w:tblHeader"), 1)
+
+    def test_column_widths_edge_cases(self):
+        import md_to_docx as md
+
+        for rows in ([["", ""]], [["a"]], [["x" * 90, "b"], ["c", "d"]], [["słowodługie" * 2] * 9]):
+            widths = md.column_widths(rows, 5_486_400)
+            self.assertTrue(all(w > 0 for w in widths), rows)
+            self.assertLessEqual(sum(widths), 5_486_400)
+
     def test_title_page_from_title_and_header_table(self):
         import md_to_docx as md
         from docx import Document

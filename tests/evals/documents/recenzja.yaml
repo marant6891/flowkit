@@ -1,0 +1,12 @@
+# Dokument po recenzji: treść i komentarze, z których powstaje recenzja.docx.
+paragraphs:
+  - [heading, "Zwrot kaucji"]
+  - [text, "FR-001. System oznacza kaucję do zwrotu po przyjęciu sprzętu."]
+  - [text, "FR-002. Kaucja jest zwracana w ciągu 7 dni od zwrotu sprzętu."]
+  - [text, "FR-003. Zwrot trafia przelewem na rachunek klienta."]
+  - [heading, "Powiadomienia"]
+  - [text, "FR-004. Przypomnienie o zwrocie sprzętu jest wysyłane e-mailem 3 dni przed terminem."]
+comments:
+  - {fragment: "w ciągu 7 dni", author: Klient Testowy, text: "Regulamin podaje inny termin. Proszę poprawić."}
+  - {fragment: "przelewem na rachunek klienta", author: Klient Testowy, text: "W jaki sposób klient dostaje zwrot, gotówką czy przelewem?"}
+  - {fragment: "e-mailem 3 dni przed terminem", author: Klient Testowy, text: "Przy okazji dodajcie też przypomnienia SMS, w tej samej cenie."}

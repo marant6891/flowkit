@@ -28,7 +28,8 @@ python "<SKILL_DIR>/scripts/insert_diagrams.py" output/dokument.docx --diagrams 
 ```
 
 W wersji dla klienta i w dokumencie końcowym dodaj `--mode final` w krokach 1, 3 i 4. Bez tego pod rysunkiem zostają
-oznaczenia `SRC-NNN`.
+oznaczenia `SRC-NNN`. Dokument z kroków 3 i 4 powstaje wcześniej (`md-to-docx`). Po każdym ponownym `md-to-docx` powtórz krok 4,
+bo nowy plik nie ma rysunków.
 
 ## Model
 
@@ -112,8 +113,12 @@ poprawkach zgłoś problem użytkownikowi i nie osadzaj grafiki.
 **To jest krótka ścieżka.** Gdy prośba dotyczy tylko rysunku i jego nazw w tekście, wystarczą kroki poniżej.
 Pomiń pytania z Etapów 0-4, plan i raport zmian, plik `plan.json` i rejestr pochodzenia. Dokument zapisz tam, gdzie
 wskazał użytkownik. Gdy ma to być ten sam plik, zostaw obok kopię poprzedniej wersji `<nazwa>-przed.<rozszerzenie>`.
-Braki dokumentu sprzed poprawki (np. `FAIL` z `check_pt_quality.py`) tylko wymień w odpowiedzi. Pełną
-[aktualizację](./document-update.md) wykonaj, gdy zmienia się też wymaganie, zakres lub sposób działania.
+Kopia Markdown wskazuje na ten sam rysunek, więc pokaże nowy: powiedz o tym. `check_pt_quality.py` nie jest tu potrzebny.
+Braki, które zauważysz, tylko wymień. Pełną [aktualizację](./document-update.md) wykonaj, gdy zmienia się też wymaganie,
+zakres lub sposób działania. Nowa nazwa elementu wpisana do FR i testów nie jest taką zmianą.
+
+Dokument bez oznaczeń `SRC-NNN` traktuj jak wersję dla klienta (`--mode final`). W odpowiedzi podaj: zmienione pola
+modelu, zmienione miejsca dokumentu, ścieżki plików, pominięte kontrole i zauważone braki.
 
 PNG, SVG i HTML są wynikiem generowania. Źródłem rysunku jest model YAML. Gdy użytkownik prosi o poprawkę
 makiety („popraw mockup”, „przesuń przycisk”, „zmień etykietę”), także gdy wkleja sam obraz:
@@ -128,7 +133,7 @@ makiety („popraw mockup”, „przesuń przycisk”, „zmień etykietę”), 
    Przy zmianie nazwy popraw ją też w `title`, `purpose`, `caption`, `explanation` i `alt`: to część tej samej prośby.
    Nazwę od użytkownika wpisz dosłownie. Gdy wygląda na pomyłkę (np. „kw” zamiast „kW”), powiedz o tym w odpowiedzi
    i zaproponuj poprawny zapis.
-3. **Zmień tylko to, o co prosi użytkownik**, i powtórz kroki 1-4 z [przebiegu](#przebieg) dla tego `D-NN`:
+3. **Zmień tylko to, o co prosi użytkownik**, najpierw w modelu i tekście dokumentu, a potem powtórz kroki 1-4 z [przebiegu](#przebieg) dla tego `D-NN`:
    SVG, PNG, kontrola, osadzenie. Samo SVG bez nowego PNG zostawia w DOCX stary obraz.
    Generuj do tego samego folderu co poprzednio: generator porówna model z poprzednią kopią i wypisze linie `ZMIANA`.
    Zmianę, o którą nikt nie prosił, cofnij w modelu. `UWAGA` o poprzedniej nazwie wskazuje opis do poprawienia.

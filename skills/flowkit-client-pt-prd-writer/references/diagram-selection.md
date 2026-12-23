@@ -41,7 +41,7 @@ Rezygnację z diagramu uzasadnij w planie jednym z powodów:
 | Powód | Przykład | Co zrobić |
 |---|---|---|
 | Treść nie ma struktury ani relacji | Lista wymagań, zestawienie parametrów, pojedyncza informacja | Zostaw listę lub tabelę |
-| Temat nie spełnia kryterium | Jeden komunikat A → B bez dodatkowej logiki | Opisz w zdaniu |
+| Temat nie spełnia kryterium | Jeden komunikat A → B bez dodatkowej logiki, sprawdzenie jednego pola przy zapisie | Opisz w zdaniu |
 | Źródła nie potwierdzają głównych elementów ani relacji | Wiadomo, że integracja istnieje, ale nie wiadomo między czym | Dodaj `OPEN-NNN`, bez diagramu |
 | Diagram powieliłby inny diagram | Ten sam przepływ pokazano już w tej samej sekcji | Odwołaj się do istniejącego rysunku |
 
@@ -106,7 +106,7 @@ ekranu z pamięci ani z opisu samego wymagania. Gotową makietę poprawiasz w mo
    Generator zgłosi wymaganie bez elementu i element spoza listy. Rodzaj kontrolki wynika z opisu: wybór z listy to
    `select`, tak/nie to `checkbox`, jedna z kilku opcji to `radio`, dłuższy tekst to `textarea`, pole obowiązkowe
    ma `required: true`. Gdy opis tego nie rozstrzyga, zapisz założenie albo kwestię, nie zgaduj.
-   Pole obowiązkowe tylko w pewnych przypadkach dostaje `required: true`, gdy zrzut pokazuje taki przypadek. Warunek opisz w `remarks`.
+   Pole obowiązkowe tylko w pewnych przypadkach dostaje `required: true`, gdy zrzut pokazuje taki przypadek. Warunek opisz w `remarks`. Gwiazdka jest oznaczeniem makiety, nie wymaganiem jej wyglądu.
 
 ### Kolejność: najpierw makieta bazowa, potem zmiana
 
@@ -114,7 +114,7 @@ Zrzut ekranu i prośba o makietę ze zmianą (np. „dodaj kolumnę”) wystarcz
 aż użytkownik osobno poprosi o makietę bazową, i nie rysuj nowego elementu na ekranie wymyślonym od nowa.
 
 1. **Makieta bazowa.** Zapisz model z `screen.image`, `crop`, [kolorami aplikacji](#zgodność-wyglądu-z-aplikacją-screenstyle)
-   w `screen.style` i pustą listą `nodes: []`.
+   w `screen.style` i pustą listą `nodes: []`. Pole `screen.requirements` dodaj dopiero w kroku 3.
    Wygeneruj ją do osobnego folderu (np. `output/diagrams-baza`), żeby nie trafiła do dokumentu.
 2. **Porównaj bazę ze zrzutem.** Obejrzyj PNG: wycinek pokazuje cały obszar zmiany (przy tabeli: wszystkie kolumny
    i nagłówek), a etykiety są czytelne. Różnice popraw w modelu przed kolejnym krokiem.

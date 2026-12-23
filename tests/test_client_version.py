@@ -89,7 +89,7 @@ class TestAssumptionsSection(unittest.TestCase):
 
     def test_every_question_keeps_assumption_rule(self):
         skill = Path(ccv.__file__).resolve().parents[1]
-        for name in ("SKILL.md", "references/acceptance-assumptions.md", "references/decision-policy.md",
+        for name in ("references/acceptance-assumptions.md", "references/decision-policy.md",
                      "checklists/final-review-checklist.md"):
             text = (skill / name).read_text(encoding="utf-8")
             self.assertIn("Zamawiający wskaże <co> przed startem prac", text, name)
@@ -132,7 +132,7 @@ class TestAssumptionsSection(unittest.TestCase):
 
     def test_skill_templates_carry_the_clause(self):
         skill = ROOT / "skills" / "flowkit-client-pt-prd-writer"
-        for name in ("SKILL.md", "templates/client-pt-prd-template.md",
+        for name in ("references/acceptance-assumptions.md", "templates/client-pt-prd-template.md",
                      "templates/client-pt-prd-compact-template.md"):
             with self.subTest(name=name):
                 text = " ".join((skill / name).read_text(encoding="utf-8").split())

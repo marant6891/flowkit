@@ -23,7 +23,7 @@ Uwagi (WARN):
   - streszczenie dłuższe niż 5 zdań, kontekst dłuższy niż akapit, tabela z mniej niż 3 wierszami
     (poza metryczką, historią zmian, źródłami, tematami do wyjaśnienia i scenariuszami Given-When-Then);
   - wymaganie pokazuje dane bez wpisu o ich pochodzeniu, źródło bez odwołania;
-  - wypełniacze i sformułowania bagatelizujące, objętość ponad tabelę z Etapu 5 SKILL.md;
+  - wypełniacze i sformułowania bagatelizujące, objętość ponad tabelę z references/writing-rules.md;
   - wymaganie dotyczące ekranu przy zrzucie ekranu w źródłach, a w dokumencie brak makiety (screen-mockup).
 
 Kolumnę z identyfikatorami skrypt rozpoznaje po nagłówku (ID, Identyfikator, Nr, Numer, Kod), także gdy nie jest

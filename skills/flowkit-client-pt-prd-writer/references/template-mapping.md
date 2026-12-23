@@ -29,28 +29,21 @@ Przed pisaniem utwórz mapę (wewnętrznie, pokaż użytkownikowi w Etapie 4):
   lub „Nie dotyczy - …” / „Brak danych - patrz OPEN-NNN”. Nie zostawiaj
   placeholderów w wersji dla klienta.
 - Jeśli szablon ma tabele z innymi kolumnami niż ten skill - używaj kolumn
-  szablonu; kolumnę „Źródło” dodaj tylko wtedy, gdy szablon nie przewiduje
+  szablonu. Kolumnę „Źródło” dodaj tylko w wersji roboczej i tylko wtedy, gdy szablon nie przewiduje
   innego miejsca na pochodzenie (alternatywa: przypis lub dopisek pod tabelą).
 - Jeśli szablon nie ma sekcji na element obowiązkowy (Tematy do wyjaśnienia,
-  Historia zmian, Materiały źródłowe) - dodaj go jako ostatni rozdział lub
+  Historia zmian, a w wersji roboczej Materiały źródłowe) - dodaj go jako ostatni rozdział lub
   załącznik w stylu szablonu.
 - Metryczkę wypełniaj tylko danymi ze źródła (autor, klient, wersja, data).
-  Nieznane pola: `DO POTWIERDZENIA`.
+  Nieznane pola: `DO POTWIERDZENIA`, a w wersji dla klienta „Do wskazania”.
 - Nie dodawaj sekcji „na zapas” spoza szablonu.
 - Diagram umieszczaj w sekcji szablonu opisującej dany proces, przepływ lub relację. Nie twórz osobnej sekcji na diagramy.
 
 ## 4. Tryb końcowy bez dopisków
 
-Gdy użytkownik prosi o dokument końcowy bez dopisków (patrz SKILL.md):
-
-- Mapę sekcji prowadź jak zwykle, ale traktuj ją jako **rejestr pochodzenia**
-  oddawany poza dokumentem - do dokumentu nie trafia żadna jej część.
-- Nie dodawaj kolumny „Źródło”, przypisów o pochodzeniu ani rozdziałów spoza
-  szablonu (wiersz „(brak w szablonie)” z mapy powyżej w tym trybie nie
-  powstaje).
-- Używaj wyłącznie kolumn, numeracji i identyfikatorów przewidzianych w szablonie.
-- Pola metryczki bez danych uzgodnij z użytkownikiem przed generowaniem;
-  nie wpisuj `DO POTWIERDZENIA`.
+Mapę sekcji prowadź jako część rejestru pochodzenia, poza dokumentem. Wiersz „(brak w szablonie)” nie powstaje: używaj
+wyłącznie sekcji, kolumn, numeracji i identyfikatorów szablonu. Puste pola metryczki uzgodnij z użytkownikiem przed
+generowaniem. Pozostałe zasady: [opis trybu](./final-and-auto-modes.md#tryb-dokument-końcowy-bez-dopisków).
 
 ## 5. Kontrola
 

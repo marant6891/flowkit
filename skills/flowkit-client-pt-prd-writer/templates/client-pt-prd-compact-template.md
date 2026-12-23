@@ -1,65 +1,70 @@
 <!--
-Szablon ZAPASOWY SKRÓCONY - dla małych zmian (SKILL.md, Etap 0: „Wariant dokumentu”).
-Używaj go tylko, gdy użytkownik nie dostarczył własnego szablonu.
-Cel: 1-3 strony. Sześć rozdziałów, bez rozdziałów „Nie dotyczy”. Tabela tylko dla wymagań
-i tylko, gdy są co najmniej 3; pozostałe treści jako krótkie listy. Oznaczenia pochodzenia
-(SRC/OPEN/ASSUMPTION) dopiskiem w nawiasie na końcu punktu.
-Gdy w trakcie pracy okaże się, że zmiana dotyka integracji, migracji danych, uprawnień lub
-architektury w stopniu wymagającym opisu - przejdź na szablon pełny i powiedz o tym użytkownikowi.
+Szablon ZAPASOWY SKRÓCONY dla małych zmian, w WERSJI DLA KLIENTA (tryb domyślny). Używaj go tylko, gdy użytkownik nie
+dostarczył własnego szablonu. Cel: 1-3 strony, bez rozdziałów „Nie dotyczy”. Zasady: references/client-version.md
+i references/writing-rules.md. Gdy zmiana wymaga opisu integracji, migracji danych, uprawnień lub architektury, przejdź
+na szablon pełny i powiedz o tym użytkownikowi.
+- Metryczka jest tabelą tuż pod tytułem: `md-to-docx --title-page` robi z niej stronę tytułową. Nieznane pole: „Do wskazania”.
+- Od 3 wymagań rozdział 3 to tabela: ID | Wymaganie | Kryterium akceptacji. Tabele Z i K zostają także przy 1-2 wierszach.
+- Kryterium zmiany widocznej dla użytkownika: jedna linia „Mając…, gdy…, wtedy…”. Osobnych User Stories tu nie ma.
+- Brakująca informacja w treści: „Do ustalenia (K-01)”. Diagram albo makieta: rozdział 2, gdy spełnia kryteria Etapu 5a.
+- Element zakresu bez decyzji dopisz jako trzeci punkt rozdziału 1: „**Do ustalenia (K-01):** [element].”
+- Bez ryzyka w źródłach usuń punkt „Ryzyko” i nazwij rozdział 4 „Wpływ”. Test regresji podaj, gdy znasz obszar wpływu.
+- Sekcji, których zmiana nie dotyczy, nie wymieniaj. Każdy punkt listy zakończ kropką: tak dzieli zdania `plain-check`.
+- Bez kwestii i założeń pomiń rozdział 6, a w ostatnim rozdziale zostaw „Brak otwartych kwestii.”
+- Źródła i pochodzenie danych zapisz w rejestrze pochodzenia, nie tutaj.
+Wersja robocza (tylko na prośbę): dopisz źródła w nawiasach na końcu punktów, np. (SRC-001), i punkt „Pochodzenie danych”
+w rozdziale 4. Użyj ASSUMPTION-NNN i OPEN-NNN zamiast Z-NN i K-NN, dodaj kolumnę „Źródło” do założeń, a na końcu listę źródeł.
 Usuń wszystkie komentarze i placeholdery [..] przed oddaniem dokumentu.
 -->
 
 # [Nazwa zmiany]
 
-**Wersja:** [0.1] · **Data:** [DATA] · **Autor:** [AUTOR] · **Klient / system:** [KLIENT / SYSTEM] · **Status:** Roboczy
+| Pole | Wartość |
+|---|---|
+| Klient | [Klient] |
+| Projekt / system | [System] |
+| Wersja dokumentu | [0.1] |
+| Data | [Data] |
+| Autor | [Autor] |
+| Status | Roboczy |
 
 ## 1. Cel i zakres
 
-[2-4 zdania: co się zmienia, dlaczego i jaki efekt ma klient (SRC-001).]
+[2-4 zdania: co się zmienia, dlaczego i jaki efekt ma klient.]
 
-- **W zakresie:** [element]; [element] (SRC-001)
-- **Poza zakresem:** [element - dlaczego] (SRC-001)
+- **W zakresie:** [element]; [element].
+- **Poza zakresem:** [element i powód].
 
 ## 2. Opis zmiany
 
-- **Obecnie:** [jak działa dziś] (SRC-001)
-- **Po zmianie:** [jak będzie działać] (SRC-001)
-
-[Diagram procesu tylko, gdy proces ma rozgałęzienia lub kilku uczestników (Etap 5a).]
+- **Obecnie:** [jak działa dziś].
+- **Po zmianie:** [jak będzie działać].
 
 ## 3. Wymagania
 
-[1-2 wymagania: lista. Od 3 wymagań: tabela.]
-
-- **FR-001** [Wymaganie]. Akceptacja: [sprawdzalne kryterium]. (SRC-001)
-
-[Gdy zmiana jest widoczna dla użytkownika, kryterium zapisz jako jedną linię
-Given-When-Then: „Mając [stan], gdy [akcja], wtedy [wynik].”]
+- **FR-001** [Wymaganie]. Akceptacja: Mając [stan], gdy [działanie], wtedy [wynik].
 
 ## 4. Wpływ i ryzyka
 
-- **Wpływ:** [moduł, ekran, raport, którego dotyczy zmiana] (SRC-002 / plik:linia)
-- **Pochodzenie danych:** [nowe pole lub kolumna (FR-001): skąd wartość, kto ją zmienia, co widać, gdy jej brakuje] (SRC-002)
-- **Ryzyko:** [ryzyko ze źródła] - [działanie] (SRC-001)
-
-[Brak dostępu do kodu: „Wpływu na kod nie analizowano - brak dostępu do repozytorium (OPEN-001).”]
+- **Wpływ:** [moduł, ekran, raport, którego dotyczy zmiana].
+- **Ryzyko:** [ryzyko ze źródła i działanie].
 
 ## 5. Testy i odbiór
 
-- [Scenariusz akceptacyjny] → [oczekiwany wynik] (FR-001)
-- [Regresja: obszar do sprawdzenia] (SRC-002)
-- **Gotowe, gdy:** [kryterium tej zmiany, np. scenariusze z rozdziału 3 zaliczone na środowisku testowym]
+- [Scenariusz akceptacyjny] → [oczekiwany wynik] (FR-001).
+- [Regresja: obszar do sprawdzenia i oczekiwany wynik].
+- **Gotowe, gdy:** [kryterium tej zmiany, np. scenariusze z tego rozdziału zaliczone na środowisku testowym].
 
-## 6. Tematy do wyjaśnienia
+## 6. Założenia realizacji
 
-- **OPEN-001** [Czego brakuje] - wpływa na [FR/obszar]. Decyduje: [rola lub DO POTWIERDZENIA].
+Akceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu. Zmiana założenia po akceptacji wymaga aktualizacji dokumentu i może wpłynąć na zakres lub termin realizacji.
 
-**Założenia realizacji.** Akceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założeń. Rozwiązanie zostanie zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu. Zmiana założenia po akceptacji wymaga aktualizacji dokumentu i może wpłynąć na zakres lub termin realizacji.
+| Nr | Założenie | Czego dotyczy | Jak sprawdzimy przy odbiorze |
+|---|---|---|---|
+| Z-01 | [Konkretne rozstrzygnięcie, zdanie oznajmujące] | K-01, FR-001 | [Sprawdzalny wynik] |
 
-- **ASSUMPTION-001** (OPEN-001) [Konkretne rozstrzygnięcie, zdanie oznajmujące]. Odbiór: [sprawdzalny wynik].
+## 7. Kwestie do wyjaśnienia
 
-[Brak tematów: „Brak otwartych tematów.”]
-
----
-
-**Źródła:** SRC-001 [nazwa, data]; SRC-002 [nazwa, data]
+| Nr | Kwestia | Czego dotyczy | Potrzebna decyzja lub informacja | Kto decyduje |
+|---|---|---|---|---|
+| K-01 | [Kwestia w języku klienta] | [Rozdział 3, FR-001] | [Czego potrzebujemy, z możliwymi wariantami] | [Rola ze źródła albo „Do wskazania”] |

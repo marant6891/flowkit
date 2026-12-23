@@ -16,6 +16,11 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 - **Ewaluacja całej ścieżki PT/PRD**: cztery scenariusze (`tests/evals/documents.yaml`) oceniają gotowe pliki, a nie
   treść odpowiedzi. `scripts/grade_documents.py` działa bez API, a `run_evals.py documents` uruchamia skill sam.
 
+### Zmieniono
+
+- **Krótsze instrukcje PT/PRD (`flowkit-client-pt-prd-writer` 3.26)**: `SKILL.md` zaczyna się od wyboru ścieżki, a szczegóły
+  są w `references/`. Usunięto powtórzenia i pięć sprzecznych zasad. Szablon skrócony jest gotową wersją dla klienta.
+
 ### Naprawiono
 
 - **Tabele w Wordzie (`md-to-docx`)**: szerokość kolumn wynika z treści, wiersz nie dzieli się między stronami,

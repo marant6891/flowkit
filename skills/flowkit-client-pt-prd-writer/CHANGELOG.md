@@ -1,5 +1,19 @@
 # Historia zmian skilla flowkit-client-pt-prd-writer
 
+## 3.26 (23.12.2026)
+
+- **Krótszy `SKILL.md` z wyborem ścieżki:** nowy dokument, aktualizacja, odpowiedzi na komentarze, poprawka makiety i REVIEW CLIENT mają osobną listę plików do przeczytania. Powód: agenci w czterech scenariuszach wskazali długość instrukcji jako główny koszt.
+- **Szczegóły w `references/`:** `new-document.md` (Etapy 0-4), `writing-rules.md` (Etap 5), `client-version.md` (wersja dla klienta), `acceptance-assumptions.md` (cały rozdział „Założenia realizacji”).
+- **Usunięte sprzeczności:**
+  - założenia i kwestie są zawsze tabelą, także przy 1-2 wierszach,
+  - wariant skrócony ma kryterium w jednej linii przy FR, a osobne User Stories tylko wariant pełny,
+  - w AUTO pytania trafiają do odpowiedzi, a do dokumentu ich wynik,
+  - decyzja, którą źródło zastrzega dla klienta, dostaje „Zamawiający wskaże…”, a własny wariant tylko kwestia bez takiego zastrzeżenia,
+  - `FAIL` sprzed zmiany wymieniasz w odpowiedzi, a poprawiasz tylko nowe.
+- **Szablon skrócony jest wersją dla klienta:** ma metryczkę w tabeli dla `--title-page` oraz rozdziały „Założenia realizacji” i „Kwestie do wyjaśnienia”.
+- **Poprawki po czterech scenariuszach:** krótka ścieżka rysunku podaje tryb i format odpowiedzi, makieta bazowa powstaje bez `screen.requirements`, a szablon skrócony mówi, co zrobić z luką w zakresie i brakiem ryzyka.
+- **Komentarze bez pełnej aktualizacji:** procedura UPDATE jest potrzebna dopiero, gdy poprawka zmienia wymaganie, zakres lub działanie w więcej niż jednym miejscu.
+
 ## 3.25 (23.12.2026)
 
 - **Wygląd z próbki interfejsu:** `sample_screen.py` odczytuje ze zrzutu kolory, wielkość pisma, zaokrąglenie i wysokość pól i wypisuje gotowy `screen.style`. Nowe pola stylu: `font_size`, `label_size`, `label_weight`, `label_ink`, `control_radius`, `control_height`. Szkic bez zrzutu też korzysta z kolorów i czcionki aplikacji.

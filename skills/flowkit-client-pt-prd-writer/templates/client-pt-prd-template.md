@@ -1,8 +1,9 @@
 <!--
-Szablon ZAPASOWY. Używaj go tylko, gdy użytkownik nie dostarczył własnego szablonu.
+Szablon ZAPASOWY w wersji roboczej. Używaj go tylko, gdy użytkownik nie dostarczył własnego szablonu.
+Wersja dla klienta (domyślna): zmiany w układzie opisuje references/client-version.md, „Struktura”.
 Sekcje oznaczone (warunkowa) umieszczaj tylko, gdy dotyczą zmiany. Niedotyczące usuń
 i wymień jednym zdaniem w sekcji 3 („Pominięto sekcje: …”). Brak danych: „Brak danych - patrz OPEN-NNN”.
-Zwięzłość: każda informacja raz, tabele bez zdań wprowadzających, objętość wg SKILL.md (Etap 5).
+Zwięzłość: każda informacja raz, tabele bez zdań wprowadzających, objętość wg references/writing-rules.md.
 Usuń wszystkie komentarze i placeholdery [..] przed oddaniem dokumentu.
 Statusy, priorytety i wymagalność zapisuj po polsku (references/status-vocabulary.md).
 Gdy źródło stosuje MoSCoW, zamień kolumnę „Priorytet” na „Wymagalność”
@@ -212,8 +213,7 @@ Akceptacja tego dokumentu w całości oznacza zatwierdzenie poniższych założe
 zrealizowane zgodnie z nimi, bez osobnego potwierdzania każdego punktu. Zmiana założenia po akceptacji
 wymaga aktualizacji dokumentu i może wpłynąć na zakres lub termin realizacji.
 
-<!-- Domyślnie każde OPEN ma założenie (SKILL.md, tryb „Wersja dla klienta”, pkt 3a). W wersji dla klienta
-to rozdział „Założenia realizacji” przed „Kwestiami do wyjaśnienia”, a numery to Z-NN. -->
+<!-- Domyślnie każde OPEN ma założenie (references/acceptance-assumptions.md). -->
 
 | ID | Założenie | Czego dotyczy | Jak sprawdzimy przy odbiorze | Źródło |
 |---|---|---|---|---|

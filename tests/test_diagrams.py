@@ -520,6 +520,11 @@ class TestMockupFidelity(unittest.TestCase):
         self.assertIn("FR-008 z 'screen.requirements' nie ma elementu", errors)
         self.assertIn("FR-007 jest na makiecie", errors)
 
+    def test_base_mockup_may_already_declare_requirements(self):
+        self.assertEqual(core.validate_model(self.model(requirements=["FR-007"])), [])
+        errors = " ".join(core.validate_model(self.model(requirements=["pole"])))
+        self.assertIn("lista ID wymagań", errors)  # sama postać listy jest sprawdzana także w bazie
+
     def test_label_is_compared_with_description_of_its_requirement(self):
         text = "| FR-007 | Pole na numer zamówienia |\n| FR-008 | Eksport do pliku |\n"
         self.assertEqual(val.requirement_warnings(self.model(self.element()), text), [])
@@ -632,6 +637,58 @@ class TestMockupFidelity(unittest.TestCase):
         self.assertEqual(core.coverage_warnings(placed), [])
         placed["screen"]["insert"] = [{"y": 110, "height": 100}]
         self.assertIn("przecina", core.coverage_warnings(placed)[0])
+
+    @staticmethod
+    def table_image(lines):
+        """Tabela 600x140 w punkcie (50, 40): nagłówek 32 px, wiersz filtra 24 px i trzy wiersze po 28 px."""
+        from PIL import Image, ImageDraw
+        image = Image.new("RGB", (700, 240), "#FFFFFF")
+        draw = ImageDraw.Draw(image)
+        if lines:
+            draw.rectangle([50, 40, 649, 71], fill="#E3EDE7")
+            for x in (50, 200, 400, 649):
+                draw.line([x, 40, x, 179], fill="#DDE3E0")
+            for y in (40, 71, 95, 123, 151, 179):
+                draw.line([50, y, 649, y], fill="#DDE3E0")
+        for top in (50, 77, 104, 132, 160):  # „tekst”: dwa słowa w środkowej kolumnie, odstęp 4 px
+            for x, width in ((60, 50), (210, 40), (254, 60), (410, 70)):
+                draw.rectangle([x, top, x + width, top + 9], fill="#222222")
+        return image
+
+    @unittest.skipUnless(HAS_PILLOW, "wymaga Pillow")
+    def test_table_bounds_are_read_from_the_screenshot(self):
+        image = self.table_image(lines=True)
+        found = smp.measure_table(image, (50, 40, 600, 140))
+        self.assertEqual(found["box"], (50, 40, 600, 140))
+        self.assertEqual(found["columns"], [(51, 149), (201, 199), (401, 248)])
+        self.assertEqual(found["rows"], [(40, 32), (72, 24), (96, 28), (124, 28), (152, 28)])
+        self.assertEqual((found["row"], found["guessed"]), (28, []))
+        # Obszar wskazany na oko daje ten sam wynik.
+        for rough in ((47, 37, 606, 146), (53, 43, 594, 134)):
+            self.assertEqual(smp.measure_table(image, rough), found)
+
+    @unittest.skipUnless(HAS_PILLOW, "wymaga Pillow")
+    def test_table_values_fit_the_model_in_crop_pixels(self):
+        import yaml
+        found = smp.measure_table(self.table_image(lines=True), (50, 40, 600, 140))
+        report = smp.table_report(found, (20, 30, 660, 200))
+        values = yaml.safe_load("\n".join(report))
+        self.assertEqual(values, {"table": [30, 600], "head": 32, "row": 28, "like": [381, 248]})
+        self.assertIn("[181, 199]", " ".join(report))
+        node = self.element(id="nowa", type="table-column", box=[380, 10, 80, 140], **values)
+        self.assertEqual(core.validate_model(self.model(node)), [])
+        with self.assertRaises(ValueError):
+            smp.table_report(found, (60, 30, 600, 200))
+
+    @unittest.skipUnless(HAS_PILLOW, "wymaga Pillow")
+    def test_table_without_lines_is_estimated_and_reported(self):
+        found = smp.measure_table(self.table_image(lines=False), (50, 40, 600, 140))
+        self.assertEqual((len(found["columns"]), len(found["rows"])), (3, 5))
+        self.assertEqual(found["guessed"], ["kolumny", "wiersze"])
+        self.assertIn("UWAGA", smp.table_report(found, None)[-1])
+        from PIL import Image
+        with self.assertRaises(ValueError):
+            smp.measure_table(Image.new("RGB", (700, 240), "#FFFFFF"), (50, 40, 600, 140))
 
     @unittest.skipUnless(HAS_PILLOW, "wymaga Pillow")
     def test_style_is_sampled_from_the_screenshot(self):

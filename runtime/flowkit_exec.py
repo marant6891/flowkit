@@ -623,12 +623,61 @@ MONOSPACE_FONTS = {"consolas", "courier new", "courier", "cascadia code", "casca
                    "menlo", "monaco", "source code pro", "jetbrains mono"}
 
 
-def word_lines(path: Path) -> list[str]:
+def numbered_styles(archive: zipfile.ZipFile) -> set[str]:
+    """Identyfikatory stylów Worda z punktorem lub numeracją, także odziedziczoną po stylu bazowym."""
+    if "word/styles.xml" not in archive.namelist():
+        return set()
+    own: dict[str, bool | None] = {}
+    based: dict[str, str] = {}
+    for style in safe_xml(archive, "word/styles.xml").iter(f"{W}style"):
+        name = style.get(f"{W}styleId", "")
+        own[name] = has_numbering(style)
+        parent = style.find(f"{W}basedOn")
+        based[name] = parent.get(f"{W}val", "") if parent is not None else ""
+
+    def numbered(name: str) -> bool:
+        seen: set[str] = set()
+        while name in own and name not in seen:
+            if own[name] is not None:
+                return bool(own[name])
+            seen.add(name)
+            name = based[name]
+        return False
+
+    return {name for name in own if numbered(name)}
+
+
+def has_numbering(element: ET.Element) -> bool | None:
+    """Czy akapit lub styl sam ustawia punktor albo numer; None, gdy nic o tym nie mówi. numId 0 wyłącza listę."""
+    numbering = element.find(f"{W}pPr/{W}numPr")
+    if numbering is None:
+        return None
+    number = numbering.find(f"{W}numId")
+    return number is None or number.get(f"{W}val") != "0"
+
+
+def word_lines(path: Path, separate_items: bool = False) -> list[str]:
+    """Tekst dokumentu Word, jeden wiersz na akapit lub wiersz tabeli.
+
+    separate_items (plain-check): punkt listy zaczyna się od „- ”, a akapity w komórce tabeli są osobnymi komórkami.
+    Numery wierszy są takie same w obu trybach.
+    """
     def text_of(element: ET.Element) -> str:
         return "".join(node.text or "" for node in element.iter(f"{W}t"))
 
     with open_archive(path) as archive:
         body = safe_xml(archive, "word/document.xml").find(f"{W}body")
+        list_styles = numbered_styles(archive) if separate_items else set()
+
+    def is_list_item(block: ET.Element, style: str) -> bool:
+        own = has_numbering(block)
+        return style in list_styles if own is None else own
+
+    def cell_text(cell: ET.Element) -> str:
+        if not separate_items:
+            return text_of(cell).strip()
+        return " | ".join(text for p in cell.iter(f"{W}p") if (text := text_of(p).strip()))
+
     def is_code(block: ET.Element, style: str) -> bool:
         """Akapit kodu: styl kodu albo wszystkie fragmenty z tekstem pisane czcionką o stałej szerokości."""
         if re.search(r"source\s*code|^kod|code|preformat|wstępnie", style):
@@ -646,20 +695,22 @@ def word_lines(path: Path) -> list[str]:
         if block.tag == f"{W}p":
             text = text_of(block)
             style = block.find(f"{W}pPr/{W}pStyle")
-            value = (style.get(f"{W}val", "") if style is not None else "").casefold()
+            style_id = style.get(f"{W}val", "") if style is not None else ""
+            value = style_id.casefold()
             level = re.search(r"(?:heading|nag\w*)\D*(\d)", value)
             code = not level and is_code(block, value)
             if code != in_code and (text.strip() or not code):
                 lines.append("```")  # blok kodu jak w Markdown: kontrole tekstu go pomijają
                 in_code = code
             if text.strip():
-                lines.append(f"{'#' * int(level.group(1))} {text}" if level else text)
+                item = separate_items and not level and not code and is_list_item(block, style_id)
+                lines.append(f"{'#' * int(level.group(1))} {text}" if level else f"- {text}" if item else text)
         elif block.tag == f"{W}tbl":
             if in_code:
                 lines.append("```")
                 in_code = False
             for row in block.iter(f"{W}tr"):
-                lines.append("| " + " | ".join(text_of(cell).strip() for cell in row.findall(f"{W}tc")) + " |")
+                lines.append("| " + " | ".join(cell_text(cell) for cell in row.findall(f"{W}tc")) + " |")
     if in_code:
         lines.append("```")
     return lines
@@ -699,14 +750,14 @@ def pdf_lines(path: Path) -> list[str]:
     return lines
 
 
-def document_lines(path: Path) -> list[str]:
+def document_lines(path: Path, separate_items: bool = False) -> list[str]:
     if SENSITIVE_PATH.search(str(path)):
         raise ValueError("dostęp do pliku wrażliwego jest zabroniony")
     if path.stat().st_size > MAX_DOCUMENT_BYTES:
         raise ValueError("dokument jest zbyt duży")
     suffix = path.suffix.lower()
     if suffix in (".docx", ".dotx"):
-        return word_lines(path)
+        return word_lines(path, separate_items)
     if suffix in (".xlsx", ".xlsm"):
         return excel_lines(path)
     if suffix == ".pdf":

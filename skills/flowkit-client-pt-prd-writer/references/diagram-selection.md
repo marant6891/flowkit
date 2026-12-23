@@ -114,7 +114,7 @@ Zrzut ekranu i prośba o makietę ze zmianą (np. „dodaj kolumnę”) wystarcz
 aż użytkownik osobno poprosi o makietę bazową, i nie rysuj nowego elementu na ekranie wymyślonym od nowa.
 
 1. **Makieta bazowa.** Zapisz model z `screen.image`, `crop`, [kolorami aplikacji](#zgodność-wyglądu-z-aplikacją-screenstyle)
-   w `screen.style` i pustą listą `nodes: []`. Pole `screen.requirements` dodaj dopiero w kroku 3.
+   w `screen.style` i pustą listą `nodes: []`. Kontrola kompletu z `screen.requirements` działa dopiero po dodaniu elementów.
    Wygeneruj ją do osobnego folderu (np. `output/diagrams-baza`), żeby nie trafiła do dokumentu.
 2. **Porównaj bazę ze zrzutem.** Obejrzyj PNG: wycinek pokazuje cały obszar zmiany (przy tabeli: wszystkie kolumny
    i nagłówek), a etykiety są czytelne. Różnice popraw w modelu przed kolejnym krokiem.
@@ -218,6 +218,11 @@ dla zrzutu w innym formacie albo na prośbę użytkownika.
   istniejące kolumny, więc niczego nie zasłania. `table: [x, szerokość]` to położenie całej tabeli, a `box` to
   `[x krawędzi wstawienia, góra tabeli, szerokość nowej kolumny, wysokość tabeli]`. `head` i `row` to wysokość
   nagłówka i wiersza. Wszystko w pikselach wycinka, odczytane ze zrzutu. Komórki nowej kolumny są puste.
+  Wartości `table`, `head`, `row` i `like` odczytaj skryptem, bez pisania własnego:
+  `python "<SKILL_DIR>/scripts/sample_screen.py" zrzut.png --table 45,137,1010,145 --crop 24,72,1052,330`.
+  `--table` to obszar od nagłówka do ostatniego wiersza w pikselach całego zrzutu, z dokładnością do 6 px.
+  `--crop` powtarza `screen.crop`, a wynik jest wtedy w pikselach wycinka. Skrypt wypisuje też wszystkie kolumny
+  (do `like` i miejsca wstawienia) oraz wiersze (do `keep`). `UWAGA` oznacza granice szacowane z odstępów między tekstem.
   `like: [x, szerokość]` wskazuje istniejącą kolumnę, z której nowa przejmuje tło, linie i gradient nagłówka.
   Podaj wnętrze kolumny, bez pionowych linii po bokach: linia w zakresie zabarwia komórki.
   Pole `row` jest wtedy zbędne. `keep: [y, wysokość]` przepisuje z niej wiersz filtra. `grow` to wolne miejsce po prawej stronie

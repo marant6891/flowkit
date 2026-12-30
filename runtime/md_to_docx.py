@@ -352,22 +352,44 @@ def split_row(line: str) -> list[str]:
     return [cell.strip().replace("\\|", "|") for cell in re.split(r"(?<!\\)\|", line)]
 
 
-def column_widths(rows: list[list[str]], total: int, char: int = 74_000) -> list[int]:
-    """Szerokości kolumn według treści: „ID” jest wąskie, opis szeroki, a najdłuższe słowo mieści się w wierszu."""
+CELL_MARGIN = 2  # marginesy komórki w znakach; nie maleją z czcionką
+MIN_TABLE_SCALE = 0.75
+
+
+def column_widths(rows: list[list[str]], total: int, char: int = 74_000) -> tuple[list[int], float]:
+    """Szerokości kolumn według treści: „ID” jest wąskie, opis szeroki, a najdłuższe słowo mieści się w wierszu.
+
+    Druga wartość to skala czcionki: mniejsza od 1, gdy najdłuższe słowa nie mieszczą się obok siebie na stronie.
+    """
     columns = max(len(row) for row in rows)
     texts = [[re.sub(r"\]\([^)]*\)|[*`\[]", "", row[c]) if c < len(row) else "" for row in rows] for c in range(columns)]
     # Zapas 3 znaków na marginesy komórki; bardzo długie słowo (adres, ścieżka) nie zabiera miejsca innym kolumnom.
     floors = [min(max(len(word) for text in column for word in [*text.split(), ""]), 24) + 3 for column in texts]
     wishes = [max(min(max(map(len, column)), 80) + 3, floor) for column, floor in zip(texts, floors)]
-    space = total / char
+    space, scale = total / char, 1.0
     if sum(floors) >= space:
-        parts = [floor / sum(floors) for floor in floors]
+        margins = CELL_MARGIN * columns
+        scale = min(max((space - margins) / (sum(floors) - margins), MIN_TABLE_SCALE), 1.0)
+        needed = [(floor - CELL_MARGIN) * scale + CELL_MARGIN for floor in floors]
+        parts = [value / sum(needed) for value in needed]
     else:
         extra = [wish - floor for wish, floor in zip(wishes, floors)]
         share = (space - sum(floors)) / (sum(extra) or 1)
         parts = [(floor + (e * share if sum(extra) else (space - sum(floors)) / columns)) / space
                  for floor, e in zip(floors, extra)]
-    return [int(total * part) // 635 * 635 for part in parts]  # 635 EMU = 1/20 punktu, dokładność Worda
+    return [int(total * part) // 635 * 635 for part in parts], scale  # 635 EMU = 1/20 punktu, dokładność Worda
+
+
+def style_font_size(doc, table) -> float:
+    """Rozmiar czcionki tekstu w tabeli w punktach: styl tabeli, styl Normal, ustawienia domyślne dokumentu."""
+    from docx.oxml.ns import qn
+    for style in (table.style, doc.styles["Normal"]):
+        while style is not None:
+            if style.font.size:
+                return style.font.size.pt
+            style = style.base_style
+    size = doc.styles.element.find(f"{qn('w:docDefaults')}/{qn('w:rPrDefault')}/{qn('w:rPr')}/{qn('w:sz')}")
+    return int(size.get(qn("w:val"))) / 2 if size is not None else 10.0
 
 
 def row_flag(row, name: str) -> None:
@@ -376,12 +398,17 @@ def row_flag(row, name: str) -> None:
 
 
 def add_table(doc, rows: list[list[str]], table_style=None) -> None:
+    from docx.shared import Pt
+
     columns = max(len(row) for row in rows)
     table = doc.add_table(rows=len(rows), cols=columns)
     if table_style is not None:
         table.style = table_style
     table.autofit = False
-    for column, width in zip(table.columns, column_widths(rows, usable_width(doc))):
+    widths, scale = column_widths(rows, usable_width(doc))
+    # Mniejsza czcionka tylko w tabeli, w której inaczej Word łamałby słowa w środku.
+    font_size = Pt(int(style_font_size(doc, table) * scale * 2) / 2) if scale < 1 else None
+    for column, width in zip(table.columns, widths):
         column.width = width
         for cell in column.cells:
             cell.width = width
@@ -398,6 +425,9 @@ def add_table(doc, rows: list[list[str]], table_style=None) -> None:
                 cell.paragraphs[0].paragraph_format.keep_with_next = len(rows) > 1
                 for run in cell.paragraphs[0].runs:
                     run.bold = True
+            if font_size is not None:
+                for run in cell.paragraphs[0].runs:
+                    run.font.size = font_size
 
 
 def add_code(doc, lines: list[str]) -> None:

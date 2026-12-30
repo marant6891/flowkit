@@ -1,5 +1,11 @@
 # Historia zmian skilla flowkit-devops-security-audit
 
+## 1.3 (30.12.2026)
+
+- Pakiety NuGet z wersją podaną wprost (`12.0.1`, `[12.0.1]`) są sprawdzane w OSV także bez `packages.lock.json`.
+  Wcześniej trafiały do „nie sprawdzono”.
+- Instrukcja wskazuje rolę `orchestrator`. Rola `analyzer` nie ma skryptów tego skilla.
+
 ## 1.2 (22.12.2026)
 
 - Opis skilla skrócony poniżej 1024 znaków. Dłuższy opis powodował, że GitHub Copilot odrzucał skill i nie było go na liście.

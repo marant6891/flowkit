@@ -204,6 +204,16 @@ def is_skill_script(argv: list[str], scripts: dict[str, set[str]] = SKILL_SCRIPT
             and parts[-1] in scripts.get(parts[-3], set()))
 
 
+def skill_script_role_problem(role: str, argv: list[str]) -> str | None:
+    """Skrypt skilla, którego rola nie uruchamia: podaj właściwe role zamiast błędu o ścieżce spoza projektu."""
+    roles = [name for name, scripts in ROLE_SKILL_SCRIPTS.items() if is_skill_script(argv, scripts)]
+    if not roles or role in roles or any(matches(argv, prefix) for prefix in user_allowed(role)[0]):
+        return None
+    name = argv[1].replace("\\", "/").rsplit("/", 1)[-1]
+    return (f"rola {role} nie uruchamia skryptu {name} (role z tym skryptem: {', '.join(roles)}). "
+            "Przekaż krok właściwemu agentowi")
+
+
 # --- Skrypty pomocnicze agentów --------------------------------------------------------
 # Skrypt napisany przez agenta na potrzeby pracy leży w agent-context/scripts/ (runtime/procedures/shared-context.md).
 # Executor uruchamia tylko taki plik, tylko interpreterem pasującym do rozszerzenia i tylko dla ról, które piszą
@@ -452,6 +462,10 @@ def check(role: str, raw_argv: list[str]) -> str | None:
     if is_agent_script(argv):
         return agent_script_problem(role, argv) or path_problem(argv, set())
     skill_script = role in ROLE_SKILL_SCRIPTS and is_skill_script(argv, ROLE_SKILL_SCRIPTS[role])
+    if not skill_script:
+        problem = skill_script_role_problem(role, argv)
+        if problem:
+            return problem
     problem = path_problem(argv, {1} if skill_script else set())
     if problem:
         return problem

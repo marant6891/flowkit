@@ -778,8 +778,19 @@ def lock_ecosystem(inv: Inventory, lock: str) -> str | None:
     return inv.lock_kinds.get(lock) or LOCK_ECOSYSTEM.get(Path(lock).name)
 
 
+NUGET_EXACT = re.compile(r"\[\s*(\d[\w.+-]*)\s*\]|(\d[\w.+-]*)")
+
+
+def nuget_version(spec: str) -> str:
+    """Wersja z manifestu NuGet: `12.0.1` (najniższa dozwolona, tę wybiera restore) albo `[12.0.1]`; zakres: brak."""
+    match = NUGET_EXACT.fullmatch(spec.strip())
+    return (match.group(1) or match.group(2)) if match else ""
+
+
 def link_locks(inv: Inventory) -> None:
-    """Wersja zablokowana: z pliku lock w katalogu manifestu albo najbliższym katalogu nadrzędnym (monorepo)."""
+    """Wersja zablokowana: z pliku lock w katalogu manifestu albo najbliższym katalogu nadrzędnym (monorepo).
+
+    NuGet bez pliku lock: wersja podana wprost w manifeście."""
     for dep in inv.deps:
         if dep.locked:
             continue
@@ -794,6 +805,8 @@ def link_locks(inv: Inventory) -> None:
             if value:
                 dep.locked = value
                 break
+        if not dep.locked and dep.ecosystem == "nuget":
+            dep.locked = nuget_version(dep.spec)
 
 
 # --- Wynik -------------------------------------------------------------------------------------

@@ -35,7 +35,8 @@ Tylko dokładnie te postacie (bez dodatkowych argumentów):
 Zawsze najpierw: `python <skill>/scripts/osv_check.py <repo>` (OSV.dev, bez instalowania). Sprawdza npm, PyPI,
 NuGet, Maven, Go, RubyGems i Packagist: zależności bezpośrednie z przypiętą wersją, wszystkie pakiety z plików
 lock (przechodnie) i pakiety zainstalowane w `.venv` lub `node_modules`. Zakresy bez lock trafiają do listy
-„nie sprawdzono”. Narzędzia z tabeli poniżej uruchamiaj dodatkowo, gdy są zainstalowane.
+„nie sprawdzono”. NuGet bez `packages.lock.json`: skrypt bierze wersję z manifestu (`12.0.1` lub `[12.0.1]`);
+zależność przechodnia może ją podnieść, co pokaże `dotnet list package`. Narzędzia z tabeli poniżej uruchamiaj dodatkowo, gdy są zainstalowane.
 
 | Ekosystem | Polecenie (pierwszy wybór) | Zapasowe |
 |---|---|---|

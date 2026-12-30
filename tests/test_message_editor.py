@@ -54,6 +54,9 @@ class TestCheckMessage(unittest.TestCase):
 
     def test_placeholders_are_errors_only_in_final_version(self):
         text = "Termin: [DO UZUPEŁNIENIA: data]."
+        errors, warnings = cm.check(text, final=True, allow_placeholders=True)
+        self.assertFalse([e for e in errors if "niewypełnione" in e])
+        self.assertTrue([w for w in warnings if "niewypełnione" in w])
         self.assertEqual(cm.check(text)[0], [])
         self.assertTrue(cm.check(text, final=True)[0])
 

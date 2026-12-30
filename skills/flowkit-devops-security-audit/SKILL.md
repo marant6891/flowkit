@@ -1,6 +1,6 @@
 ---
 name: flowkit-devops-security-audit
-version: "1.2"
+version: "1.3"
 argument-hint: "<ścieżka repozytorium> [katalog raportu]"
 tags: [security, audit, dependencies, vulnerabilities, cve, eol, sbom, devops, supply-chain]
 description: >
@@ -103,7 +103,9 @@ Claude Code: `AskUserQuestion`):
 # Etapy pracy
 
 Polecenia uruchamiaj przez executor: `python "<runtime>/flowkit_exec.py" --role <rola> -- <polecenie>`.
-Role `orchestrator`, `analyzer` i `verifier` mają polecenia wersji i audytu zależności (lista: `help`).
+Audyt prowadź w roli `orchestrator`: tylko ona ma i skrypty tego skilla, i polecenia audytu (lista: `help`).
+`verifier` uruchomi z nich `inventory_versions.py` i `agent_config_check.py`, a `analyzer` tylko polecenia wersji
+i audytu zależności, bez skryptów. Krok spoza roli oznacz `NOT_RUN` i przekaż orkiestratorowi.
 Gotowe polecenia dla ekosystemów: [polecenia audytu](./references/audit-commands.md).
 
 ### Etap 1: Zestawienie wersji

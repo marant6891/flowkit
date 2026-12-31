@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-message-editor
-version: "1.3"
+version: "1.4"
 tags: [email, message, editor, client, communication, tone, confirmation, teams, slack]
 description: >
   Redaguje szkic e-maila lub wiadomości (Teams, Slack) do klienta: poprawia język,
@@ -144,6 +144,8 @@ Na prośbę dodaj wariant krótszy albo wersję w innym języku (osobny plik, za
 Sprawdź plik `.md` z Etapu 4 poleceniem
 `python "<SKILL_DIR>/scripts/check_message.py" <plik.md> --mode zwykly|dupokrytka --final`, gdzie `<SKILL_DIR>` to
 katalog tego pliku (w Claude Code: `${CLAUDE_SKILL_DIR}`). Skrypt sprawdza też prosty język (`--lang auto|pl|en`).
+Gdy w pliku celowo zostało `[DO UZUPEŁNIENIA: …]` (zasada 1), dodaj `--allow-placeholders`: znacznik będzie ostrzeżeniem.
+Nie usuwaj go ani nie zgaduj treści, żeby zaliczyć kontrolę. Napisz autorowi, że przed wysłaniem musi go uzupełnić.
 Popraw błędy w pliku (i w bloku w odpowiedzi), a ostrzeżenia `prosty język` popraw albo krótko uzasadnij w uwagach. Reguł wymagających oceny
 (szyk zdania, strona bierna) skrypt nie wykryje: sprawdź je sam. Na koniec przejdź przez
 [checklistę redaktora](./checklists/message-editor-checklist.md).

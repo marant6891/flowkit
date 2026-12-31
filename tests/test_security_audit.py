@@ -195,6 +195,23 @@ class TestOsvCheck(unittest.TestCase):
         packages, _ = osv.collect_packages(self.inv, "go", include_dev=False)
         self.assertIn("1.9.0", {p.version for p in packages})
 
+    def test_nuget_versions_from_manifest_are_checked(self):
+        packages, unchecked = osv.collect_packages(self.inv, "nuget", include_dev=False)
+        self.assertEqual({p.name: p.version for p in packages}, {"Newtonsoft.Json": "12.0.1", "Serilog": "2.10.0"})
+        self.assertEqual(unchecked, [])
+        for spec, expected in (("[1.2.3]", "1.2.3"), (" 1.2.3-beta.1 ", "1.2.3-beta.1"), ("[1.0,2.0)", ""), ("[1.0,)", ""),
+                               ("1.*", ""), ("$(Wersja)", ""), ("", ""), ("[1.0", "")):
+            self.assertEqual(iv.nuget_version(spec), expected, spec)
+
+    def test_nuget_lock_file_wins_over_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "a.csproj").write_text(
+                '<Project><ItemGroup><PackageReference Include="X" Version="1.0.0" /></ItemGroup></Project>', encoding="utf-8")
+            (Path(tmp) / "packages.lock.json").write_text(
+                json.dumps({"dependencies": {"net8.0": {"X": {"resolved": "1.5.0"}}}}), encoding="utf-8")
+            packages, _ = osv.collect_packages(iv.collect(Path(tmp)), "nuget", include_dev=False)
+        self.assertEqual([p.version for p in packages], ["1.5.0"])
+
     def test_findings_from_osv_response_only(self):
         packages = [osv.Package("npm", "lodash", "4.17.20", "bezpośrednia", "prod", ["web/package-lock.json"])]
         found = osv.findings_for(packages, [["GHSA-1111-2222-3333", "PYSEC-2026-9"]],
@@ -318,6 +335,14 @@ class TestExecutorAuditCommands(unittest.TestCase):
         for script in ("osv_check.py", "render_report.py"):
             self.assertIsNone(fx.check("orchestrator", ["python", base + script, "tests/fixtures"]), script)
             self.assertIsNotNone(fx.check("verifier", ["python", base + script, "tests/fixtures"]), script)
+
+    def test_wrong_role_is_named_instead_of_path_error(self):
+        for base in ("skills/", "C:/poza-projektem/skills/"):
+            script = base + "flowkit-devops-security-audit/scripts/osv_check.py"
+            for role in ("analyzer", "verifier"):
+                problem = fx.check(role, ["python", script, "tests/fixtures"]) or ""
+                self.assertIn("orchestrator", problem, (role, base))
+                self.assertNotIn(fx.EXTRA_PATHS_ENV, problem)
 
 
 class TestAgentConfigCheck(unittest.TestCase):

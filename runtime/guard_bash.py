@@ -41,6 +41,39 @@ EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 READ_TOOLS = {"Read", "Grep", "Glob"}
 
 
+def expanded_globs(pattern: str, limit: int = 256) -> list[str]:
+    """Wzorce z pola `glob` po rozwinięciu klamer: `*.{ts,pem}` to `*.ts` i `*.pem`."""
+    pending, ready = [pattern], []
+    while pending:
+        text = pending.pop()
+        match = re.search(r"\{([^{}]*)\}", text)
+        if match and len(pending) + len(ready) < limit:
+            pending += [text[:match.start()] + option + text[match.end():] for option in match.group(1).split(",")]
+        else:
+            ready += re.split(r"[\s,{}]+", text)
+    return ready
+
+
+def sensitive_read_problem(tool: str, tool_input: dict) -> str | None:
+    """Odczyt treści plików wrażliwych (`.env*` poza `.env.example`, klucze, pliki z sekretami) przez Read i Grep.
+
+    Glob zwraca same nazwy plików, więc jest dozwolony. Grep po całym katalogu też: hook nie widzi jego wyników.
+    """
+    if tool == "Glob":
+        return None
+    values = [str(resolved(str(tool_input[key]))) for key in ("file_path", "path") if tool_input.get(key)]
+    if tool == "Grep":
+        globs = expanded_globs(str(tool_input.get("glob") or ""))
+        # `.env*` i `.env.*` obejmują `.env`; wzorzec z `!` wyklucza pliki, więc niczego nie odsłania.
+        values += [re.sub(r"\.env\.?\*+$", ".env", item) for item in globs if item and not item.startswith("!")]
+    for value in values:
+        if SENSITIVE_PATH.search(value):
+            name = value.replace("\\", "/").rsplit("/", 1)[-1]
+            return (f"plik wrażliwy ({name}) jest niedostępny dla agentów. "
+                    "Nazwy ustawień weź z .env.example albo poproś o nie użytkownika")
+    return None
+
+
 def pii_read_problem(tool: str, tool_input: dict) -> str | None:
     """Odczyt przez Read, Grep i Glob: sejf zawsze zablokowany, strefa danych wrażliwych w trybie strict.
 
@@ -147,7 +180,8 @@ def main() -> int:
     if name not in ROLES and name not in NO_EXEC:
         return 0
     if data.get("tool_name") in READ_TOOLS:
-        problem = pii_read_problem(str(data.get("tool_name")), data.get("tool_input") or {})
+        tool, tool_input = str(data.get("tool_name")), data.get("tool_input") or {}
+        problem = pii_read_problem(tool, tool_input) or sensitive_read_problem(tool, tool_input)
         if problem:
             print(f"FlowKit zablokował odczyt: {problem}.", file=sys.stderr)
             return 2

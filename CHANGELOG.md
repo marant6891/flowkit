@@ -25,9 +25,16 @@ Wszystkie znaczące zmiany w repozytorium. Format zgodny z [Keep a Changelog](ht
 
 - **Tabele w Wordzie (`md-to-docx`)**: szerokość kolumn wynika z treści, wiersz nie dzieli się między stronami,
   a nagłówek powtarza się na następnej stronie. Wcześniej „ID” zajmowało tyle miejsca co opis.
+  Tabela z wieloma długimi słowami dostaje mniejszą czcionkę, zamiast łamać je w środku („Wpły-w”).
 - Poprawka makiety ma krótką ścieżkę bez pełnej aktualizacji dokumentu, a procedura komentarzy mówi, co odpisać,
   gdy o zakresie lub cenie musi zdecydować użytkownik.
 - Makieta na zrzucie ucinała za długie etykiety bez informacji i rysowała pole wyboru jako zwykłe pole tekstowe.
+- **Odczyt plików wrażliwych**: hook blokuje agentom FlowKit `Read` i `Grep` na `.env*` (poza `.env.example`), kluczach
+  i plikach z sekretami. Wcześniej blokował tylko ich zmianę.
+- **Audyt bezpieczeństwa (`flowkit-devops-security-audit` 1.3)**: sprawdza pakiety NuGet z wersją podaną w manifeście
+  i wskazuje właściwą rolę. Executor podaje role, które uruchomią skrypt skilla, zamiast błędu o ścieżce.
+- **Redaktor wiadomości (`flowkit-client-message-editor` 1.4)**: kontrola końcowa dopuszcza `[DO UZUPEŁNIENIA: …]`
+  z opcją `--allow-placeholders`.
 
 ## [1.11.4] — 2026-12-22
 

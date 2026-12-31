@@ -368,11 +368,27 @@ class TestDocxWriting(unittest.TestCase):
         self.assertEqual(table._tbl.xml.count("<w:cantSplit"), 3)
         self.assertEqual(table._tbl.xml.count("<w:tblHeader"), 1)
 
+    @unittest.skipUnless(HAS_DOCX, "wymaga python-docx")
+    def test_crowded_table_gets_smaller_font_instead_of_broken_words(self):
+        import docx
+        import md_to_docx as md
+
+        doc = docx.Document()
+        header = ["ID", "Ryzyko / zależność", "Wpływ", "Prawdopodobieństwo", "Działanie łagodzące", "Właściciel"]
+        md.add_table(doc, [header, ["RISK-001", "Brak tłumaczeń", "Wysoki", "Wysoki", "Pole nieobowiązkowe", "Zamawiający"]])
+        md.add_table(doc, [["ID", "Opis"], ["FR-001", "Krótki opis"]])
+        sizes = [{run.font.size for row in table.rows for cell in row.cells for run in cell.paragraphs[0].runs}
+                 for table in doc.tables]
+        self.assertEqual(len(sizes[0]), 1)
+        self.assertTrue(8 <= next(iter(sizes[0])).pt < 11)
+        self.assertEqual(sizes[1], {None})
+
     def test_column_widths_edge_cases(self):
         import md_to_docx as md
 
         for rows in ([["", ""]], [["a"]], [["x" * 90, "b"], ["c", "d"]], [["słowodługie" * 2] * 9]):
-            widths = md.column_widths(rows, 5_486_400)
+            widths, scale = md.column_widths(rows, 5_486_400)
+            self.assertTrue(md.MIN_TABLE_SCALE <= scale <= 1, rows)
             self.assertTrue(all(w > 0 for w in widths), rows)
             self.assertLessEqual(sum(widths), 5_486_400)
 
@@ -818,6 +834,24 @@ class TestValidatorAndConsent(unittest.TestCase):
             result = self.run_guard({"agent_type": "flowkit-implementer", "tool_name": "Edit",
                                      "tool_input": {"file_path": str(path)}})
             self.assertEqual(result.returncode, 0, path)
+
+    def test_agents_cannot_read_sensitive_files(self):
+        def code(tool, agent="flowkit:flowkit-devops", **tool_input):
+            payload = {"tool_name": tool, "tool_input": tool_input, "agent_type": agent}
+            return self.run_guard(payload).returncode
+
+        for name in (".env", ".env.production", "deploy.pem", "id_rsa", "secrets.yaml"):
+            self.assertEqual(code("Read", file_path=str(self.dir / name)), 2, name)
+        self.assertEqual(code("Read", file_path=".env"), 2)
+        self.assertEqual(code("Grep", pattern="KEY", path=str(self.dir / ".env")), 2)
+        for glob in (".env", ".env*", ".env.*", "**/.env", "*.{ts,pem}", "{.env,a.{key,py}}", "*.py, .env", "*.key"):
+            self.assertEqual(code("Grep", pattern="KEY", glob=glob), 2, glob)
+        for name in (".env.example", "app.py", ".github/ci.yml"):
+            self.assertEqual(code("Read", file_path=str(self.dir / name)), 0, name)
+        for glob in ("*.py", "**/*.{ts,tsx}", "!.env", ".env.example", "*"):
+            self.assertEqual(code("Grep", pattern="KEY", glob=glob), 0, glob)
+        self.assertEqual(code("Glob", pattern="**/.env*"), 0)
+        self.assertEqual(code("Read", agent="general-purpose", file_path=str(self.dir / ".env")), 0)
 
     def test_md_to_docx_does_not_write_into_git_dir(self):
         self.assertIsNotNone(fx.check("analyst", ["md-to-docx", "a.md", ".git/hooks/x.docx"]))

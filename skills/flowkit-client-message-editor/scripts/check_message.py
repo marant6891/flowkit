@@ -1,9 +1,11 @@
 """Lokalna kontrola wersji wiadomości do wysłania klientowi. Tylko czyta plik.
 
 Użycie: python check_message.py wiadomosc.txt [--mode zwykly|dupokrytka] [--channel email|wiadomosc]
-                                             [--final] [--silence-agreed] [--lang auto|pl|en]
+                                             [--final] [--allow-placeholders] [--silence-agreed]
+                                             [--lang auto|pl|en]
   --final           wersja ostateczna: niewypełnione `[DO UZUPEŁNIENIA: …]` są błędem, a reguły FAIL
                     prostego języka (runtime/procedures/plain-language.md) są błędami
+  --allow-placeholders  z --final: `[DO UZUPEŁNIENIA: …]` jest ostrzeżeniem, bo brakujący fakt uzupełni autor
   --silence-agreed  umowa lub procedura pozwala uznać brak odpowiedzi za akceptację
   --lang            język wiadomości dla reguł prostego języka (domyślnie rozpoznawany z treści)
 Kody wyjścia: 0 = brak błędów (mogą być ostrzeżenia), 1 = błędy, 2 = nie można odczytać pliku.
@@ -79,13 +81,15 @@ NUMBERED = re.compile(r"(?m)^\s*\d+(\.\d+)*[.)]\s+\S")
 
 
 def check(text: str, mode: str = "zwykly", channel: str = "email", final: bool = False,
-          silence_agreed: bool = False, lang: str = "auto") -> tuple[list[str], list[str]]:
+          silence_agreed: bool = False, lang: str = "auto",
+          allow_placeholders: bool = False) -> tuple[list[str], list[str]]:
     """Zwraca (błędy, ostrzeżenia)."""
     errors: list[str] = []
     warnings: list[str] = []
     placeholders = PLACEHOLDER.findall(text)
     if placeholders:
-        (errors if final else warnings).append(f"niewypełnione miejsca ({len(placeholders)}): " + "; ".join(placeholders[:5]))
+        (errors if final and not allow_placeholders else warnings).append(
+            f"niewypełnione miejsca ({len(placeholders)}): " + "; ".join(placeholders[:5]))
     if TEMPLATE_LEFTOVER.search(text):
         errors.append("w treści zostały elementy szablonu w nawiasach kwadratowych")
     if INTERNAL.search(text):
@@ -136,6 +140,7 @@ def main() -> int:
     parser.add_argument("--mode", choices=("zwykly", "dupokrytka"), default="zwykly")
     parser.add_argument("--channel", choices=("email", "wiadomosc"), default="email")
     parser.add_argument("--final", action="store_true")
+    parser.add_argument("--allow-placeholders", action="store_true")
     parser.add_argument("--silence-agreed", action="store_true")
     parser.add_argument("--lang", choices=("auto", "pl", "en"), default="auto")
     args = parser.parse_args()
@@ -144,12 +149,18 @@ def main() -> int:
     except (OSError, UnicodeDecodeError) as error:
         print(f"BŁĄD: nie można odczytać pliku: {error}")
         return 2
-    errors, warnings = check(text, args.mode, args.channel, args.final, args.silence_agreed, args.lang)
+    errors, warnings = check(text, args.mode, args.channel, args.final, args.silence_agreed, args.lang,
+                             args.allow_placeholders)
     for error in errors:
         print(f"BŁĄD: {error}")
     for warning in warnings:
         print(f"UWAGA: {warning}")
-    print("OK: wiadomość spełnia zasady" if not errors else f"Znaleziono błędów: {len(errors)}")
+    if errors:
+        print(f"Znaleziono błędów: {len(errors)}")
+    elif PLACEHOLDER.search(text):
+        print("OK: redakcja spełnia zasady, ale przed wysłaniem uzupełnij miejsca [DO UZUPEŁNIENIA]")
+    else:
+        print("OK: wiadomość spełnia zasady")
     return 1 if errors else 0
 
 

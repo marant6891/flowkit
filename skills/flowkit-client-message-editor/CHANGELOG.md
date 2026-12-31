@@ -1,5 +1,10 @@
 # Historia zmian skilla flowkit-client-message-editor
 
+## 1.4 (30.12.2026)
+
+- Kontrola końcowa nie odrzuca już znaczników `[DO UZUPEŁNIENIA: …]`, których wymaga zasada 1. Nowa opcja
+  `check_message.py --allow-placeholders` zgłasza je jako ostrzeżenie, a autor dostaje informację, że musi je uzupełnić.
+
 ## 1.3 (28.11.2026)
 
 - Zasada 13: pseudonimy `PII_TYP_NNN` z `flowkit-pii-guard` przepisywane dokładnie, bez zgadywania imion;

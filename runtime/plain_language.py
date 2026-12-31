@@ -35,6 +35,7 @@ WORD = re.compile(r"[0-9A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]")
 ABBREVIATION = re.compile(r"(?<![\w/.-])([A-ZĄĆĘŁŃÓŚŹŻ]{2,5})s?(?![\w/.-])")
 SENTENCE_END = re.compile(r"(?<=[.!?…])\s+(?=[„\"(\[]?[A-ZĄĆĘŁŃÓŚŹŻ0-9])")
 LIST_ITEM = re.compile(r"^\s*([-*+]|\d+[.)])\s+")
+WORD_SUFFIXES = (".docx", ".dotx")
 TABLE_SEPARATOR = re.compile(r"^\s*\|?\s*:?-{2,}")
 # Celowe złe przykłady (np. kolumna „Zamiast” w tabeli zwrotów) wyłącza się komentarzami HTML.
 PLAIN_OFF = re.compile(r"^<!--\s*plain-check:\s*off\s*-->$", re.IGNORECASE)
@@ -239,8 +240,11 @@ def _clean(text: str) -> str:
     return text.replace("**", "").replace("__", "")
 
 
-def blocks(text: str) -> list[tuple[int, str]]:
-    """Dzieli Markdown lub zwykły tekst na bloki: akapity, punkty list, nagłówki i komórki tabel (z numerem wiersza)."""
+def blocks(text: str, line_blocks: bool = False) -> list[tuple[int, str]]:
+    """Dzieli Markdown lub zwykły tekst na bloki: akapity, punkty list, nagłówki i komórki tabel (z numerem wiersza).
+
+    line_blocks: każdy wiersz to osobny blok (tekst z Worda ma jeden wiersz na akapit, bez pustych wierszy).
+    """
     result: list[tuple[int, str]] = []
     current: list[str] = []
     start = 0
@@ -268,7 +272,7 @@ def blocks(text: str) -> list[tuple[int, str]]:
             flush()
             fence = not fence
             continue
-        if disabled or fence or raw.startswith(("    ", "\t")) and not current:
+        if disabled or fence or raw.startswith(("    ", "\t")) and not current and not line_blocks:
             continue
         if not stripped:
             flush()
@@ -278,7 +282,7 @@ def blocks(text: str) -> list[tuple[int, str]]:
             if not TABLE_SEPARATOR.match(stripped):
                 result.extend((number, cell) for cell in stripped.strip("|").split("|") if cell.strip())
             continue
-        if stripped.startswith(("#", ">")) or LIST_ITEM.match(raw):
+        if line_blocks or stripped.startswith(("#", ">")) or LIST_ITEM.match(raw):
             flush()
             start = number
             current.append(re.sub(r"^#+\s*|^>\s*", "", LIST_ITEM.sub("", raw)))
@@ -310,15 +314,15 @@ def _excerpt(text: str, limit: int = 70) -> str:
 
 
 def check_text(text: str, lang: str = "auto", strict: bool = False, audience: str = "tech",
-               glossary: set[str] | frozenset[str] = frozenset()) -> list[Finding]:
-    """Zwraca naruszenia. W trybie roboczym (strict=False) każde naruszenie ma poziom WARN."""
+               glossary: set[str] | frozenset[str] = frozenset(), line_blocks: bool = False) -> list[Finding]:
+    """Zwraca naruszenia. W trybie roboczym (strict=False) każde naruszenie ma poziom WARN. line_blocks: jak w blocks()."""
     language = detect_language(text) if lang == "auto" else lang
     allowed = {term.upper() for term in DEFAULT_GLOSSARY | set(glossary)}
     rules = [r for r in RULES if r.lang in ("all", language) and r.audience in ("all", audience)]
     warn_limit, fail_limit = SENTENCE_LIMITS[language]
     findings: list[Finding] = []
     seen_abbreviations: set[str] = set()
-    cleaned_blocks = [(line, _clean(block)) for line, block in blocks(text)]
+    cleaned_blocks = [(line, _clean(block)) for line, block in blocks(text, line_blocks)]
     cleaned_text = "\n".join(block for _, block in cleaned_blocks)
 
     def add(rule_id: str, level: str, line: int, message: str, excerpt: str) -> None:
@@ -394,10 +398,10 @@ def report(findings: list[Finding], name: str, language: str, strict: bool) -> s
 
 
 def read_text(path: Path) -> str:
-    if path.suffix.lower() in (".docx", ".dotx", ".pdf", ".xlsx"):
+    if path.suffix.lower() in (*WORD_SUFFIXES, ".pdf", ".xlsx"):
         import flowkit_exec  # odczyt dokumentów z executora (ten sam katalog runtime)
 
-        return "\n".join(flowkit_exec.document_lines(path))
+        return "\n".join(flowkit_exec.document_lines(path, separate_items=True))
     return path.read_text(encoding="utf-8-sig")
 
 
@@ -424,7 +428,8 @@ def main(argv: list[str] | None = None) -> int:
             code = 2
             continue
         language = detect_language(text) if args.lang == "auto" else args.lang
-        findings = check_text(text, language, args.strict, args.audience, glossary)
+        findings = check_text(text, language, args.strict, args.audience, glossary,
+                              line_blocks=path.suffix.lower() in WORD_SUFFIXES)
         print(report(findings, str(path), language, args.strict))
         if code == 0 and any(f.level == FAIL for f in findings):
             code = 1

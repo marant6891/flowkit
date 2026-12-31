@@ -796,7 +796,7 @@ def _validate_mockup(model: dict, errors: list[str]) -> None:
         used = {str(n.get("requirement")) for n in model.get("nodes") or [] if n.get("requirement")}
         if not isinstance(declared, list) or not all(REQUIREMENT_RE.match(str(r)) for r in declared):
             errors.append("makieta: 'screen.requirements' to lista ID wymagań, np. [FR-003, FR-004]")
-        else:
+        elif model.get("nodes"):  # makieta bazowa (nodes: []) pokazuje sam zrzut: komplet sprawdzamy po dodaniu zmiany
             listed = {str(r) for r in declared}
             errors += [f"wymaganie {r} z 'screen.requirements' nie ma elementu na makiecie" for r in sorted(listed - used)]
             errors += [f"wymaganie {r} jest na makiecie, a brakuje go w 'screen.requirements'" for r in sorted(used - listed)]

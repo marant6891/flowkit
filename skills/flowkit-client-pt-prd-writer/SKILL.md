@@ -1,6 +1,6 @@
 ---
 name: flowkit-client-pt-prd-writer
-version: "3.26"
+version: "3.27"
 tags: [analyst, prd, pt, requirements, documentation, client, gherkin, dod, diagrams]
 description: >
   Tworzy i aktualizuje dokumentację PT/PRD (projekt techniczny, specyfikacja zmiany,
